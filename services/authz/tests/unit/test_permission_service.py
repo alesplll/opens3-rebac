@@ -27,8 +27,8 @@ class TestPermissionServiceCheck:
         assert allowed is True
         assert reason == "graph lookup: path found"
         store.check.assert_called_once_with("user:alice", "read", "doc:1")
-        cache.get.assert_called_once_with("user:alice", "read", "doc:1")
-        cache.set.assert_called_once_with("user:alice", "read", "doc:1", True, ttl_seconds=30)
+        cache.get.assert_called_once_with("user:alice", "read", "doc:1", store.version.return_value)
+        cache.set.assert_called_once_with("user:alice", "read", "doc:1", True, store.version.return_value, ttl_seconds=30)
 
     def test_check_sends_audit_event_on_allow(self):
         store = MagicMock()
@@ -85,7 +85,7 @@ class TestPermissionServiceCheck:
 
 
 class TestPermissionServiceWriteTuple:
-    def test_delegates_to_store_and_emits_audit(self):
+    def test_delegates_to_store_with_transactional_outbox(self):
         store = MagicMock()
         store.write_tuple.return_value = 1789317191374
         audit = MagicMock()
@@ -96,11 +96,11 @@ class TestPermissionServiceWriteTuple:
 
         assert result is True
         store.write_tuple.assert_called_once_with(t)
-        audit.send_tuple_event.assert_called_once_with(t, "tuple_written", 1789317191374)
+        audit.send_tuple_event.assert_not_called()
 
 
 class TestPermissionServiceDeleteTuple:
-    def test_delegates_to_store_and_emits_audit(self):
+    def test_delegates_to_store_with_transactional_outbox(self):
         store = MagicMock()
         store.delete_tuple.return_value = 1789317191374
         audit = MagicMock()
@@ -111,7 +111,7 @@ class TestPermissionServiceDeleteTuple:
 
         assert result is True
         store.delete_tuple.assert_called_once_with(t)
-        audit.send_tuple_event.assert_called_once_with(t, "tuple_removed", 1789317191374)
+        audit.send_tuple_event.assert_not_called()
 
     def test_no_audit_if_delete_fails(self):
         store = MagicMock()
@@ -229,3 +229,29 @@ class TestTupleActor:
             actor="user:root",
         )
         assert request.actor == "user:root"
+
+
+def test_unstable_versions_fail_closed_without_auditing_allow():
+    from internal.permission.service import AuthorizationStateChanged
+
+    store, cache, audit = MagicMock(), MagicMock(), MagicMock()
+    store.version.side_effect = range(6)
+    cache.get.return_value = True
+    with pytest.raises(AuthorizationStateChanged):
+        PermissionService(store, cache, audit).check("user:a", "read", "doc:1")
+    assert cache.get.call_count == 3
+    audit.send_decision_event.assert_not_called()
+
+
+def test_unstable_check_maps_to_unavailable():
+    import grpc
+    from entrypoints.server.servicer import PermissionServiceServicer
+    from internal.permission.service import AuthorizationStateChanged
+
+    container, context = MagicMock(), MagicMock()
+    container.rebac.check.side_effect = AuthorizationStateChanged("retry")
+    context.abort.side_effect = grpc.RpcError()
+    request = authz_pb2.CheckRequest(subject="user:a", action=authz_pb2.ACTION_READ, object="doc:1")
+    with pytest.raises(grpc.RpcError):
+        PermissionServiceServicer(container).Check(request, context)
+    context.abort.assert_called_once_with(grpc.StatusCode.UNAVAILABLE, "retry")

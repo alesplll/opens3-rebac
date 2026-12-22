@@ -242,6 +242,31 @@ services:
       kafka:
         condition: service_healthy
 
+  authz-invalidator:
+    profiles: [services]
+    build:
+      context: .
+      dockerfile: services/authz/Dockerfile
+    entrypoint: ["python", "-m", "entrypoints.cache_invalidator"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,time,sys; sys.exit(time.time()-os.stat('/tmp/authz-invalidator.ready').st_mtime > 15)"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    env_file:
+      - services/authz/.env
+    networks:
+      - opens3-network
+    restart: unless-stopped
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
   metadata:
     profiles: [services]
     build:

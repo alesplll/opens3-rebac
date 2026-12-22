@@ -1,8 +1,9 @@
 """Neo4j GraphStore implementation with transitive ReBAC and HAS_PERMISSION levels."""
 from neo4j import GraphDatabase
 from typing import List, Optional
-from internal.types import Tuple
+from internal.types import DecisionVersion, Tuple
 from internal.repositories.neo4j.schema import (
+    NodeLabel,
     infer_node_label,
     RelationType,
     ALLOWED_LEVELS_PER_ACTION,
@@ -23,76 +24,100 @@ class Neo4jStore:
 
     def __init__(self, uri: str, user: str, password: str):
         self.driver = GraphDatabase.driver(uri, auth=(user, password))
-        logger.info({}, "Connected to Neo4j", uri=uri)
+        # Unique ids also make the two version lookups index seeks.
+        with self.driver.session() as session:
+            for label in NodeLabel:
+                session.run(f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:`{label.value}`) "
+                            "REQUIRE n.id IS UNIQUE").consume()
+            session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (n:AuthzLock) "
+                        "REQUIRE n.name IS UNIQUE").consume()
+            session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (n:AuthzOutbox) "
+                        "REQUIRE n.event_id IS UNIQUE").consume()
+
+    def version(self, subject: str, object: str) -> DecisionVersion:
+        query = """
+        OPTIONAL MATCH (s:`%s` {id: $subject})
+        OPTIONAL MATCH (o:`%s` {id: $object})
+        RETURN coalesce(s.membership_epoch, '0') AS membership,
+               coalesce(o.permission_epoch, '0') AS resource
+        """ % (infer_node_label(subject).value, infer_node_label(object).value)
+        with self.driver.session() as session:
+            row = session.run(query, subject=subject, object=object).single(strict=True)
+            return DecisionVersion(row["membership"], row["resource"])
 
     def write_tuple(self, tuple_: Tuple) -> Optional[int]:
-        """Create nodes and relationship in Neo4j. For HAS_PERMISSION, level is required.
+        if tuple_.relation == RelationType.HAS_PERMISSION and not is_valid_permission_level(tuple_.level):
+            return None
+        return self._mutate(tuple_, delete=False)
 
-        Returns the milliseconds the database recorded the change, or None if
-        nothing was written. The caller passes that time on to the audit log so
-        that the graph and the log describe one change with one clock.
+    def delete_tuple(self, tuple_: Tuple) -> Optional[int]:
+        return self._mutate(tuple_, delete=True)
+
+    def _mutate(self, tuple_: Tuple, *, delete: bool) -> Optional[int]:
+        """Change the edge, affected versions and durable event in one statement."""
+        relation = RelationType(tuple_.relation)
+        subject = f"(subject:`{infer_node_label(tuple_.subject).value}` {{id: $subject_id}})"
+        target = f"(object:`{infer_node_label(tuple_.object).value}` {{id: $object_id}})"
+        edge = f"-[r:`{relation.value}`]->"
+        query = ""
+        if relation == RelationType.MEMBER_OF:
+            # Serialize topology edits before discovering affected descendants.
+            # Otherwise concurrent changes on adjacent links can miss each other.
+            query = """
+            MERGE (lock:AuthzLock {name: 'membership'})
+            SET lock.serial = coalesce(lock.serial, 0) + 1
+            WITH lock
+            """
+        if delete:
+            query += f"MATCH {subject}{edge}{target} DELETE r"
+        else:
+            query += f"""
+            MERGE {subject} ON CREATE SET subject.created_at = timestamp()
+            MERGE {target} ON CREATE SET object.created_at = timestamp()
+            MERGE (subject){edge}(object) ON CREATE SET r.created_at = timestamp()
+            SET r.updated_at = timestamp(), r.actor = $actor
+            """
+            if relation == RelationType.HAS_PERMISSION:
+                query += " SET r.level = $level"
+
+        if relation == RelationType.MEMBER_OF:
+            query += """
+            WITH subject
+            MATCH (member)-[:MEMBER_OF*0..]->(subject)
+            WITH DISTINCT member
+            SET member.membership_epoch = randomUUID()
+            WITH count(member) AS affected
+            WHERE affected > 0
+            WITH null AS previous
+            """
+        else:
+            query += """
+            WITH object, coalesce(object.permission_epoch, '0') AS previous
+            SET object.permission_epoch = randomUUID()
+            WITH previous
+            """
+        query += """
+        CREATE (e:AuthzOutbox {event_id: randomUUID(), event_type: $event_type,
+            subject: $subject_id, relation: $relation, object: $object_id,
+            actor: $actor, timestamp: timestamp(), previous: previous})
+        RETURN e.timestamp AS recorded_at
         """
-        if tuple_.relation == RelationType.HAS_PERMISSION.value:
-            if not tuple_.level or not is_valid_permission_level(tuple_.level):
-                logger.warn({}, "HAS_PERMISSION requires valid level", permission_level=tuple_.level)
-                return None
-            return self._write_has_permission(tuple_)
-        return self._write_plain_relation(tuple_)
-
-    def _write_has_permission(self, tuple_: Tuple) -> Optional[int]:
-        """Create (subject)-[:HAS_PERMISSION {level: ...}]->(object).
-
-        Timestamps come from Neo4j's `timestamp()`, the transaction start time in
-        milliseconds, so every stamp in the graph is read off one clock.
-        """
-        s_label = infer_node_label(tuple_.subject).value
-        o_label = infer_node_label(tuple_.object).value
-        query = """
-        MERGE (subject:`%s` {id: $subject_id})
-          ON CREATE SET subject.created_at = timestamp()
-        MERGE (object:`%s` {id: $object_id})
-          ON CREATE SET object.created_at = timestamp()
-        MERGE (subject)-[r:HAS_PERMISSION]->(object)
-          ON CREATE SET r.created_at = timestamp()
-        SET r.level = $level, r.updated_at = timestamp(), r.actor = $actor
-        RETURN r.updated_at AS recorded_at
-        """ % (s_label, o_label)
         with self.driver.session() as session:
-            result = session.run(
-                query,
-                subject_id=tuple_.subject,
-                object_id=tuple_.object,
-                level=tuple_.level,
-                actor=tuple_.actor,
-            )
-            return _recorded_at(result.single())
+            return _recorded_at(session.run(
+                query, subject_id=tuple_.subject, object_id=tuple_.object,
+                relation=relation.value, level=tuple_.level, actor=tuple_.actor,
+                event_type="tuple_removed" if delete else "tuple_written",
+            ).single())
 
-    def _write_plain_relation(self, tuple_: Tuple) -> Optional[int]:
-        """Create (subject)-[:REL_TYPE]->(object) for MEMBER_OF, OWNER_OF, etc.
-
-        Timestamps come from the database clock, as in `_write_has_permission`.
-        """
-        s_label = infer_node_label(tuple_.subject).value
-        o_label = infer_node_label(tuple_.object).value
-        query = """
-        MERGE (subject:`%s` {id: $subject_id})
-          ON CREATE SET subject.created_at = timestamp()
-        MERGE (object:`%s` {id: $object_id})
-          ON CREATE SET object.created_at = timestamp()
-        MERGE (subject)-[rel:`%s`]->(object)
-          ON CREATE SET rel.created_at = timestamp()
-        SET rel.updated_at = timestamp(), rel.actor = $actor
-        RETURN rel.updated_at AS recorded_at
-        """ % (s_label, o_label, tuple_.relation)
-        logger.debug({}, "Neo4j write plain relation", tuple=str(tuple_))
+    def pending_events(self) -> list[dict]:
         with self.driver.session() as session:
-            result = session.run(
-                query,
-                subject_id=tuple_.subject,
-                object_id=tuple_.object,
-                actor=tuple_.actor,
-            )
-            return _recorded_at(result.single())
+            return [dict(row["e"]) for row in session.run(
+                "MATCH (e:AuthzOutbox) RETURN e ORDER BY e.timestamp LIMIT 100"
+            )]
+
+    def acknowledge(self, ids: list[str]) -> None:
+        with self.driver.session() as session:
+            session.run("MATCH (e:AuthzOutbox) WHERE e.event_id IN $ids DELETE e", ids=ids).consume()
 
     def read_tuples(self, subject: str) -> List[Tuple]:
         """Read all outgoing relationships for subject; include level for HAS_PERMISSION."""
@@ -117,41 +142,20 @@ class Neo4jStore:
                 )
         return result
 
-    def delete_tuple(self, tuple_: Tuple) -> Optional[int]:
-        """Delete a relationship edge.
-
-        Returns the milliseconds of the removal, or None if the edge did not
-        exist. A deleted edge carries no time of its own, so the store is the
-        only place this can come from.
-        """
-        query = """
-        MATCH (subject {id: $subject_id})-[rel:`%s`]->(object {id: $object_id})
-        DELETE rel
-        RETURN timestamp() AS recorded_at
-        """ % tuple_.relation
-        with self.driver.session() as session:
-            result = session.run(
-                query,
-                subject_id=tuple_.subject,
-                object_id=tuple_.object,
-            )
-            recorded_at = _recorded_at(result.single())
-            logger.debug({}, "Neo4j delete_tuple", tuple=str(tuple_), deleted=recorded_at is not None)
-            return recorded_at
-
     def check(self, subject: str, action: str, object: str) -> bool:
         """
         Check authorization via transitive path:
         (subject)-[:MEMBER_OF*0..]->(user or group)-[:HAS_PERMISSION]->(resource)
         with permission level sufficient for action.
         """
+        labels = (infer_node_label(subject).value, infer_node_label(object).value)
         allowed_levels = ALLOWED_LEVELS_PER_ACTION.get(action)
         if allowed_levels:
             query = """
-            MATCH (subj {id: $subject})-[:MEMBER_OF*0..]->(x)-[p:HAS_PERMISSION]->(res {id: $object})
+            MATCH (subj:`%s` {id: $subject})-[:MEMBER_OF*0..]->(x)-[p:HAS_PERMISSION]->(res:`%s` {id: $object})
             WHERE p.level IN $allowed_levels
             RETURN count(p) > 0 AS authorized
-            """
+            """ % labels
             with self.driver.session() as session:
                 r = session.run(
                     query,
@@ -171,10 +175,10 @@ class Neo4jStore:
             return False
 
         query = """
-        MATCH (subject {id: $subject})-[rel]->(target {id: $object})
+        MATCH (subject:`%s` {id: $subject})-[rel]->(target:`%s` {id: $object})
         WHERE type(rel) IN $allowed_rels
         RETURN count(rel) > 0 AS authorized
-        """
+        """ % labels
         with self.driver.session() as session:
             r = session.run(
                 query,

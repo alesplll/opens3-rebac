@@ -20,7 +20,7 @@ Go services follow the same layout: `cmd/server` for server entrypoints and `int
 - `make test-metadata-integration`: run Metadata integration tests sequentially (`-p 1`) against the dedicated e2e PostgreSQL profile; the suites reset a shared schema.
 - `make test-metadata-integration-local`: start the dedicated e2e PostgreSQL container and then run Metadata integration tests.
 - `python3 -m pytest tests/unit -v` from `services/authz`: run AuthZ unit tests.
-- `python3 -m pytest tests/integration -v -m integration` from `services/authz`: run Neo4j-backed integration tests.
+- `python3 -m pytest tests/integration -v -m integration` from `services/authz`: run integration tests with isolated Neo4j and Redis 7+ and the outbox worker stopped. Tests clear the entire graph.
 - `cargo test -p quota-service` from the repository root: run Quota tests.
 
 ## Coding Style & Naming Conventions

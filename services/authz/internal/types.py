@@ -22,3 +22,8 @@ class Tuple:
         actor_str = f" by={self.actor}" if self.actor else ""
         return f"({self.subject} {self.relation}→ {self.object}{level_str}{actor_str})"
 
+
+@dataclass(frozen=True)
+class DecisionVersion:
+    membership: str
+    resource: str

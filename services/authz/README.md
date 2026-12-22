@@ -17,12 +17,11 @@ PermissionServiceServicer
         ├── Neo4j relationship store
         └── Kafka producer
 
-отдельный process: Kafka invalidation consumer → Redis cache
+authz-invalidator: Neo4j outbox → Kafka → UNLINK в Redis
 ```
 
-Neo4j является источником отношений. Redis ускоряет `Check`, Kafka переносит
-audit/изменения и может запускать best-effort invalidation. Server и consumer —
-разные entrypoints и разворачиваются отдельно.
+Neo4j хранит отношения и версии прав. Процесс `authz-invalidator` публикует
+изменения и освобождает память в Redis. Задержка Kafka не продлевает доступ.
 
 ## Структура проекта
 
@@ -48,9 +47,9 @@ Source of truth: `shared/api/authz/v1/authz.proto`, package
 
 | RPC | Поведение |
 |---|---|
-| `Check` | cache lookup → graph lookup при miss → cache write → audit event |
-| `WriteTuple` | добавить relation в Neo4j и опубликовать tuple event |
-| `DeleteTuple` | удалить точную relation и опубликовать event при успехе |
+| `Check` | проверка версий → кэш или граф → сверка версий → аудит |
+| `WriteTuple` | добавить relation в Neo4j и записать событие в outbox |
+| `DeleteTuple` | удалить точную relation и записать событие в outbox при успехе |
 | `Read` | вернуть прямые исходящие relations subject |
 | `HealthCheck` | custom проверка Neo4j/Redis |
 
@@ -59,11 +58,10 @@ Source of truth: `shared/api/authz/v1/authz.proto`, package
 
 ### Как выполняется Check
 
-1. Servicer валидирует protobuf enum и формирует cache key.
-2. При cache hit возвращается сохранённое решение.
-3. При miss Neo4j проверяет прямые и group-derived permissions.
-4. Решение записывается в Redis с TTL.
-5. Audit event отправляется через Kafka producer.
+1. Сервис проверяет действие и читает из Neo4j версии членства субъекта и прав на ресурс.
+2. По этим версиям Redis возвращает сохранённое решение. При промахе сервис проверяет граф и записывает результат в Redis под исходными версиями.
+3. Сервис повторно читает обе версии. Если они изменились, проверка начинается заново. После трёх неудачных попыток RPC возвращает `UNAVAILABLE`.
+4. Сервис отправляет в Kafka только итоговое решение.
 
 Публикация audit event не входит в атомарную транзакцию graph read. Ошибка callback доставки Kafka логируется. Синхронное исключение из `produce()`
 не перехватывается в Check и может прервать RPC; гарантии независимости ответа от
@@ -128,23 +126,30 @@ AuthZ и сравнимы между собой на всём графе. Пов
 
 ### Кэш и отзыв доступа
 
-Решения сохраняются в Redis на 30 секунд. Основной Docker entrypoint запускает
-только gRPC server; `entrypoints/cache_invalidator.py` нужно разворачивать
-отдельно, если используется Kafka invalidation.
+**Гарантия отзыва.** После успешного `DeleteTuple` допустимо **0 устаревших ALLOW**
+для проверок, начатых после ответа, если других путей доступа и повторной выдачи
+нет. Параллельный `Check` повторяется, если отзыв завершился до начала финальной
+сверки версий. Пересекающиеся операции могут упорядочиться в момент сверки.
+Ответ, уже принятый до отзыва, может прийти клиенту позже по сети.
 
-Даже с consumer текущая инвалидация best-effort. Удаление group membership не
-перечисляет все resource decisions, полученные через группу, а конкурентный
-graph-check способен записать старый ALLOW после очистки. Поэтому нельзя обещать
-немедленный отзыв: TTL ограничивает срок жизни отдельной записи с момента её сохранения,
-но не задаёт строгие 30 секунд с момента отзыва: старый graph-check может
-закончиться позже. Для SLA нужны dependency-aware invalidation либо versioned epochs.
+При изменении `HAS_PERMISSION` меняется версия ресурса для всех действий и
+субъектов. Изменение `MEMBER_OF` обновляет версию исходного субъекта и всех,
+кто входит в него по цепочке членства. Например, удаление связи группы A
+с группой B обновит версии A и всех участников A, включая вложенные группы.
+Изменения членства сериализуются на узле `AuthzLock`, чтобы параллельные правки
+соседних связей не пропустили участников. Наследования bucket → object нет.
 
-Не увеличивайте/sliding-extend ALLOW TTL без независимого hard deadline: потеря
-invalidation тогда может продлевать уже отозванный доступ неограниченно.
+Redis хранит hash `auth_decision:v2:<версия ресурса>:<ресурс>`. Поле кодирует
+JSON-массив из субъекта, действия и версии членства. Запоздалый результат
+сохраняется только под прежними версиями. `HSET` и `EXPIRE 30 NX` выполняются
+в одной транзакции Redis 7+. Срок жизни всего hash ограничен 30 секундами
+от первой записи. Чтение и добавление полей его не продлевают.
 
-Безопасные варианты развития: dependency-aware invalidation всех зависимых
-решений, epochs/generations в cache key либо короткий bounded TTL как временная
-граница stale access. Выбор и race tests зафиксированы в issue #67.
+Гарантия рассчитана на один актуальный Neo4j, как в Compose. Все изменения прав
+должны проходить через обновлённый AuthZ. При переходе остановите старые экземпляры
+до запуска новых. При старте нужны права на создание ограничений уникальности
+для идентификаторов узлов каждого типа, блокировки и событий. Перед обновлением
+устраните дубликаты идентификаторов внутри одной метки.
 
 ### Kafka
 
@@ -154,19 +159,19 @@ invalidation тогда может продлевать уже отозванн�
 документированные ранее `from_cache`, `level` или `timestamp_ms`; отдельного
 `allowed` тоже нет — решение закодировано в `ACCESS_GRANTED` / `ACCESS_DENIED`.
 
-`timestamp` в tuple event — это время, которым изменение записано в граф:
-`write_tuple` и `delete_tuple` возвращают его из самого запроса, и сервис передаёт
-это значение в событие. Поэтому ребро в Neo4j и событие в `auth-changes`,
-описывающие одно изменение, несут одно время с одних часов. Payload решения
-по-прежнему берёт время из часов экземпляра: у решения нет записи в графе.
+Изменение графа, новые версии и запись `AuthzOutbox` фиксируются одной
+транзакцией Neo4j. У события есть `event_id` и время `timestamp` из этой
+транзакции. Процесс `authz-invalidator` отправляет события пачками до 100 записей
+и удаляет из outbox только подтверждённые Kafka. После сбоя возможны повторы.
+Для ресурса событие содержит прежнюю версию `previous`. Обработчик удаляет
+только соответствующий hash через `UNLINK`, поэтому повторы и перестановка
+событий безопасны. Устаревшие поля членства исчезают по TTL.
 
-Изменение Neo4j и отправка Kafka не атомарны. Ошибка async producer callback
-логируется; durable outbox отсутствует. Раздельные `auth-audit`/`auth-changes`
-topics и строгая доставка остаются проектным изменением.
-
-Для mutation events нужен `event_id`; consumer обязан выдерживать повторы и
-out-of-order delivery. Если graph mutation и event должны фиксироваться вместе,
-нужен durable outbox/inbox protocol либо эквивалентный механизм.
+При остановке обработчика события накапливаются в Neo4j. Проверяйте размер
+очереди запросом `MATCH (e:AuthzOutbox) RETURN count(e)` и состояние контейнера
+через `docker compose ps authz-invalidator`. Проверка готовности отслеживает
+цикл обработки, доступность Neo4j, Redis, Kafka и назначение партиций.
+Аудит самих решений остаётся асинхронным и не проходит через outbox.
 
 ## Конфигурация
 
@@ -209,8 +214,8 @@ TTL задан в service, отдельной env для него сейчас �
 Полностью в Docker, из корня репозитория:
 
 ```bash
-docker compose --profile services up --build -d authz
-docker compose logs -f authz
+docker compose --profile services up --build -d authz authz-invalidator
+docker compose logs -f authz authz-invalidator
 ```
 
 ### Локальный Python и зависимости в Docker
@@ -219,7 +224,7 @@ docker compose logs -f authz
 
 ```bash
 docker compose up -d neo4j redis kafka
-docker compose --profile services stop authz
+docker compose --profile services stop authz authz-invalidator
 cd services/authz
 python3 -m venv .venv
 source .venv/bin/activate
@@ -239,11 +244,7 @@ config не загружает `.env` автоматически. Entry point с
 python -m entrypoints.cache_invalidator
 ```
 
-Этот entrypoint создаёт зависимости с constructor defaults: Redis
-`localhost:6379`, Kafka `localhost:9092`, topic `auth-changes`. Он **не читает**
-`REDIS_HOST`/`KAFKA_BOOTSTRAP` из `Config`; произвольные container addresses требуют
-изменения wiring. Поэтому команда подходит именно для зависимостей, доступных
-по локальным портам, а не является готовым отдельным Compose deployment.
+Оба процесса читают адреса из одного `Config`. Для запуска с хоста по умолчанию используются опубликованные локальные порты.
 
 Docker image нужно собирать с root context:
 
@@ -310,7 +311,8 @@ python3 -m pytest tests/unit -v
 python3 -m pytest tests/integration -v -m integration
 ```
 
-Integration tests требуют Neo4j. Python-каталог `internal` является соглашением
+**Запускайте только на отдельной тестовой БД.** Тесты очищают граф целиком.
+Для тестов отзыва нужны Neo4j и Redis 7+, остановите обработчик outbox. Python-каталог `internal` является соглашением
 структуры, а не языковым запретом импорта.
 
 ### Proto regeneration
@@ -327,9 +329,9 @@ make generate
 ## Ограничения и дальнейшие работы
 
 - текущая модель не наследует permission через `PARENT_OF`;
-- cache invalidation не гарантирует мгновенный revoke;
-- Neo4j mutation и Kafka event не атомарны;
-- server и invalidation consumer требуют отдельных deployment units;
+- даже попадание в кэш требует двух чтений версий в Neo4j;
+- стоимость изменения членства растёт с числом затронутых участников;
+- для доставки событий нужен отдельный процесс `authz-invalidator`;
 - внешний S3 resource/action mapping должен быть согласован в Gateway.
 
 Варианты наследования ресурсов: materialized direct tuples, traversal

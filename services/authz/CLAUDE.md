@@ -14,12 +14,10 @@
 - permission hierarchy: admin > delete > create > write > read;
 - decision TTL задан в `internal/permission/service.py` как 30 секунд;
 - текущий producer отправляет audit и tuple events в один topic `auth-changes`, заданный default конструктора;
-- основной server process не запускает invalidation consumer;
-- invalidation не даёт строгого immediate revoke для group-derived decisions.
-
-Не описывайте cache invalidation как транзакционную: Neo4j mutation, Kafka publish
-и Redis cleanup выполняются раздельно. Для усиления гарантии нужны epochs или
-dependency-aware invalidation, durable publication и race tests.
+- Compose запускает отдельный `authz-invalidator` для outbox и очистки Redis;
+- версия членства и версия ресурса сверяются и на cache hit, и при промахе.
+  Граф, версии и outbox меняются атомарно в Neo4j. Kafka доставляет события
+  отдельно и допускает повторы.
 
 Команды:
 
@@ -62,10 +60,7 @@ python -m entrypoints.server.main
 python -m entrypoints.cache_invalidator
 ```
 
-Это два **отдельных терминала/процесса**, а не последовательный запуск в одном
-терминале. Consumer entrypoint пока использует localhost constructor defaults и
-не читает адреса из Config. Простой перенос этого процесса в контейнер не работает
-как полноценная конфигурация invalidation.
+Запускайте процессы в двух терминалах. Оба используют общий Config.
 
 После изменения proto используйте корневые targets `make generate-authz-go` и
 `make generate-authz-py` после `make install-deps`. Generated Python лежит в
@@ -75,7 +70,7 @@ python -m entrypoints.cache_invalidator
 ## Сценарии и события
 
 Cache hit включает сохранённый DENY: проверяйте `cached is not None`, а не
-truthiness. При miss вызывается graph check; TTL 30 секунд отсчитывается от set.
+truthiness. При miss вызывается graph check; TTL 30 секунд отсчитывается от первого поля hash.
 Audit вызывается и при cache hit. В текущем wiring и tuple, и decision events идут
 в `auth-changes`. Decision event не содержит отдельного `allowed`/`from_cache`;
 решение выражено в event_type. `produce()` может синхронно выбросить исключение,
@@ -93,6 +88,6 @@ python -m pytest tests/unit -v --cov=internal --cov=entrypoints --cov-report=ter
 python -m pytest tests/integration -v -m integration
 ```
 
-Graph integration требует Neo4j; skip из-за недоступной БД не считать успешной
+Тесты очищают Neo4j целиком. Используйте отдельный стенд с Redis 7+ и остановленным обработчиком outbox; skip из-за недоступной БД не считать успешной
 проверкой query. Для нового revoke протокола нужны group-membership и concurrent
 check/invalidation cases, а не только удаление одного прямого разрешения.
