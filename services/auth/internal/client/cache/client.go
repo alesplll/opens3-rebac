@@ -6,6 +6,7 @@ import (
 )
 
 type CacheClient interface {
+	Eval(context.Context, string, string, ...any) (int, error)
 	HashSet(context.Context, string, any) error
 	Set(context.Context, string, any) error
 	HGetAll(context.Context, string) ([]any, error)

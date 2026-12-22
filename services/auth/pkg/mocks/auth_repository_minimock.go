@@ -10,6 +10,7 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
+	"github.com/alesplll/opens3-rebac/services/auth/internal/model"
 	"github.com/gojuno/minimock/v3"
 )
 
@@ -17,6 +18,12 @@ import (
 type AuthRepositoryMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
+
+	funcApplySession          func(ctx context.Context, change model.SessionChange) (b1 bool, err error)
+	inspectFuncApplySession   func(ctx context.Context, change model.SessionChange)
+	afterApplySessionCounter  uint64
+	beforeApplySessionCounter uint64
+	ApplySessionMock          mAuthRepositoryMockApplySession
 
 	funcGetLoginAttempts          func(ctx context.Context, email string) (i1 int8, err error)
 	inspectFuncGetLoginAttempts   func(ctx context.Context, email string)
@@ -35,6 +42,12 @@ type AuthRepositoryMock struct {
 	afterResetLoginAttemptsCounter  uint64
 	beforeResetLoginAttemptsCounter uint64
 	ResetLoginAttemptsMock          mAuthRepositoryMockResetLoginAttempts
+
+	funcRevokeUser          func(ctx context.Context, userID string) (err error)
+	inspectFuncRevokeUser   func(ctx context.Context, userID string)
+	afterRevokeUserCounter  uint64
+	beforeRevokeUserCounter uint64
+	RevokeUserMock          mAuthRepositoryMockRevokeUser
 }
 
 // NewAuthRepositoryMock returns a mock for repository.AuthRepository
@@ -45,6 +58,9 @@ func NewAuthRepositoryMock(t minimock.Tester) *AuthRepositoryMock {
 		controller.RegisterMocker(m)
 	}
 
+	m.ApplySessionMock = mAuthRepositoryMockApplySession{mock: m}
+	m.ApplySessionMock.callArgs = []*AuthRepositoryMockApplySessionParams{}
+
 	m.GetLoginAttemptsMock = mAuthRepositoryMockGetLoginAttempts{mock: m}
 	m.GetLoginAttemptsMock.callArgs = []*AuthRepositoryMockGetLoginAttemptsParams{}
 
@@ -54,9 +70,229 @@ func NewAuthRepositoryMock(t minimock.Tester) *AuthRepositoryMock {
 	m.ResetLoginAttemptsMock = mAuthRepositoryMockResetLoginAttempts{mock: m}
 	m.ResetLoginAttemptsMock.callArgs = []*AuthRepositoryMockResetLoginAttemptsParams{}
 
+	m.RevokeUserMock = mAuthRepositoryMockRevokeUser{mock: m}
+	m.RevokeUserMock.callArgs = []*AuthRepositoryMockRevokeUserParams{}
+
 	t.Cleanup(m.MinimockFinish)
 
 	return m
+}
+
+type mAuthRepositoryMockApplySession struct {
+	mock               *AuthRepositoryMock
+	defaultExpectation *AuthRepositoryMockApplySessionExpectation
+	expectations       []*AuthRepositoryMockApplySessionExpectation
+
+	callArgs []*AuthRepositoryMockApplySessionParams
+	mutex    sync.RWMutex
+}
+
+// AuthRepositoryMockApplySessionExpectation specifies expectation struct of the AuthRepository.ApplySession
+type AuthRepositoryMockApplySessionExpectation struct {
+	mock    *AuthRepositoryMock
+	params  *AuthRepositoryMockApplySessionParams
+	results *AuthRepositoryMockApplySessionResults
+	Counter uint64
+}
+
+// AuthRepositoryMockApplySessionParams contains parameters of the AuthRepository.ApplySession
+type AuthRepositoryMockApplySessionParams struct {
+	ctx    context.Context
+	change model.SessionChange
+}
+
+// AuthRepositoryMockApplySessionResults contains results of the AuthRepository.ApplySession
+type AuthRepositoryMockApplySessionResults struct {
+	b1  bool
+	err error
+}
+
+// Expect sets up expected params for AuthRepository.ApplySession
+func (mmApplySession *mAuthRepositoryMockApplySession) Expect(ctx context.Context, change model.SessionChange) *mAuthRepositoryMockApplySession {
+	if mmApplySession.mock.funcApplySession != nil {
+		mmApplySession.mock.t.Fatalf("AuthRepositoryMock.ApplySession mock is already set by Set")
+	}
+
+	if mmApplySession.defaultExpectation == nil {
+		mmApplySession.defaultExpectation = &AuthRepositoryMockApplySessionExpectation{}
+	}
+
+	mmApplySession.defaultExpectation.params = &AuthRepositoryMockApplySessionParams{ctx, change}
+	for _, e := range mmApplySession.expectations {
+		if minimock.Equal(e.params, mmApplySession.defaultExpectation.params) {
+			mmApplySession.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmApplySession.defaultExpectation.params)
+		}
+	}
+
+	return mmApplySession
+}
+
+// Inspect accepts an inspector function that has same arguments as the AuthRepository.ApplySession
+func (mmApplySession *mAuthRepositoryMockApplySession) Inspect(f func(ctx context.Context, change model.SessionChange)) *mAuthRepositoryMockApplySession {
+	if mmApplySession.mock.inspectFuncApplySession != nil {
+		mmApplySession.mock.t.Fatalf("Inspect function is already set for AuthRepositoryMock.ApplySession")
+	}
+
+	mmApplySession.mock.inspectFuncApplySession = f
+
+	return mmApplySession
+}
+
+// Return sets up results that will be returned by AuthRepository.ApplySession
+func (mmApplySession *mAuthRepositoryMockApplySession) Return(b1 bool, err error) *AuthRepositoryMock {
+	if mmApplySession.mock.funcApplySession != nil {
+		mmApplySession.mock.t.Fatalf("AuthRepositoryMock.ApplySession mock is already set by Set")
+	}
+
+	if mmApplySession.defaultExpectation == nil {
+		mmApplySession.defaultExpectation = &AuthRepositoryMockApplySessionExpectation{mock: mmApplySession.mock}
+	}
+	mmApplySession.defaultExpectation.results = &AuthRepositoryMockApplySessionResults{b1, err}
+	return mmApplySession.mock
+}
+
+// Set uses given function f to mock the AuthRepository.ApplySession method
+func (mmApplySession *mAuthRepositoryMockApplySession) Set(f func(ctx context.Context, change model.SessionChange) (b1 bool, err error)) *AuthRepositoryMock {
+	if mmApplySession.defaultExpectation != nil {
+		mmApplySession.mock.t.Fatalf("Default expectation is already set for the AuthRepository.ApplySession method")
+	}
+
+	if len(mmApplySession.expectations) > 0 {
+		mmApplySession.mock.t.Fatalf("Some expectations are already set for the AuthRepository.ApplySession method")
+	}
+
+	mmApplySession.mock.funcApplySession = f
+	return mmApplySession.mock
+}
+
+// When sets expectation for the AuthRepository.ApplySession which will trigger the result defined by the following
+// Then helper
+func (mmApplySession *mAuthRepositoryMockApplySession) When(ctx context.Context, change model.SessionChange) *AuthRepositoryMockApplySessionExpectation {
+	if mmApplySession.mock.funcApplySession != nil {
+		mmApplySession.mock.t.Fatalf("AuthRepositoryMock.ApplySession mock is already set by Set")
+	}
+
+	expectation := &AuthRepositoryMockApplySessionExpectation{
+		mock:   mmApplySession.mock,
+		params: &AuthRepositoryMockApplySessionParams{ctx, change},
+	}
+	mmApplySession.expectations = append(mmApplySession.expectations, expectation)
+	return expectation
+}
+
+// Then sets up AuthRepository.ApplySession return parameters for the expectation previously defined by the When method
+func (e *AuthRepositoryMockApplySessionExpectation) Then(b1 bool, err error) *AuthRepositoryMock {
+	e.results = &AuthRepositoryMockApplySessionResults{b1, err}
+	return e.mock
+}
+
+// ApplySession implements repository.AuthRepository
+func (mmApplySession *AuthRepositoryMock) ApplySession(ctx context.Context, change model.SessionChange) (b1 bool, err error) {
+	mm_atomic.AddUint64(&mmApplySession.beforeApplySessionCounter, 1)
+	defer mm_atomic.AddUint64(&mmApplySession.afterApplySessionCounter, 1)
+
+	if mmApplySession.inspectFuncApplySession != nil {
+		mmApplySession.inspectFuncApplySession(ctx, change)
+	}
+
+	mm_params := AuthRepositoryMockApplySessionParams{ctx, change}
+
+	// Record call args
+	mmApplySession.ApplySessionMock.mutex.Lock()
+	mmApplySession.ApplySessionMock.callArgs = append(mmApplySession.ApplySessionMock.callArgs, &mm_params)
+	mmApplySession.ApplySessionMock.mutex.Unlock()
+
+	for _, e := range mmApplySession.ApplySessionMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.b1, e.results.err
+		}
+	}
+
+	if mmApplySession.ApplySessionMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmApplySession.ApplySessionMock.defaultExpectation.Counter, 1)
+		mm_want := mmApplySession.ApplySessionMock.defaultExpectation.params
+		mm_got := AuthRepositoryMockApplySessionParams{ctx, change}
+		if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmApplySession.t.Errorf("AuthRepositoryMock.ApplySession got unexpected parameters, want: %#v, got: %#v%s\n", *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmApplySession.ApplySessionMock.defaultExpectation.results
+		if mm_results == nil {
+			mmApplySession.t.Fatal("No results are set for the AuthRepositoryMock.ApplySession")
+		}
+		return (*mm_results).b1, (*mm_results).err
+	}
+	if mmApplySession.funcApplySession != nil {
+		return mmApplySession.funcApplySession(ctx, change)
+	}
+	mmApplySession.t.Fatalf("Unexpected call to AuthRepositoryMock.ApplySession. %v %v", ctx, change)
+	return
+}
+
+// ApplySessionAfterCounter returns a count of finished AuthRepositoryMock.ApplySession invocations
+func (mmApplySession *AuthRepositoryMock) ApplySessionAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmApplySession.afterApplySessionCounter)
+}
+
+// ApplySessionBeforeCounter returns a count of AuthRepositoryMock.ApplySession invocations
+func (mmApplySession *AuthRepositoryMock) ApplySessionBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmApplySession.beforeApplySessionCounter)
+}
+
+// Calls returns a list of arguments used in each call to AuthRepositoryMock.ApplySession.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmApplySession *mAuthRepositoryMockApplySession) Calls() []*AuthRepositoryMockApplySessionParams {
+	mmApplySession.mutex.RLock()
+
+	argCopy := make([]*AuthRepositoryMockApplySessionParams, len(mmApplySession.callArgs))
+	copy(argCopy, mmApplySession.callArgs)
+
+	mmApplySession.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockApplySessionDone returns true if the count of the ApplySession invocations corresponds
+// the number of defined expectations
+func (m *AuthRepositoryMock) MinimockApplySessionDone() bool {
+	for _, e := range m.ApplySessionMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ApplySessionMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterApplySessionCounter) < 1 {
+		return false
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcApplySession != nil && mm_atomic.LoadUint64(&m.afterApplySessionCounter) < 1 {
+		return false
+	}
+	return true
+}
+
+// MinimockApplySessionInspect logs each unmet expectation
+func (m *AuthRepositoryMock) MinimockApplySessionInspect() {
+	for _, e := range m.ApplySessionMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to AuthRepositoryMock.ApplySession with params: %#v", *e.params)
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ApplySessionMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterApplySessionCounter) < 1 {
+		if m.ApplySessionMock.defaultExpectation.params == nil {
+			m.t.Error("Expected call to AuthRepositoryMock.ApplySession")
+		} else {
+			m.t.Errorf("Expected call to AuthRepositoryMock.ApplySession with params: %#v", *m.ApplySessionMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcApplySession != nil && mm_atomic.LoadUint64(&m.afterApplySessionCounter) < 1 {
+		m.t.Error("Expected call to AuthRepositoryMock.ApplySession")
+	}
 }
 
 type mAuthRepositoryMockGetLoginAttempts struct {
@@ -709,15 +945,235 @@ func (m *AuthRepositoryMock) MinimockResetLoginAttemptsInspect() {
 	}
 }
 
+type mAuthRepositoryMockRevokeUser struct {
+	mock               *AuthRepositoryMock
+	defaultExpectation *AuthRepositoryMockRevokeUserExpectation
+	expectations       []*AuthRepositoryMockRevokeUserExpectation
+
+	callArgs []*AuthRepositoryMockRevokeUserParams
+	mutex    sync.RWMutex
+}
+
+// AuthRepositoryMockRevokeUserExpectation specifies expectation struct of the AuthRepository.RevokeUser
+type AuthRepositoryMockRevokeUserExpectation struct {
+	mock    *AuthRepositoryMock
+	params  *AuthRepositoryMockRevokeUserParams
+	results *AuthRepositoryMockRevokeUserResults
+	Counter uint64
+}
+
+// AuthRepositoryMockRevokeUserParams contains parameters of the AuthRepository.RevokeUser
+type AuthRepositoryMockRevokeUserParams struct {
+	ctx    context.Context
+	userID string
+}
+
+// AuthRepositoryMockRevokeUserResults contains results of the AuthRepository.RevokeUser
+type AuthRepositoryMockRevokeUserResults struct {
+	err error
+}
+
+// Expect sets up expected params for AuthRepository.RevokeUser
+func (mmRevokeUser *mAuthRepositoryMockRevokeUser) Expect(ctx context.Context, userID string) *mAuthRepositoryMockRevokeUser {
+	if mmRevokeUser.mock.funcRevokeUser != nil {
+		mmRevokeUser.mock.t.Fatalf("AuthRepositoryMock.RevokeUser mock is already set by Set")
+	}
+
+	if mmRevokeUser.defaultExpectation == nil {
+		mmRevokeUser.defaultExpectation = &AuthRepositoryMockRevokeUserExpectation{}
+	}
+
+	mmRevokeUser.defaultExpectation.params = &AuthRepositoryMockRevokeUserParams{ctx, userID}
+	for _, e := range mmRevokeUser.expectations {
+		if minimock.Equal(e.params, mmRevokeUser.defaultExpectation.params) {
+			mmRevokeUser.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmRevokeUser.defaultExpectation.params)
+		}
+	}
+
+	return mmRevokeUser
+}
+
+// Inspect accepts an inspector function that has same arguments as the AuthRepository.RevokeUser
+func (mmRevokeUser *mAuthRepositoryMockRevokeUser) Inspect(f func(ctx context.Context, userID string)) *mAuthRepositoryMockRevokeUser {
+	if mmRevokeUser.mock.inspectFuncRevokeUser != nil {
+		mmRevokeUser.mock.t.Fatalf("Inspect function is already set for AuthRepositoryMock.RevokeUser")
+	}
+
+	mmRevokeUser.mock.inspectFuncRevokeUser = f
+
+	return mmRevokeUser
+}
+
+// Return sets up results that will be returned by AuthRepository.RevokeUser
+func (mmRevokeUser *mAuthRepositoryMockRevokeUser) Return(err error) *AuthRepositoryMock {
+	if mmRevokeUser.mock.funcRevokeUser != nil {
+		mmRevokeUser.mock.t.Fatalf("AuthRepositoryMock.RevokeUser mock is already set by Set")
+	}
+
+	if mmRevokeUser.defaultExpectation == nil {
+		mmRevokeUser.defaultExpectation = &AuthRepositoryMockRevokeUserExpectation{mock: mmRevokeUser.mock}
+	}
+	mmRevokeUser.defaultExpectation.results = &AuthRepositoryMockRevokeUserResults{err}
+	return mmRevokeUser.mock
+}
+
+// Set uses given function f to mock the AuthRepository.RevokeUser method
+func (mmRevokeUser *mAuthRepositoryMockRevokeUser) Set(f func(ctx context.Context, userID string) (err error)) *AuthRepositoryMock {
+	if mmRevokeUser.defaultExpectation != nil {
+		mmRevokeUser.mock.t.Fatalf("Default expectation is already set for the AuthRepository.RevokeUser method")
+	}
+
+	if len(mmRevokeUser.expectations) > 0 {
+		mmRevokeUser.mock.t.Fatalf("Some expectations are already set for the AuthRepository.RevokeUser method")
+	}
+
+	mmRevokeUser.mock.funcRevokeUser = f
+	return mmRevokeUser.mock
+}
+
+// When sets expectation for the AuthRepository.RevokeUser which will trigger the result defined by the following
+// Then helper
+func (mmRevokeUser *mAuthRepositoryMockRevokeUser) When(ctx context.Context, userID string) *AuthRepositoryMockRevokeUserExpectation {
+	if mmRevokeUser.mock.funcRevokeUser != nil {
+		mmRevokeUser.mock.t.Fatalf("AuthRepositoryMock.RevokeUser mock is already set by Set")
+	}
+
+	expectation := &AuthRepositoryMockRevokeUserExpectation{
+		mock:   mmRevokeUser.mock,
+		params: &AuthRepositoryMockRevokeUserParams{ctx, userID},
+	}
+	mmRevokeUser.expectations = append(mmRevokeUser.expectations, expectation)
+	return expectation
+}
+
+// Then sets up AuthRepository.RevokeUser return parameters for the expectation previously defined by the When method
+func (e *AuthRepositoryMockRevokeUserExpectation) Then(err error) *AuthRepositoryMock {
+	e.results = &AuthRepositoryMockRevokeUserResults{err}
+	return e.mock
+}
+
+// RevokeUser implements repository.AuthRepository
+func (mmRevokeUser *AuthRepositoryMock) RevokeUser(ctx context.Context, userID string) (err error) {
+	mm_atomic.AddUint64(&mmRevokeUser.beforeRevokeUserCounter, 1)
+	defer mm_atomic.AddUint64(&mmRevokeUser.afterRevokeUserCounter, 1)
+
+	if mmRevokeUser.inspectFuncRevokeUser != nil {
+		mmRevokeUser.inspectFuncRevokeUser(ctx, userID)
+	}
+
+	mm_params := AuthRepositoryMockRevokeUserParams{ctx, userID}
+
+	// Record call args
+	mmRevokeUser.RevokeUserMock.mutex.Lock()
+	mmRevokeUser.RevokeUserMock.callArgs = append(mmRevokeUser.RevokeUserMock.callArgs, &mm_params)
+	mmRevokeUser.RevokeUserMock.mutex.Unlock()
+
+	for _, e := range mmRevokeUser.RevokeUserMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmRevokeUser.RevokeUserMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmRevokeUser.RevokeUserMock.defaultExpectation.Counter, 1)
+		mm_want := mmRevokeUser.RevokeUserMock.defaultExpectation.params
+		mm_got := AuthRepositoryMockRevokeUserParams{ctx, userID}
+		if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmRevokeUser.t.Errorf("AuthRepositoryMock.RevokeUser got unexpected parameters, want: %#v, got: %#v%s\n", *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmRevokeUser.RevokeUserMock.defaultExpectation.results
+		if mm_results == nil {
+			mmRevokeUser.t.Fatal("No results are set for the AuthRepositoryMock.RevokeUser")
+		}
+		return (*mm_results).err
+	}
+	if mmRevokeUser.funcRevokeUser != nil {
+		return mmRevokeUser.funcRevokeUser(ctx, userID)
+	}
+	mmRevokeUser.t.Fatalf("Unexpected call to AuthRepositoryMock.RevokeUser. %v %v", ctx, userID)
+	return
+}
+
+// RevokeUserAfterCounter returns a count of finished AuthRepositoryMock.RevokeUser invocations
+func (mmRevokeUser *AuthRepositoryMock) RevokeUserAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmRevokeUser.afterRevokeUserCounter)
+}
+
+// RevokeUserBeforeCounter returns a count of AuthRepositoryMock.RevokeUser invocations
+func (mmRevokeUser *AuthRepositoryMock) RevokeUserBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmRevokeUser.beforeRevokeUserCounter)
+}
+
+// Calls returns a list of arguments used in each call to AuthRepositoryMock.RevokeUser.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmRevokeUser *mAuthRepositoryMockRevokeUser) Calls() []*AuthRepositoryMockRevokeUserParams {
+	mmRevokeUser.mutex.RLock()
+
+	argCopy := make([]*AuthRepositoryMockRevokeUserParams, len(mmRevokeUser.callArgs))
+	copy(argCopy, mmRevokeUser.callArgs)
+
+	mmRevokeUser.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockRevokeUserDone returns true if the count of the RevokeUser invocations corresponds
+// the number of defined expectations
+func (m *AuthRepositoryMock) MinimockRevokeUserDone() bool {
+	for _, e := range m.RevokeUserMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.RevokeUserMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterRevokeUserCounter) < 1 {
+		return false
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcRevokeUser != nil && mm_atomic.LoadUint64(&m.afterRevokeUserCounter) < 1 {
+		return false
+	}
+	return true
+}
+
+// MinimockRevokeUserInspect logs each unmet expectation
+func (m *AuthRepositoryMock) MinimockRevokeUserInspect() {
+	for _, e := range m.RevokeUserMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to AuthRepositoryMock.RevokeUser with params: %#v", *e.params)
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.RevokeUserMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterRevokeUserCounter) < 1 {
+		if m.RevokeUserMock.defaultExpectation.params == nil {
+			m.t.Error("Expected call to AuthRepositoryMock.RevokeUser")
+		} else {
+			m.t.Errorf("Expected call to AuthRepositoryMock.RevokeUser with params: %#v", *m.RevokeUserMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcRevokeUser != nil && mm_atomic.LoadUint64(&m.afterRevokeUserCounter) < 1 {
+		m.t.Error("Expected call to AuthRepositoryMock.RevokeUser")
+	}
+}
+
 // MinimockFinish checks that all mocked methods have been called the expected number of times
 func (m *AuthRepositoryMock) MinimockFinish() {
 	m.finishOnce.Do(func() {
 		if !m.minimockDone() {
+			m.MinimockApplySessionInspect()
+
 			m.MinimockGetLoginAttemptsInspect()
 
 			m.MinimockIncrementLoginAttemptsInspect()
 
 			m.MinimockResetLoginAttemptsInspect()
+
+			m.MinimockRevokeUserInspect()
 			m.t.FailNow()
 		}
 	})
@@ -742,7 +1198,9 @@ func (m *AuthRepositoryMock) MinimockWait(timeout mm_time.Duration) {
 func (m *AuthRepositoryMock) minimockDone() bool {
 	done := true
 	return done &&
+		m.MinimockApplySessionDone() &&
 		m.MinimockGetLoginAttemptsDone() &&
 		m.MinimockIncrementLoginAttemptsDone() &&
-		m.MinimockResetLoginAttemptsDone()
+		m.MinimockResetLoginAttemptsDone() &&
+		m.MinimockRevokeUserDone()
 }

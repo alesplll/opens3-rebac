@@ -13,13 +13,13 @@ import (
 	"github.com/alesplll/opens3-rebac/services/auth/internal/repository/auth"
 	"github.com/alesplll/opens3-rebac/services/auth/internal/service"
 	service_auth "github.com/alesplll/opens3-rebac/services/auth/internal/service/auth"
-	auth_v1 "github.com/alesplll/opens3-rebac/shared/pkg/go/auth/v1"
-	desc_user "github.com/alesplll/opens3-rebac/shared/pkg/go/user/v1"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/closer"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/tokens"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/tokens/jwt"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/tracing"
+	auth_v1 "github.com/alesplll/opens3-rebac/shared/pkg/go/auth/v1"
+	desc_user "github.com/alesplll/opens3-rebac/shared/pkg/go/user/v1"
 	"github.com/gomodule/redigo/redis"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"
@@ -53,7 +53,8 @@ func (s *serviceProvider) RedisPool() *redis.Pool {
 			MaxIdle:     int(config.AppConfig().Redis.MaxIdle()),
 			IdleTimeout: config.AppConfig().Redis.IdleTimeout(),
 			DialContext: func(ctx context.Context) (redis.Conn, error) {
-				return redis.DialContext(ctx, "tcp", config.AppConfig().Redis.InternalAddress())
+				cfg := config.AppConfig().Redis
+				return redis.DialContext(ctx, "tcp", cfg.InternalAddress(), redis.DialReadTimeout(cfg.ConnTimeout()), redis.DialWriteTimeout(cfg.ConnTimeout()))
 			},
 		}
 
