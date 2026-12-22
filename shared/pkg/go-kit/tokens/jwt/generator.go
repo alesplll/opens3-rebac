@@ -2,6 +2,7 @@ package jwt
 
 import (
 	"context"
+	"crypto/rand"
 	"fmt"
 	"time"
 
@@ -56,6 +57,16 @@ func (j *JWTGenerator) generateToken(ctx context.Context, info tokens.UserInfo, 
 		UserId:    info.GetUserID(),
 		Email:     info.GetEmail(),
 		TokenType: string(tokenType),
+	}
+
+	if tokenType == RefreshToken {
+		claims.ID = rand.Text()
+		if session, ok := info.(interface{ GetSessionID() string }); ok {
+			claims.SessionID = session.GetSessionID()
+		}
+		if claims.SessionID == "" {
+			claims.SessionID = rand.Text()
+		}
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
