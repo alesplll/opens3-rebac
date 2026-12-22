@@ -7,4 +7,6 @@ type AuthService interface {
 	GetRefreshToken(context.Context, string) (string, error)
 	GetAccessToken(context.Context, string) (string, error)
 	ValidateToken(context.Context, string) error
+	Logout(context.Context, string) error
+	RevokeAll(context.Context, string) error
 }

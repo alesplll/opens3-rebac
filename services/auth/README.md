@@ -65,6 +65,8 @@ Source of truth: `shared/api/auth/v1/auth.proto`.
 | `GetRefreshToken` | атомарная замена текущего refresh token |
 | `GetAccessToken` | access token из валидного refresh token |
 | `ValidateToken` | проверка JWT из gRPC metadata |
+| `Logout` | отзывает семью предъявленного активного refresh JWT |
+| `RevokeAll` | отзывает все текущие входы владельца предъявленного активного refresh JWT |
 
 `Login` не возвращает access token. Клиент получает его отдельным
 `GetAccessToken`.
@@ -238,6 +240,14 @@ grpcurl -plaintext -H 'authorization: Bearer <accessToken>' -d '{}' \
 В последней команде подставьте полученный `accessToken`. Успех — `{}`, а не UUID.
 Refresh обновляется через `auth_v1.AuthV1/GetRefreshToken` с тем же форматом request;
 для последующих запросов сохраните новый JWT и удалите предыдущий.
+
+Для выхода передайте текущий refresh JWT. Замените `Logout` на `RevokeAll`,
+чтобы завершить все входы этой учётной записи. Оба RPC берут идентификатор
+пользователя из подписанного JWT. Повторный вход с паролем остаётся доступен.
+
+```bash
+grpcurl -plaintext -d '{"refresh_token":"<refreshToken>"}' localhost:50050 auth_v1.AuthV1/Logout
+```
 
 ## Наблюдаемость и диагностика
 
