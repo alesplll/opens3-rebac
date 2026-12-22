@@ -19,6 +19,12 @@ type UserClientMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
+	funcExists          func(ctx context.Context, s1 string) (b1 bool, err error)
+	inspectFuncExists   func(ctx context.Context, s1 string)
+	afterExistsCounter  uint64
+	beforeExistsCounter uint64
+	ExistsMock          mUserClientMockExists
+
 	funcValidateCredentials          func(ctx context.Context, s1 string, s2 string) (v1 model.ValidateCredentialsResult, err error)
 	inspectFuncValidateCredentials   func(ctx context.Context, s1 string, s2 string)
 	afterValidateCredentialsCounter  uint64
@@ -34,12 +40,232 @@ func NewUserClientMock(t minimock.Tester) *UserClientMock {
 		controller.RegisterMocker(m)
 	}
 
+	m.ExistsMock = mUserClientMockExists{mock: m}
+	m.ExistsMock.callArgs = []*UserClientMockExistsParams{}
+
 	m.ValidateCredentialsMock = mUserClientMockValidateCredentials{mock: m}
 	m.ValidateCredentialsMock.callArgs = []*UserClientMockValidateCredentialsParams{}
 
 	t.Cleanup(m.MinimockFinish)
 
 	return m
+}
+
+type mUserClientMockExists struct {
+	mock               *UserClientMock
+	defaultExpectation *UserClientMockExistsExpectation
+	expectations       []*UserClientMockExistsExpectation
+
+	callArgs []*UserClientMockExistsParams
+	mutex    sync.RWMutex
+}
+
+// UserClientMockExistsExpectation specifies expectation struct of the UserClient.Exists
+type UserClientMockExistsExpectation struct {
+	mock    *UserClientMock
+	params  *UserClientMockExistsParams
+	results *UserClientMockExistsResults
+	Counter uint64
+}
+
+// UserClientMockExistsParams contains parameters of the UserClient.Exists
+type UserClientMockExistsParams struct {
+	ctx context.Context
+	s1  string
+}
+
+// UserClientMockExistsResults contains results of the UserClient.Exists
+type UserClientMockExistsResults struct {
+	b1  bool
+	err error
+}
+
+// Expect sets up expected params for UserClient.Exists
+func (mmExists *mUserClientMockExists) Expect(ctx context.Context, s1 string) *mUserClientMockExists {
+	if mmExists.mock.funcExists != nil {
+		mmExists.mock.t.Fatalf("UserClientMock.Exists mock is already set by Set")
+	}
+
+	if mmExists.defaultExpectation == nil {
+		mmExists.defaultExpectation = &UserClientMockExistsExpectation{}
+	}
+
+	mmExists.defaultExpectation.params = &UserClientMockExistsParams{ctx, s1}
+	for _, e := range mmExists.expectations {
+		if minimock.Equal(e.params, mmExists.defaultExpectation.params) {
+			mmExists.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmExists.defaultExpectation.params)
+		}
+	}
+
+	return mmExists
+}
+
+// Inspect accepts an inspector function that has same arguments as the UserClient.Exists
+func (mmExists *mUserClientMockExists) Inspect(f func(ctx context.Context, s1 string)) *mUserClientMockExists {
+	if mmExists.mock.inspectFuncExists != nil {
+		mmExists.mock.t.Fatalf("Inspect function is already set for UserClientMock.Exists")
+	}
+
+	mmExists.mock.inspectFuncExists = f
+
+	return mmExists
+}
+
+// Return sets up results that will be returned by UserClient.Exists
+func (mmExists *mUserClientMockExists) Return(b1 bool, err error) *UserClientMock {
+	if mmExists.mock.funcExists != nil {
+		mmExists.mock.t.Fatalf("UserClientMock.Exists mock is already set by Set")
+	}
+
+	if mmExists.defaultExpectation == nil {
+		mmExists.defaultExpectation = &UserClientMockExistsExpectation{mock: mmExists.mock}
+	}
+	mmExists.defaultExpectation.results = &UserClientMockExistsResults{b1, err}
+	return mmExists.mock
+}
+
+// Set uses given function f to mock the UserClient.Exists method
+func (mmExists *mUserClientMockExists) Set(f func(ctx context.Context, s1 string) (b1 bool, err error)) *UserClientMock {
+	if mmExists.defaultExpectation != nil {
+		mmExists.mock.t.Fatalf("Default expectation is already set for the UserClient.Exists method")
+	}
+
+	if len(mmExists.expectations) > 0 {
+		mmExists.mock.t.Fatalf("Some expectations are already set for the UserClient.Exists method")
+	}
+
+	mmExists.mock.funcExists = f
+	return mmExists.mock
+}
+
+// When sets expectation for the UserClient.Exists which will trigger the result defined by the following
+// Then helper
+func (mmExists *mUserClientMockExists) When(ctx context.Context, s1 string) *UserClientMockExistsExpectation {
+	if mmExists.mock.funcExists != nil {
+		mmExists.mock.t.Fatalf("UserClientMock.Exists mock is already set by Set")
+	}
+
+	expectation := &UserClientMockExistsExpectation{
+		mock:   mmExists.mock,
+		params: &UserClientMockExistsParams{ctx, s1},
+	}
+	mmExists.expectations = append(mmExists.expectations, expectation)
+	return expectation
+}
+
+// Then sets up UserClient.Exists return parameters for the expectation previously defined by the When method
+func (e *UserClientMockExistsExpectation) Then(b1 bool, err error) *UserClientMock {
+	e.results = &UserClientMockExistsResults{b1, err}
+	return e.mock
+}
+
+// Exists implements grpc.UserClient
+func (mmExists *UserClientMock) Exists(ctx context.Context, s1 string) (b1 bool, err error) {
+	mm_atomic.AddUint64(&mmExists.beforeExistsCounter, 1)
+	defer mm_atomic.AddUint64(&mmExists.afterExistsCounter, 1)
+
+	if mmExists.inspectFuncExists != nil {
+		mmExists.inspectFuncExists(ctx, s1)
+	}
+
+	mm_params := UserClientMockExistsParams{ctx, s1}
+
+	// Record call args
+	mmExists.ExistsMock.mutex.Lock()
+	mmExists.ExistsMock.callArgs = append(mmExists.ExistsMock.callArgs, &mm_params)
+	mmExists.ExistsMock.mutex.Unlock()
+
+	for _, e := range mmExists.ExistsMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.b1, e.results.err
+		}
+	}
+
+	if mmExists.ExistsMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmExists.ExistsMock.defaultExpectation.Counter, 1)
+		mm_want := mmExists.ExistsMock.defaultExpectation.params
+		mm_got := UserClientMockExistsParams{ctx, s1}
+		if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmExists.t.Errorf("UserClientMock.Exists got unexpected parameters, want: %#v, got: %#v%s\n", *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmExists.ExistsMock.defaultExpectation.results
+		if mm_results == nil {
+			mmExists.t.Fatal("No results are set for the UserClientMock.Exists")
+		}
+		return (*mm_results).b1, (*mm_results).err
+	}
+	if mmExists.funcExists != nil {
+		return mmExists.funcExists(ctx, s1)
+	}
+	mmExists.t.Fatalf("Unexpected call to UserClientMock.Exists. %v %v", ctx, s1)
+	return
+}
+
+// ExistsAfterCounter returns a count of finished UserClientMock.Exists invocations
+func (mmExists *UserClientMock) ExistsAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmExists.afterExistsCounter)
+}
+
+// ExistsBeforeCounter returns a count of UserClientMock.Exists invocations
+func (mmExists *UserClientMock) ExistsBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmExists.beforeExistsCounter)
+}
+
+// Calls returns a list of arguments used in each call to UserClientMock.Exists.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmExists *mUserClientMockExists) Calls() []*UserClientMockExistsParams {
+	mmExists.mutex.RLock()
+
+	argCopy := make([]*UserClientMockExistsParams, len(mmExists.callArgs))
+	copy(argCopy, mmExists.callArgs)
+
+	mmExists.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockExistsDone returns true if the count of the Exists invocations corresponds
+// the number of defined expectations
+func (m *UserClientMock) MinimockExistsDone() bool {
+	for _, e := range m.ExistsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ExistsMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterExistsCounter) < 1 {
+		return false
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcExists != nil && mm_atomic.LoadUint64(&m.afterExistsCounter) < 1 {
+		return false
+	}
+	return true
+}
+
+// MinimockExistsInspect logs each unmet expectation
+func (m *UserClientMock) MinimockExistsInspect() {
+	for _, e := range m.ExistsMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to UserClientMock.Exists with params: %#v", *e.params)
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.ExistsMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterExistsCounter) < 1 {
+		if m.ExistsMock.defaultExpectation.params == nil {
+			m.t.Error("Expected call to UserClientMock.Exists")
+		} else {
+			m.t.Errorf("Expected call to UserClientMock.Exists with params: %#v", *m.ExistsMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcExists != nil && mm_atomic.LoadUint64(&m.afterExistsCounter) < 1 {
+		m.t.Error("Expected call to UserClientMock.Exists")
+	}
 }
 
 type mUserClientMockValidateCredentials struct {
@@ -264,6 +490,8 @@ func (m *UserClientMock) MinimockValidateCredentialsInspect() {
 func (m *UserClientMock) MinimockFinish() {
 	m.finishOnce.Do(func() {
 		if !m.minimockDone() {
+			m.MinimockExistsInspect()
+
 			m.MinimockValidateCredentialsInspect()
 			m.t.FailNow()
 		}
@@ -289,5 +517,6 @@ func (m *UserClientMock) MinimockWait(timeout mm_time.Duration) {
 func (m *UserClientMock) minimockDone() bool {
 	done := true
 	return done &&
+		m.MinimockExistsDone() &&
 		m.MinimockValidateCredentialsDone()
 }

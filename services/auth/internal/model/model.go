@@ -12,3 +12,10 @@ func (ui UserInfo) GetUserID() string {
 func (ui UserInfo) GetEmail() string {
 	return ui.Email
 }
+
+type RefreshIdentity struct {
+	UserInfo
+	SessionID string
+}
+
+func (u RefreshIdentity) GetSessionID() string { return u.SessionID }

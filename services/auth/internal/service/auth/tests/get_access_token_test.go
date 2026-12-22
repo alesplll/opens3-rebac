@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	domainerrors "github.com/alesplll/opens3-rebac/services/auth/internal/errors/domain"
+	"github.com/alesplll/opens3-rebac/services/auth/internal/model"
 	authService "github.com/alesplll/opens3-rebac/services/auth/internal/service/auth"
 	"github.com/alesplll/opens3-rebac/services/auth/pkg/mocks"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/tokens"
 	"github.com/brianvoe/gofakeit"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
@@ -33,18 +33,18 @@ func TestGetAccessToken(t *testing.T) {
 		args           args
 		wantToken      string
 		wantErr        error
+		validClaims    bool
+		change         *model.SessionChange
 		buildTokenMock func(t *testing.T, mc *minimock.Controller) *mocks.TokenServiceMock
 	}{
 		{
-			name: "success case",
-			args: args{ctx: ctx, refreshToken: refreshToken},
+			name:        "success case",
+			validClaims: true, change: &model.SessionChange{Action: model.Check, Current: expectedSession(userID, "initial")},
+			args:      args{ctx: ctx, refreshToken: refreshToken},
 			wantToken: accessToken,
 			buildTokenMock: func(t *testing.T, mc *minimock.Controller) *mocks.TokenServiceMock {
 				mock := mocks.NewTokenServiceMock(mc)
-				mock.VerifyRefreshTokenMock.Expect(ctx, refreshToken).Return(&tokens.UserClaims{
-					UserId: userID,
-					Email:  email,
-				}, nil)
+				mock.VerifyRefreshTokenMock.Expect(ctx, refreshToken).Return(refreshClaims(userID, email, "initial"), nil)
 				mock.GenerateAccessTokenMock.Return(accessToken, nil)
 				return mock
 			},
@@ -60,15 +60,13 @@ func TestGetAccessToken(t *testing.T) {
 			},
 		},
 		{
-			name:    "token generation error",
+			name:        "token generation error",
+			validClaims: true, change: &model.SessionChange{Action: model.Check, Current: expectedSession(userID, "initial")},
 			args:    args{ctx: ctx, refreshToken: refreshToken},
 			wantErr: tokenErr,
 			buildTokenMock: func(t *testing.T, mc *minimock.Controller) *mocks.TokenServiceMock {
 				mock := mocks.NewTokenServiceMock(mc)
-				mock.VerifyRefreshTokenMock.Expect(ctx, refreshToken).Return(&tokens.UserClaims{
-					UserId: userID,
-					Email:  email,
-				}, nil)
+				mock.VerifyRefreshTokenMock.Expect(ctx, refreshToken).Return(refreshClaims(userID, email, "initial"), nil)
 				mock.GenerateAccessTokenMock.Return("", tokenErr)
 				return mock
 			},
@@ -83,10 +81,19 @@ func TestGetAccessToken(t *testing.T) {
 			userClientMock := mocks.NewUserClientMock(mc)
 			repoMock := mocks.NewAuthRepositoryMock(mc)
 
+			if tt.validClaims {
+				userClientMock.ExistsMock.Expect(ctx, userID).Return(true, nil)
+			}
+			if tt.change != nil {
+				repoMock.ApplySessionMock.Expect(ctx, *tt.change).Return(true, nil)
+			}
 			svc := authService.NewService(userClientMock, tokenMock, repoMock)
 
 			token, err := svc.GetAccessToken(tt.args.ctx, tt.args.refreshToken)
 
+			if tt.change == nil {
+				require.Zero(t, repoMock.ApplySessionBeforeCounter())
+			}
 			if tt.wantErr != nil {
 				require.ErrorIs(t, err, tt.wantErr)
 				require.Empty(t, token)

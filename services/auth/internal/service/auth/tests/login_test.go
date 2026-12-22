@@ -84,6 +84,9 @@ func TestLogin(t *testing.T) {
 				},
 				buildRepoMock: func(t *testing.T, mc *minimock.Controller, args args) *mocks.AuthRepositoryMock {
 					mock := mocks.NewAuthRepositoryMock(mc)
+					mock.ApplySessionMock.Inspect(func(_ context.Context, change model.SessionChange) {
+						require.Equal(t, model.SessionChange{Action: model.Start, Current: expectedSession(userID, "initial")}, change)
+					}).Return(true, nil)
 					mock.GetLoginAttemptsMock.Inspect(func(_ context.Context, e string) {
 						require.Equal(t, args.email, e)
 					}).Return(0, nil)
@@ -95,6 +98,7 @@ func TestLogin(t *testing.T) {
 				buildTokenMock: func(t *testing.T, mc *minimock.Controller) *mocks.TokenServiceMock {
 					mock := mocks.NewTokenServiceMock(mc)
 					mock.GenerateRefreshTokenMock.Return(refreshToken, nil)
+					mock.VerifyRefreshTokenMock.Return(refreshClaims(userID, email, "initial"), nil)
 					return mock
 				},
 			},
@@ -250,6 +254,8 @@ func TestLogin(t *testing.T) {
 
 			if tt.wantValidationError {
 				requireValidationError(t, err)
+				require.Zero(t, repoMock.ApplySessionBeforeCounter())
+				require.Zero(t, repoMock.GetLoginAttemptsBeforeCounter())
 				require.Equal(t, uint64(0), userClientMock.ValidateCredentialsBeforeCounter())
 				return
 			}

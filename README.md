@@ -66,10 +66,11 @@ make generate
 ### Auth
 
 `Login` проверяет credentials через Users и возвращает refresh token.
-`GetAccessToken` отдельно выпускает access token. Новый refresh token сейчас не
-отзывает старый: server-side revocation ещё не реализован. Redis хранит счётчики
-неудачных входов, а не реестр JWT-сессий. Rate limiter действует внутри одного
-процесса.
+`GetAccessToken` выпускает access token для активной сессии. При ротации
+`GetRefreshToken` заменяет текущий идентификатор в Redis 7.4+. Повторное
+использование предыдущего refresh JWT отзывает всю сессию этого входа.
+Redis также хранит счётчики неудачных входов. Rate limiter действует внутри
+одного процесса.
 
 ### Users
 

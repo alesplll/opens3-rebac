@@ -18,9 +18,9 @@
 ```text
 gRPC handler
     ↓
-Auth service ──gRPC──> Users.ValidateCredentials
+Auth service ──gRPC──> Users.ValidateCredentials / Get
     ├── JWT service
-    ├── Redis login-attempts repository
+    ├── Redis login attempts + refresh sessions
     └── metrics/tracing/logger
 ```
 
@@ -29,7 +29,7 @@ Handler отвечает за transport mapping. Service ведёт login/token 
 
 ### Взаимодействие
 
-Auth обращается к Users по gRPC `ValidateCredentials`. В Compose используется
+Auth обращается к Users по gRPC `ValidateCredentials` при входе и `Get` при обмене JWT. В Compose используется
 `users:50054`.
 
 ```text
@@ -50,7 +50,7 @@ cmd/server/                  entrypoint
 internal/app/                wiring и lifecycle
 internal/handler/auth/       gRPC transport
 internal/service/auth/       login и token flow
-internal/repository/         Redis-backed login attempts
+internal/repository/         Redis-backed login attempts and refresh sessions
 internal/config/             env configuration
 pkg/mocks/                   generated mocks для тестов
 ```
@@ -62,7 +62,7 @@ Source of truth: `shared/api/auth/v1/auth.proto`.
 | RPC | Результат |
 |---|---|
 | `Login` | refresh token после успешной проверки credentials |
-| `GetRefreshToken` | новый refresh token из валидного refresh token |
+| `GetRefreshToken` | атомарная замена текущего refresh token |
 | `GetAccessToken` | access token из валидного refresh token |
 | `ValidateToken` | проверка JWT из gRPC metadata |
 
@@ -97,16 +97,32 @@ gRPC metadata `authorization: Bearer <access_token>`. Ответ — `google.pro
 ```
 
 UUID находится в `user_id`, а не в `sub`. Refresh и access token хранятся у
-клиента. `GetRefreshToken` пока только выпускает новый JWT: предыдущий refresh
-token остаётся криптографически валидным до `exp`, потому что server-side
-revocation/rotation state не реализован.
+клиента. Каждый вход создаёт семью refresh-токенов с общим идентификатором
+`sid`. Каждый refresh JWT имеет собственный `jti`. При ротации клиент получает
+новый срок действия и новый `jti`. Access JWT проверяется независимо до `exp`
+(по умолчанию 15 минут), даже если сессия уже отозвана.
 
 ### Redis и rate limiting
 
-Для раздельного срока жизни сессий требуется Redis 7.4+ с поддержкой `HEXPIREAT`. В Compose используется Redis 7.4.
+Для каждого пользователя Redis 7.4+ хранит hash `auth:refresh:v1:<user_id>`.
+Поле `sid` содержит SHA-256 от текущего `jti`. Команда `HEXPIREAT` задаёт срок
+жизни поля по `exp` токена (по умолчанию один час). JWT в Redis не записывается.
 
-Redis хранит счётчик неуспешных попыток для brute-force protection. Он не является
-реестром активных JWT-сессий. После успешного входа счётчик сбрасывается.
+Lua-скрипт атомарно сверяет и заменяет идентификатор. Повторное предъявление
+старого подписанного и ещё не истёкшего JWT в любом обмене отзывает всю семью.
+При двух одновременных ротациях успешна максимум одна, а повтор аннулирует
+и выданного преемника. Сериализуйте обновление на клиенте. После потери ответа
+на ротацию безопаснее выполнить вход заново. Другие входы сохраняются.
+
+Оба обмена проверяют наличие пользователя через Users.Get. При `NotFound`
+Auth удаляет все его сессии. Отдельного признака блокировки в Users пока нет.
+Если такой статус появится, он должен приводить к тому же отзыву и запрещать
+новый вход. Ошибка связи с Users не удаляет сессии. При недоступности Users
+или хранилища сессий обмен завершается с `UNAVAILABLE` без выдачи JWT.
+При потере данных Redis требуется повторный вход. При обновлении остановите
+старые реплики Auth. Старые refresh JWT без `sid` и `jti` больше не принимаются.
+
+Redis также хранит счётчик неуспешных входов. После успешного входа счётчик сбрасывается.
 
 Rate limiter работает в памяти одного процесса. Значение 30 requests/second в development `.env` (default кода — 100 за 1s) защищает отдельную реплику от локальной перегрузки, но не задаёт единый
 кластерный лимит и само по себе не заменяет edge DDoS protection.
@@ -221,7 +237,7 @@ grpcurl -plaintext -H 'authorization: Bearer <accessToken>' -d '{}' \
 
 В последней команде подставьте полученный `accessToken`. Успех — `{}`, а не UUID.
 Refresh обновляется через `auth_v1.AuthV1/GetRefreshToken` с тем же форматом request;
-предыдущий JWT при этом не отзывается.
+для последующих запросов сохраните новый JWT и удалите предыдущий.
 
 ## Наблюдаемость и диагностика
 
@@ -254,11 +270,11 @@ go test ./...
 
 - gRPC transport в текущем локальном Compose plaintext;
 - rate limit локален одной реплике;
-- refresh revocation отсутствует;
+- уже выданные access JWT действуют до своего `exp`;
 - общий S3/Gateway authentication flow ещё не реализован.
 
 Эти ограничения нужно учитывать при проектировании Gateway и deployment, а не
-описывать как уже обеспеченные TLS, sessions или SigV4.
+описывать как уже обеспеченные TLS или SigV4.
 
 ## Связанные документы
 

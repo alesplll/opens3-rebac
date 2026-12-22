@@ -2,6 +2,8 @@ package user
 
 import (
 	"context"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/alesplll/opens3-rebac/services/auth/internal/client/grpc"
 	"github.com/alesplll/opens3-rebac/services/auth/internal/model"
@@ -31,4 +33,18 @@ func (c *client) ValidateCredentials(ctx context.Context, email, password string
 		Valid:  resp.GetValid(),
 		UserID: resp.GetUserId(),
 	}, nil
+}
+
+func (c *client) Exists(ctx context.Context, id string) (bool, error) {
+	response, err := c.client.Get(ctx, &user_v1.GetRequest{Id: id})
+	if status.Code(err) == codes.NotFound {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	if response.GetUser().GetId() != id {
+		return false, status.Error(codes.Internal, "unexpected user identity")
+	}
+	return true, nil
 }
