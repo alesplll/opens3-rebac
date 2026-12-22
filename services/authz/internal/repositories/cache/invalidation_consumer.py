@@ -4,7 +4,8 @@ import logging
 import time
 from pathlib import Path
 
-from confluent_kafka import Consumer
+from confluent_kafka import Consumer, KafkaError, KafkaException
+from confluent_kafka.admin import AdminClient, NewTopic
 
 from internal.repositories.cache.redis_cache import RedisDecisionCache
 from internal.repositories.kafka.producer import AuditProducer
@@ -17,11 +18,21 @@ HEARTBEAT = Path("/tmp/authz-invalidator.ready")
 class CacheInvalidationConsumer:
     def __init__(self, bootstrap_servers: str, redis_cache: RedisDecisionCache,
                  store: Neo4jStore, producer: AuditProducer):
+        # A fresh broker may have no topic until the first mutation. Subscribe
+        # only after provisioning it, so readiness needs no synthetic event.
+        admin = AdminClient({"bootstrap.servers": bootstrap_servers})
+        if producer.topic not in admin.list_topics(timeout=10).topics:
+            topic = NewTopic(producer.topic, num_partitions=-1, replication_factor=-1)
+            try:
+                admin.create_topics([topic], request_timeout=10)[producer.topic].result()
+            except KafkaException as exc:
+                if exc.args[0].code() != KafkaError.TOPIC_ALREADY_EXISTS:
+                    raise
+
         self.consumer = Consumer({
             "bootstrap.servers": bootstrap_servers,
             "group.id": "cache-invalidator",
             "auto.offset.reset": "earliest",
-            "allow.auto.create.topics": True,
             "enable.auto.offset.store": False,
         })
         self.consumer.subscribe([producer.topic])
