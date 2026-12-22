@@ -31,25 +31,7 @@ func TestLogin(t *testing.T) {
 
 	logger.SetNopLogger()
 
-	// Set required env vars for config.Load()
-	t.Setenv("LOGGER_LEVEL", "info")
-	t.Setenv("LOGGER_AS_JSON", "false")
-	t.Setenv("LOGGER_ENABLE_OLTP", "false")
-	t.Setenv("OTEL_SERVICE_NAME", "auth-test")
-	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "localhost:4317")
-	t.Setenv("OTEL_ENVIRONMENT", "test")
-	t.Setenv("OTEL_SERVICE_VERSION", "0.0.1")
-	t.Setenv("OTEL_METRICS_PUSH_TIMEOUT", "5s")
-	t.Setenv("GRPC_HOST", "localhost")
-	t.Setenv("GRPC_PORT", "50051")
-	t.Setenv("USER_SERVER_GRPC_HOST", "localhost")
-	t.Setenv("USER_SERVER_GRPC_PORT", "50054")
-	t.Setenv("CACHE_HOST", "localhost")
-	t.Setenv("INTERNAL_CACHE_PORT", "6379")
-	t.Setenv("EXTERNAL_CACHE_PORT", "6379")
-	t.Setenv("REFRESH_TOKEN_SECRET", "test-secret")
-	t.Setenv("ACCESS_TOKEN_SECRET", "test-secret")
-	require.NoError(t, config.Load())
+	loadTestConfig(t)
 
 	ctx := context.Background()
 	email := gofakeit.Email()
@@ -270,4 +252,28 @@ func TestLogin(t *testing.T) {
 			require.Equal(t, tt.wantToken, token)
 		})
 	}
+}
+
+func loadTestConfig(t *testing.T) {
+	t.Helper()
+	// Set required env vars for config.Load()
+	t.Setenv("LOGGER_LEVEL", "info")
+	t.Setenv("LOGGER_AS_JSON", "false")
+	t.Setenv("LOGGER_ENABLE_OLTP", "false")
+	t.Setenv("OTEL_SERVICE_NAME", "auth-test")
+	t.Setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "localhost:4317")
+	t.Setenv("OTEL_ENVIRONMENT", "test")
+	t.Setenv("OTEL_SERVICE_VERSION", "0.0.1")
+	t.Setenv("OTEL_METRICS_PUSH_TIMEOUT", "5s")
+	t.Setenv("GRPC_HOST", "localhost")
+	t.Setenv("GRPC_PORT", "50051")
+	t.Setenv("USER_SERVER_GRPC_HOST", "localhost")
+	t.Setenv("USER_SERVER_GRPC_PORT", "50054")
+	t.Setenv("CACHE_HOST", "localhost")
+	t.Setenv("INTERNAL_CACHE_PORT", "6379")
+	t.Setenv("EXTERNAL_CACHE_PORT", "6379")
+	t.Setenv("REFRESH_TOKEN_SECRET", "test-secret")
+	t.Setenv("ACCESS_TOKEN_SECRET", "test-secret")
+	require.NoError(t, config.Load())
+
 }

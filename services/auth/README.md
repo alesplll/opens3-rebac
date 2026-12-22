@@ -276,6 +276,14 @@ cd services/auth
 go test ./...
 ```
 
+Для интеграционных тестов задайте адрес отдельного Redis 7.4+.
+Без `AUTH_TEST_REDIS_ADDR` эти тесты пропускаются. В CI сценарии запускаются
+с детектором гонок. Из каталога `services/auth` выполните
+
+```bash
+AUTH_TEST_REDIS_ADDR=127.0.0.1:6379 go test -race -count=1 ./... ../../shared/pkg/go-kit/tokens/...
+```
+
 ## Ограничения и дальнейшие работы
 
 - gRPC transport в текущем локальном Compose plaintext;
