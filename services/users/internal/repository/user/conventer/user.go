@@ -1,8 +1,8 @@
 package conventer
 
 import (
-	"github.com/alesplll/opens3-rebac/services/users/internal/model"
-	modelRepo "github.com/alesplll/opens3-rebac/services/users/internal/repository/user/model"
+	"github.com/alesplll/grask/services/users/internal/model"
+	modelRepo "github.com/alesplll/grask/services/users/internal/repository/user/model"
 )
 
 func FromRepoToModelUserInfo(userInfo *modelRepo.UserInfo) *model.UserInfo {

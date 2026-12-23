@@ -3,8 +3,8 @@ package suite
 import (
 	"fmt"
 
-	"github.com/alesplll/opens3-rebac/e2e/suite/config"
-	e2epostgres "github.com/alesplll/opens3-rebac/e2e/suite/postgres"
+	"github.com/alesplll/grask/e2e/suite/config"
+	e2epostgres "github.com/alesplll/grask/e2e/suite/postgres"
 	"github.com/jackc/pgx/v4"
 	"github.com/jackc/pgx/v4/pgxpool"
 )

@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/handler/httpapi"
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/model"
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/testkit"
-	"github.com/alesplll/opens3-rebac/services/gateway/pkg/mocks"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
-	metadatav1 "github.com/alesplll/opens3-rebac/shared/pkg/go/metadata/v1"
+	"github.com/alesplll/grask/services/gateway/internal/handler/httpapi"
+	"github.com/alesplll/grask/services/gateway/internal/model"
+	"github.com/alesplll/grask/services/gateway/internal/testkit"
+	"github.com/alesplll/grask/services/gateway/pkg/mocks"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
+	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 )

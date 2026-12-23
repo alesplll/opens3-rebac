@@ -4,7 +4,7 @@ import (
 	"context"
 	"net"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/contextx"
+	"github.com/alesplll/grask/shared/pkg/go-kit/contextx"
 	"google.golang.org/grpc/peer"
 )
 

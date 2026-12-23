@@ -3,8 +3,8 @@ package bucket
 import (
 	"context"
 
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys/validate"
+	"github.com/alesplll/grask/services/metadata/internal/model"
+	"github.com/alesplll/grask/shared/pkg/go-kit/sys/validate"
 )
 
 func (s *bucketService) CreateBucket(ctx context.Context, name, ownerID string, versioned bool) (*model.Bucket, error) {

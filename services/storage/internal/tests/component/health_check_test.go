@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	desc "github.com/alesplll/opens3-rebac/shared/pkg/go/storage/v1"
+	desc "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 	"github.com/stretchr/testify/require"
 )
 

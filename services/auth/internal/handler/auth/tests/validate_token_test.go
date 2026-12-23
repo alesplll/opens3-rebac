@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	authHandler "github.com/alesplll/opens3-rebac/services/auth/internal/handler/auth"
-	"github.com/alesplll/opens3-rebac/services/auth/internal/service"
-	"github.com/alesplll/opens3-rebac/services/auth/pkg/mocks"
+	authHandler "github.com/alesplll/grask/services/auth/internal/handler/auth"
+	"github.com/alesplll/grask/services/auth/internal/service"
+	"github.com/alesplll/grask/services/auth/pkg/mocks"
 	"github.com/brianvoe/gofakeit"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"

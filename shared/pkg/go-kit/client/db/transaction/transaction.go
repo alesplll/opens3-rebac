@@ -3,8 +3,8 @@ package transaction
 import (
 	"context"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/contextx/txctx"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
+	"github.com/alesplll/grask/shared/pkg/go-kit/contextx/txctx"
 	"github.com/jackc/pgx/v4"
 	"github.com/pkg/errors"
 )

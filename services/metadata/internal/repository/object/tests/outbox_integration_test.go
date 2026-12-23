@@ -7,10 +7,10 @@ import (
 	"encoding/json"
 	"errors"
 
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/outbox"
-	"github.com/alesplll/opens3-rebac/services/metadata/pkg/mocks"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db/transaction"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/kafka"
+	"github.com/alesplll/grask/services/metadata/internal/outbox"
+	"github.com/alesplll/grask/services/metadata/pkg/mocks"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db/transaction"
+	"github.com/alesplll/grask/shared/pkg/go-kit/kafka"
 	"github.com/gojuno/minimock/v3"
 )
 

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alesplll/opens3-rebac/e2e/suite/config"
+	"github.com/alesplll/grask/e2e/suite/config"
 	"github.com/jackc/pgconn"
 	"github.com/jackc/pgx/v4"
 	"github.com/jackc/pgx/v4/pgxpool"

@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	_ "github.com/alesplll/opens3-rebac/services/gateway/docs"
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/service"
+	_ "github.com/alesplll/grask/services/gateway/docs"
+	"github.com/alesplll/grask/services/gateway/internal/service"
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 

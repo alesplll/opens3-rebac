@@ -9,8 +9,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/gateway/internal/errors/domain_errors"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
+	domainerrors "github.com/alesplll/grask/services/gateway/internal/errors/domain_errors"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

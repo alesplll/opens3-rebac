@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	"github.com/pkg/errors"
 
 	"github.com/jackc/pgx/v4/pgxpool"

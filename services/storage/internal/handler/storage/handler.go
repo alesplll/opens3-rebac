@@ -1,8 +1,8 @@
 package storage
 
 import (
-	"github.com/alesplll/opens3-rebac/services/storage/internal/service"
-	desc "github.com/alesplll/opens3-rebac/shared/pkg/go/storage/v1"
+	"github.com/alesplll/grask/services/storage/internal/service"
+	desc "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 )
 
 type handler struct {

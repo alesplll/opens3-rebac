@@ -1,4 +1,4 @@
-# CLAUDE.md — OpenS3-ReBAC
+# CLAUDE.md — Grask
 
 > Context for AI assistants. Contains only what can't be derived from reading the code.
 
@@ -6,9 +6,9 @@
 
 ## What this project is
 
-**OpenS3-ReBAC** — distributed S3-compatible object storage with **ReBAC** (Relationship-Based Access Control) authorization. Team learning project (4 people).
+**Grask** — distributed S3-compatible object storage with **ReBAC** (Relationship-Based Access Control) authorization. Team learning project (4 people).
 
-Repo: https://github.com/alesplll/opens3-rebac
+Repo: https://github.com/alesplll/grask
 
 - protobuf source of truth: `shared/api/<service>/v1/*.proto`;
 - generated Go: `shared/pkg/go`;

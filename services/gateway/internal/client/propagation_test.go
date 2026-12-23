@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/testkit"
+	"github.com/alesplll/grask/services/gateway/internal/testkit"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

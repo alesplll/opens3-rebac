@@ -1,8 +1,8 @@
 package metadata
 
 import (
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/service"
-	metadatav1 "github.com/alesplll/opens3-rebac/shared/pkg/go/metadata/v1"
+	"github.com/alesplll/grask/services/metadata/internal/service"
+	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 )
 
 type handler struct {

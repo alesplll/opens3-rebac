@@ -3,7 +3,7 @@ package sys
 import (
 	"github.com/pkg/errors"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys/codes"
+	"github.com/alesplll/grask/shared/pkg/go-kit/sys/codes"
 )
 
 type CommonError struct {

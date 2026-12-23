@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys/validate"
+	"github.com/alesplll/grask/shared/pkg/go-kit/sys/validate"
 )
 
 func (s *objectService) CreateObjectVersion(ctx context.Context, bucketName, key, blobID string, sizeBytes int64, etag, contentType string) (string, string, time.Time, error) {

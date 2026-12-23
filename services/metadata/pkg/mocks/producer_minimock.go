@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/alesplll/opens3-rebac/shared/pkg/go-kit/kafka.Producer -o producer_minimock.go -n ProducerMock -p mocks
+//go:generate minimock -i github.com/alesplll/grask/shared/pkg/go-kit/kafka.Producer -o producer_minimock.go -n ProducerMock -p mocks
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	mm_kafka "github.com/alesplll/opens3-rebac/shared/pkg/go-kit/kafka"
+	mm_kafka "github.com/alesplll/grask/shared/pkg/go-kit/kafka"
 	"github.com/gojuno/minimock/v3"
 )
 

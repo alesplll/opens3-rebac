@@ -4,10 +4,10 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
-	repoModel "github.com/alesplll/opens3-rebac/services/metadata/internal/repository/bucket/model"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/repository/bucket/converter"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
+	"github.com/alesplll/grask/services/metadata/internal/model"
+	repoModel "github.com/alesplll/grask/services/metadata/internal/repository/bucket/model"
+	"github.com/alesplll/grask/services/metadata/internal/repository/bucket/converter"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 )
 
 func (r *repo) List(ctx context.Context, ownerID string) ([]*model.Bucket, error) {

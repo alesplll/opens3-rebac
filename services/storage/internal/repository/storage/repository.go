@@ -1,8 +1,8 @@
 package storage
 
 import (
-	"github.com/alesplll/opens3-rebac/services/storage/internal/config"
-	"github.com/alesplll/opens3-rebac/services/storage/internal/repository"
+	"github.com/alesplll/grask/services/storage/internal/config"
+	"github.com/alesplll/grask/services/storage/internal/repository"
 )
 
 type repo struct {

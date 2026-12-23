@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"github.com/alesplll/opens3-rebac/e2e/suite/config"
+	"github.com/alesplll/grask/e2e/suite/config"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/suite"
 )

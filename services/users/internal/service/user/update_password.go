@@ -3,9 +3,9 @@ package user
 import (
 	"context"
 
-	"github.com/alesplll/opens3-rebac/services/users/internal/validator"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/contextx/ipctx"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
+	"github.com/alesplll/grask/services/users/internal/validator"
+	"github.com/alesplll/grask/shared/pkg/go-kit/contextx/ipctx"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	"golang.org/x/crypto/bcrypt"
 )
 

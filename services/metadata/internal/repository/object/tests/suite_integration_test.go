@@ -6,12 +6,12 @@ import (
 	"context"
 	"testing"
 
-	e2esuite "github.com/alesplll/opens3-rebac/e2e/suite"
-	e2econfig "github.com/alesplll/opens3-rebac/e2e/suite/config"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/repository"
-	objectRepo "github.com/alesplll/opens3-rebac/services/metadata/internal/repository/object"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
-	pgclient "github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db/pg"
+	e2esuite "github.com/alesplll/grask/e2e/suite"
+	e2econfig "github.com/alesplll/grask/e2e/suite/config"
+	"github.com/alesplll/grask/services/metadata/internal/repository"
+	objectRepo "github.com/alesplll/grask/services/metadata/internal/repository/object"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
+	pgclient "github.com/alesplll/grask/shared/pkg/go-kit/client/db/pg"
 	"github.com/stretchr/testify/suite"
 	"go.uber.org/zap"
 )

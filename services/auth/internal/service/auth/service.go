@@ -1,11 +1,11 @@
 package auth
 
 import (
-	"github.com/alesplll/opens3-rebac/services/auth/internal/client/grpc"
-	"github.com/alesplll/opens3-rebac/services/auth/internal/config"
-	"github.com/alesplll/opens3-rebac/services/auth/internal/repository"
-	"github.com/alesplll/opens3-rebac/services/auth/internal/service"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/tokens"
+	"github.com/alesplll/grask/services/auth/internal/client/grpc"
+	"github.com/alesplll/grask/services/auth/internal/config"
+	"github.com/alesplll/grask/services/auth/internal/repository"
+	"github.com/alesplll/grask/services/auth/internal/service"
+	"github.com/alesplll/grask/shared/pkg/go-kit/tokens"
 )
 
 type authService struct {

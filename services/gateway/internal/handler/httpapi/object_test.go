@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/testkit"
+	"github.com/alesplll/grask/services/gateway/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
 

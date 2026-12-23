@@ -1,8 +1,8 @@
 package domain_errors
 
 import (
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys/codes"
+	"github.com/alesplll/grask/shared/pkg/go-kit/sys"
+	"github.com/alesplll/grask/shared/pkg/go-kit/sys/codes"
 )
 
 var (

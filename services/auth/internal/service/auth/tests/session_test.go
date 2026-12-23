@@ -5,10 +5,10 @@ import (
 	"errors"
 	"testing"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/auth/internal/errors/domain"
-	auth "github.com/alesplll/opens3-rebac/services/auth/internal/service/auth"
-	"github.com/alesplll/opens3-rebac/services/auth/pkg/mocks"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/tokens"
+	domainerrors "github.com/alesplll/grask/services/auth/internal/errors/domain"
+	auth "github.com/alesplll/grask/services/auth/internal/service/auth"
+	"github.com/alesplll/grask/services/auth/pkg/mocks"
+	"github.com/alesplll/grask/shared/pkg/go-kit/tokens"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 )

@@ -3,7 +3,7 @@ package auth
 import (
 	"context"
 
-	"github.com/alesplll/opens3-rebac/services/auth/internal/model"
+	"github.com/alesplll/grask/services/auth/internal/model"
 )
 
 func (s *authService) GetAccessToken(ctx context.Context, raw string) (string, error) {

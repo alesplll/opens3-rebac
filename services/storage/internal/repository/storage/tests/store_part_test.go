@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/storage/internal/errors/domain_errors"
-	storageRepo "github.com/alesplll/opens3-rebac/services/storage/internal/repository/storage"
+	domainerrors "github.com/alesplll/grask/services/storage/internal/errors/domain_errors"
+	storageRepo "github.com/alesplll/grask/services/storage/internal/repository/storage"
 	"github.com/stretchr/testify/require"
 )
 

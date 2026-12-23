@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/IBM/sarama"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/kafka"
+	"github.com/alesplll/grask/shared/pkg/go-kit/kafka"
 	"go.uber.org/zap"
 )
 

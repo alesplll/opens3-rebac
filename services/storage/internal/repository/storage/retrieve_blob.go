@@ -7,7 +7,7 @@ import (
 	"io"
 	"os"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/storage/internal/errors/domain_errors"
+	domainerrors "github.com/alesplll/grask/services/storage/internal/errors/domain_errors"
 )
 
 func (r *repo) RetrieveBlob(ctx context.Context, blobID string) (io.ReadCloser, int64, error) {

@@ -6,7 +6,7 @@ import (
 	"io"
 	"sync"
 
-	traceidctx "github.com/alesplll/opens3-rebac/shared/pkg/go-kit/contextx/traceIDctx"
+	traceidctx "github.com/alesplll/grask/shared/pkg/go-kit/contextx/traceIDctx"
 	"go.opentelemetry.io/otel"
 	otelcodes "go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"

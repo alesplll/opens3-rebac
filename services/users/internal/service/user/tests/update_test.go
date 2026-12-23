@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	userService "github.com/alesplll/opens3-rebac/services/users/internal/service/user"
-	"github.com/alesplll/opens3-rebac/services/users/pkg/mocks"
+	userService "github.com/alesplll/grask/services/users/internal/service/user"
+	"github.com/alesplll/grask/services/users/pkg/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 )

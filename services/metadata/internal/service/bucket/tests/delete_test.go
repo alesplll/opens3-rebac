@@ -5,11 +5,11 @@ import (
 	"errors"
 	"testing"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/metadata/internal/errors/domain_errors"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
-	bucketService "github.com/alesplll/opens3-rebac/services/metadata/internal/service/bucket"
-	"github.com/alesplll/opens3-rebac/services/metadata/pkg/mocks"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
+	domainerrors "github.com/alesplll/grask/services/metadata/internal/errors/domain_errors"
+	"github.com/alesplll/grask/services/metadata/internal/model"
+	bucketService "github.com/alesplll/grask/services/metadata/internal/service/bucket"
+	"github.com/alesplll/grask/services/metadata/pkg/mocks"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 )

@@ -6,9 +6,9 @@ import (
 	"errors"
 	"io"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/gateway/internal/errors/domain_errors"
+	domainerrors "github.com/alesplll/grask/services/gateway/internal/errors/domain_errors"
 
-	storagev1 "github.com/alesplll/opens3-rebac/shared/pkg/go/storage/v1"
+	storagev1 "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 	"google.golang.org/grpc"
 )
 

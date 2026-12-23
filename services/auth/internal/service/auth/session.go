@@ -3,9 +3,9 @@ package auth
 import (
 	"context"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/auth/internal/errors/domain"
-	"github.com/alesplll/opens3-rebac/services/auth/internal/model"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/tokens"
+	domainerrors "github.com/alesplll/grask/services/auth/internal/errors/domain"
+	"github.com/alesplll/grask/services/auth/internal/model"
+	"github.com/alesplll/grask/shared/pkg/go-kit/tokens"
 )
 
 func (s *authService) refreshClaims(ctx context.Context, raw string) (*tokens.UserClaims, error) {

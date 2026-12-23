@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/alesplll/opens3-rebac/services/metadata/internal/service.BucketService -o bucket_service_minimock.go -n BucketServiceMock -p mocks
+//go:generate minimock -i github.com/alesplll/grask/services/metadata/internal/service.BucketService -o bucket_service_minimock.go -n BucketServiceMock -p mocks
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
+	"github.com/alesplll/grask/services/metadata/internal/model"
 	"github.com/gojuno/minimock/v3"
 )
 

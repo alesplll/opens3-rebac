@@ -365,7 +365,7 @@ const file_auth_proto_rawDesc = "" +
 	"\x0eGetAccessToken\x12\x1e.auth_v1.GetAccessTokenRequest\x1a\x1f.auth_v1.GetAccessTokenResponse\x12?\n" +
 	"\rValidateToken\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\x12?\n" +
 	"\x06Logout\x12\x1d.auth_v1.RevokeSessionRequest\x1a\x16.google.protobuf.Empty\x12B\n" +
-	"\tRevokeAll\x12\x1d.auth_v1.RevokeSessionRequest\x1a\x16.google.protobuf.EmptyB@Z>github.com/alesplll/opens3-rebac/shared/pkg/go/auth/v1;auth_v1b\x06proto3"
+	"\tRevokeAll\x12\x1d.auth_v1.RevokeSessionRequest\x1a\x16.google.protobuf.EmptyB9Z7github.com/alesplll/grask/shared/pkg/go/auth/v1;auth_v1b\x06proto3"
 
 var (
 	file_auth_proto_rawDescOnce sync.Once

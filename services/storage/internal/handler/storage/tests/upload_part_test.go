@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	handlerStorage "github.com/alesplll/opens3-rebac/services/storage/internal/handler/storage"
-	desc "github.com/alesplll/opens3-rebac/shared/pkg/go/storage/v1"
+	handlerStorage "github.com/alesplll/grask/services/storage/internal/handler/storage"
+	desc "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

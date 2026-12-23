@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/alesplll/opens3-rebac/services/auth/internal/client/cache"
-	"github.com/alesplll/opens3-rebac/services/auth/internal/config"
-	"github.com/alesplll/opens3-rebac/services/auth/internal/repository"
+	"github.com/alesplll/grask/services/auth/internal/client/cache"
+	"github.com/alesplll/grask/services/auth/internal/config"
+	"github.com/alesplll/grask/services/auth/internal/repository"
 	"github.com/gomodule/redigo/redis"
 )
 

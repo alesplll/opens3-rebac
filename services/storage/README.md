@@ -236,9 +236,8 @@ make generate-storage-py
 make generate
 ```
 
-`go.work` подменяет опубликованные module versions локальными каталогами во время
-работы в workspace. При этом `services/storage/go.mod` всё равно содержит обычную
-module dependency на shared package.
+В workspace `go.work` подключает локальные Go-модули. Вне workspace
+`services/storage/go.mod` подключает общий модуль из `../../shared` через `replace`.
 
 ### Очистка после удаления объекта
 

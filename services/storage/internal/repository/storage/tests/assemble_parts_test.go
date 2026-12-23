@@ -11,10 +11,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/storage/internal/errors/domain_errors"
-	"github.com/alesplll/opens3-rebac/services/storage/internal/model"
-	"github.com/alesplll/opens3-rebac/services/storage/internal/repository"
-	storageRepo "github.com/alesplll/opens3-rebac/services/storage/internal/repository/storage"
+	domainerrors "github.com/alesplll/grask/services/storage/internal/errors/domain_errors"
+	"github.com/alesplll/grask/services/storage/internal/model"
+	"github.com/alesplll/grask/services/storage/internal/repository"
+	storageRepo "github.com/alesplll/grask/services/storage/internal/repository/storage"
 	"github.com/stretchr/testify/require"
 )
 

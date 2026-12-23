@@ -8,9 +8,9 @@ import (
 	"os/signal"
 	"syscall"
 
-	_ "github.com/alesplll/opens3-rebac/services/gateway/docs"
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/app"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
+	_ "github.com/alesplll/grask/services/gateway/docs"
+	"github.com/alesplll/grask/services/gateway/internal/app"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	"go.uber.org/zap"
 )
 

@@ -3,7 +3,7 @@ package auth
 import (
 	"context"
 
-	authv1 "github.com/alesplll/opens3-rebac/shared/pkg/go/auth/v1"
+	authv1 "github.com/alesplll/grask/shared/pkg/go/auth/v1"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 

@@ -25,14 +25,14 @@ _sym_db = _symbol_database.Default()
 from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
 
 
-DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\nauth.proto\x12\x07\x61uth_v1\x1a\x1bgoogle/protobuf/empty.proto\"/\n\x0cLoginRequest\x12\r\n\x05\x65mail\x18\x01 \x01(\t\x12\x10\n\x08password\x18\x02 \x01(\t\"&\n\rLoginResponse\x12\x15\n\rrefresh_token\x18\x01 \x01(\t\"/\n\x16GetRefreshTokenRequest\x12\x15\n\rrefresh_token\x18\x01 \x01(\t\"0\n\x17GetRefreshTokenResponse\x12\x15\n\rrefresh_token\x18\x01 \x01(\t\".\n\x15GetAccessTokenRequest\x12\x15\n\rrefresh_token\x18\x01 \x01(\t\".\n\x16GetAccessTokenResponse\x12\x14\n\x0c\x61\x63\x63\x65ss_token\x18\x01 \x01(\t\"-\n\x14RevokeSessionRequest\x12\x15\n\rrefresh_token\x18\x01 \x01(\t2\xaf\x03\n\x06\x41uthV1\x12\x36\n\x05Login\x12\x15.auth_v1.LoginRequest\x1a\x16.auth_v1.LoginResponse\x12T\n\x0fGetRefreshToken\x12\x1f.auth_v1.GetRefreshTokenRequest\x1a .auth_v1.GetRefreshTokenResponse\x12Q\n\x0eGetAccessToken\x12\x1e.auth_v1.GetAccessTokenRequest\x1a\x1f.auth_v1.GetAccessTokenResponse\x12?\n\rValidateToken\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\x12?\n\x06Logout\x12\x1d.auth_v1.RevokeSessionRequest\x1a\x16.google.protobuf.Empty\x12\x42\n\tRevokeAll\x12\x1d.auth_v1.RevokeSessionRequest\x1a\x16.google.protobuf.EmptyB@Z>github.com/alesplll/opens3-rebac/shared/pkg/go/auth/v1;auth_v1b\x06proto3')
+DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(b'\n\nauth.proto\x12\x07\x61uth_v1\x1a\x1bgoogle/protobuf/empty.proto\"/\n\x0cLoginRequest\x12\r\n\x05\x65mail\x18\x01 \x01(\t\x12\x10\n\x08password\x18\x02 \x01(\t\"&\n\rLoginResponse\x12\x15\n\rrefresh_token\x18\x01 \x01(\t\"/\n\x16GetRefreshTokenRequest\x12\x15\n\rrefresh_token\x18\x01 \x01(\t\"0\n\x17GetRefreshTokenResponse\x12\x15\n\rrefresh_token\x18\x01 \x01(\t\".\n\x15GetAccessTokenRequest\x12\x15\n\rrefresh_token\x18\x01 \x01(\t\".\n\x16GetAccessTokenResponse\x12\x14\n\x0c\x61\x63\x63\x65ss_token\x18\x01 \x01(\t\"-\n\x14RevokeSessionRequest\x12\x15\n\rrefresh_token\x18\x01 \x01(\t2\xaf\x03\n\x06\x41uthV1\x12\x36\n\x05Login\x12\x15.auth_v1.LoginRequest\x1a\x16.auth_v1.LoginResponse\x12T\n\x0fGetRefreshToken\x12\x1f.auth_v1.GetRefreshTokenRequest\x1a .auth_v1.GetRefreshTokenResponse\x12Q\n\x0eGetAccessToken\x12\x1e.auth_v1.GetAccessTokenRequest\x1a\x1f.auth_v1.GetAccessTokenResponse\x12?\n\rValidateToken\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\x12?\n\x06Logout\x12\x1d.auth_v1.RevokeSessionRequest\x1a\x16.google.protobuf.Empty\x12\x42\n\tRevokeAll\x12\x1d.auth_v1.RevokeSessionRequest\x1a\x16.google.protobuf.EmptyB9Z7github.com/alesplll/grask/shared/pkg/go/auth/v1;auth_v1b\x06proto3')
 
 _globals = globals()
 _builder.BuildMessageAndEnumDescriptors(DESCRIPTOR, _globals)
 _builder.BuildTopDescriptorsAndMessages(DESCRIPTOR, 'auth_pb2', _globals)
 if not _descriptor._USE_C_DESCRIPTORS:
   _globals['DESCRIPTOR']._loaded_options = None
-  _globals['DESCRIPTOR']._serialized_options = b'Z>github.com/alesplll/opens3-rebac/shared/pkg/go/auth/v1;auth_v1'
+  _globals['DESCRIPTOR']._serialized_options = b'Z7github.com/alesplll/grask/shared/pkg/go/auth/v1;auth_v1'
   _globals['_LOGINREQUEST']._serialized_start=52
   _globals['_LOGINREQUEST']._serialized_end=99
   _globals['_LOGINRESPONSE']._serialized_start=101

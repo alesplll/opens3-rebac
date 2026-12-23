@@ -7,12 +7,12 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/config"
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/observability"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/closer"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/metric"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/tracing"
+	"github.com/alesplll/grask/services/gateway/internal/config"
+	"github.com/alesplll/grask/services/gateway/internal/observability"
+	"github.com/alesplll/grask/shared/pkg/go-kit/closer"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
+	"github.com/alesplll/grask/shared/pkg/go-kit/metric"
+	"github.com/alesplll/grask/shared/pkg/go-kit/tracing"
 	"go.uber.org/zap"
 )
 

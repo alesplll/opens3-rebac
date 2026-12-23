@@ -3,8 +3,8 @@ package object
 import (
 	"context"
 
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys/validate"
+	"github.com/alesplll/grask/services/metadata/internal/model"
+	"github.com/alesplll/grask/shared/pkg/go-kit/sys/validate"
 	"github.com/google/uuid"
 )
 

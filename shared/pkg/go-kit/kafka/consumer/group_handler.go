@@ -4,7 +4,7 @@ import (
 	"github.com/IBM/sarama"
 	"go.uber.org/zap"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/kafka"
+	"github.com/alesplll/grask/shared/pkg/go-kit/kafka"
 )
 
 // Middleware — функция middleware для дополнительной обработки.

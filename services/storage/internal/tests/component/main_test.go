@@ -5,12 +5,12 @@ import (
 	"os"
 	"testing"
 
-	storageHandler "github.com/alesplll/opens3-rebac/services/storage/internal/handler/storage"
-	storageRepo "github.com/alesplll/opens3-rebac/services/storage/internal/repository/storage"
-	storageService "github.com/alesplll/opens3-rebac/services/storage/internal/service/storage"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
-	validationInterceptor "github.com/alesplll/opens3-rebac/shared/pkg/go-kit/middleware/validation"
-	desc "github.com/alesplll/opens3-rebac/shared/pkg/go/storage/v1"
+	storageHandler "github.com/alesplll/grask/services/storage/internal/handler/storage"
+	storageRepo "github.com/alesplll/grask/services/storage/internal/repository/storage"
+	storageService "github.com/alesplll/grask/services/storage/internal/service/storage"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
+	validationInterceptor "github.com/alesplll/grask/shared/pkg/go-kit/middleware/validation"
+	desc "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )

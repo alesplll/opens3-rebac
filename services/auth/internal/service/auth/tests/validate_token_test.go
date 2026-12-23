@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	authService "github.com/alesplll/opens3-rebac/services/auth/internal/service/auth"
-	"github.com/alesplll/opens3-rebac/services/auth/pkg/mocks"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/tokens"
+	authService "github.com/alesplll/grask/services/auth/internal/service/auth"
+	"github.com/alesplll/grask/services/auth/pkg/mocks"
+	"github.com/alesplll/grask/shared/pkg/go-kit/tokens"
 	"github.com/brianvoe/gofakeit"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"

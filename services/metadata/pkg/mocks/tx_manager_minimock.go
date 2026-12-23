@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db.TxManager -o tx_manager_minimock.go -n TxManagerMock -p mocks
+//go:generate minimock -i github.com/alesplll/grask/shared/pkg/go-kit/client/db.TxManager -o tx_manager_minimock.go -n TxManagerMock -p mocks
 
 import (
 	"context"
@@ -10,7 +10,7 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	mm_db "github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
+	mm_db "github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	"github.com/gojuno/minimock/v3"
 )
 

@@ -1,8 +1,8 @@
 package user
 
 import (
-	"github.com/alesplll/opens3-rebac/services/users/internal/model"
-	pb "github.com/alesplll/opens3-rebac/shared/pkg/go/user/v1"
+	"github.com/alesplll/grask/services/users/internal/model"
+	pb "github.com/alesplll/grask/shared/pkg/go/user/v1"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 

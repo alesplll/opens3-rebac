@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"net/url"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/gateway/internal/errors/domain_errors"
+	domainerrors "github.com/alesplll/grask/services/gateway/internal/errors/domain_errors"
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

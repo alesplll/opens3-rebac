@@ -5,9 +5,9 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/alesplll/opens3-rebac/services/auth/internal/client/grpc"
-	"github.com/alesplll/opens3-rebac/services/auth/internal/model"
-	user_v1 "github.com/alesplll/opens3-rebac/shared/pkg/go/user/v1"
+	"github.com/alesplll/grask/services/auth/internal/client/grpc"
+	"github.com/alesplll/grask/services/auth/internal/model"
+	user_v1 "github.com/alesplll/grask/shared/pkg/go/user/v1"
 )
 
 type client struct {

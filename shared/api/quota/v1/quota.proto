@@ -2,7 +2,7 @@ syntax = "proto3";
 
 package opens3.quota.v1;
 
-option go_package = "github.com/alesplll/opens3-rebac/shared/pkg/go/quota/v1;quotav1";
+option go_package = "github.com/alesplll/grask/shared/pkg/go/quota/v1;quotav1";
 
 // QuotaService — сервис управления квотами хранилища.
 // Отвечает на вопрос: "есть ли у субъекта достаточно квоты для операции?"

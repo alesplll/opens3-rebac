@@ -3,7 +3,7 @@ package traceidctx
 import (
 	"context"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/contextx"
+	"github.com/alesplll/grask/shared/pkg/go-kit/contextx"
 	"go.opentelemetry.io/otel/trace"
 	"google.golang.org/grpc/metadata"
 )

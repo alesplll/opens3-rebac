@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/tokens"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
+	"github.com/alesplll/grask/shared/pkg/go-kit/tokens"
 	"github.com/golang-jwt/jwt/v5"
 	"go.uber.org/zap"
 )

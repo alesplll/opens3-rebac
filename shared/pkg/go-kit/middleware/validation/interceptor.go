@@ -4,8 +4,8 @@ import (
 	"context"
 	"io"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys/validate"
+	"github.com/alesplll/grask/shared/pkg/go-kit/sys"
+	"github.com/alesplll/grask/shared/pkg/go-kit/sys/validate"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
 	"google.golang.org/grpc"

@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/services/users/internal/model"
-	userService "github.com/alesplll/opens3-rebac/services/users/internal/service/user"
-	"github.com/alesplll/opens3-rebac/services/users/pkg/mocks"
+	"github.com/alesplll/grask/services/users/internal/model"
+	userService "github.com/alesplll/grask/services/users/internal/service/user"
+	"github.com/alesplll/grask/services/users/pkg/mocks"
 	"github.com/brianvoe/gofakeit"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
