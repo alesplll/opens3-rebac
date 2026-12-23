@@ -267,6 +267,41 @@ services:
       kafka:
         condition: service_healthy
 
+  storage-cleanup:
+    profiles: [services]
+    build:
+      context: .
+      dockerfile: services/authz/Dockerfile
+    entrypoint: ["python", "-m", "entrypoints.object_cleanup", "storage"]
+    environment:
+      KAFKA_BOOTSTRAP: kafka:29092
+      KAFKA_OBJECT_DELETED_TOPIC: "${KAFKA_OBJECT_DELETED_TOPIC:-object-deleted}"
+      STORAGE_GRPC_ADDR: storage:50053
+    networks: [opens3-network]
+    restart: unless-stopped
+    depends_on:
+      storage:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  authz-cleanup:
+    profiles: [services]
+    build:
+      context: .
+      dockerfile: services/authz/Dockerfile
+    entrypoint: ["python", "-m", "entrypoints.object_cleanup", "authz"]
+    env_file: [services/authz/.env]
+    environment:
+      KAFKA_OBJECT_DELETED_TOPIC: "${KAFKA_OBJECT_DELETED_TOPIC:-object-deleted}"
+    networks: [opens3-network]
+    restart: unless-stopped
+    depends_on:
+      neo4j:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
   metadata:
     profiles: [services]
     build:
@@ -276,6 +311,8 @@ services:
       - "50052:50052"
     env_file:
       - services/metadata/.env
+    environment:
+      KAFKA_OBJECT_DELETED_TOPIC: "${KAFKA_OBJECT_DELETED_TOPIC:-object-deleted}"
     networks:
       - opens3-network
     restart: unless-stopped
