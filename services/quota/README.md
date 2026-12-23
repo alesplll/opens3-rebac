@@ -202,7 +202,11 @@ grpcurl -plaintext -d '{"subject_id":"user:docs-demo","bucket_id":"bucket:docs-d
 grpcurl -plaintext localhost:50055 opens3.quota.v1.QuotaService/HealthCheck
 ```
 
-RPC проверяет Redis. При сбое flush смотрите `quota_redis_flush_errors_total`,
+RPC проверяет Redis. Compose проверяет TCP-порт внутри контейнера через
+`127.0.0.1:50055`. Сервер слушает IPv4, а `localhost` в Alpine может указывать
+на `::1`, из-за чего `nc -z localhost 50055` возвращает код 1 при работающем RPC.
+
+При сбое flush смотрите `quota_redis_flush_errors_total`,
 `quota_redis_flush_total`, `quota_redis_flush_entries` и `quota_redis_flush_duration_seconds`
 из [src/metrics.rs](src/metrics.rs). Dashboard: [quota.json](../../infra/otel/grafana/dashboards/quota.json).
 После неуспешного flush dirty keys сохраняются для повтора; это не защищает от падения процесса до сохранения памяти.

@@ -391,7 +391,7 @@ services:
       redis:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "nc", "-z", "localhost", "50055"]
+      test: ["CMD", "nc", "-z", "127.0.0.1", "50055"]
       interval: 5s
       timeout: 3s
       retries: 10
