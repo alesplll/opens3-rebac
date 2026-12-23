@@ -14,6 +14,7 @@ Go services follow the same layout: `cmd/server` for server entrypoints and `int
 - `make down` / `make down-volumes`: stop all profiles in the current Compose project. The latter also removes its volumes.
 - `make generate`: regenerate shared Go and Python protobuf bindings from `shared/api`.
 - `go test ./...` from `services/auth`, `services/users`, `services/metadata`, or `services/storage`: run tests for one Go service module.
+- `bash services/users/tests/migrations.sh`: check the Users schema and a gRPC Create/Get across a Compose restart. Requires grpcurl, jq and free Users/PostgreSQL host ports. The test removes its own project and volume.
 - `make test-gateway`: run the Gateway Go tests.
 - `make smoke-gateway-local`: build/start the Gateway MVP stack and run the real-service PUT/GET/HEAD/DELETE smoke; `make smoke-gateway` checks an already running stack.
 - `make up-gateway`: start Gateway, Metadata, one Storage node, both object cleanup workers, authz-invalidator, and their local Compose dependencies.
