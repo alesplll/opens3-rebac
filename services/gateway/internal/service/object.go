@@ -9,5 +9,7 @@ import (
 
 type ObjectService interface {
 	Put(ctx context.Context, bucket, key string, body io.Reader, size *int64, contentType string) (model.PutResult, error)
-	Get(ctx context.Context, bucket, key string) (model.GetResult, error)
+	Head(ctx context.Context, bucket, key, version string) (model.ObjectMeta, error)
+	Delete(ctx context.Context, bucket, key, version string) (model.DeleteResult, error)
+	Get(ctx context.Context, bucket, key, version string) (model.GetResult, error)
 }

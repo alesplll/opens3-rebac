@@ -6,8 +6,8 @@ import (
 	"github.com/alesplll/opens3-rebac/services/gateway/internal/model"
 )
 
-func (s *objectService) Get(ctx context.Context, bucket, key string) (model.GetResult, error) {
-	meta, err := s.metadata.GetObject(ctx, bucket, key)
+func (s *objectService) Get(ctx context.Context, bucket, key, version string) (model.GetResult, error) {
+	meta, err := s.Head(ctx, bucket, key, version)
 	if err != nil {
 		return model.GetResult{}, err
 	}
@@ -22,4 +22,8 @@ func (s *objectService) Get(ctx context.Context, bucket, key string) (model.GetR
 		VersionID:   meta.VersionID,
 		ContentType: meta.ContentType,
 	}, nil
+}
+
+func (s *objectService) Head(ctx context.Context, bucket, key, version string) (model.ObjectMeta, error) {
+	return s.metadata.GetObject(ctx, bucket, key, version)
 }

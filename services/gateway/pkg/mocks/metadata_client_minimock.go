@@ -24,9 +24,16 @@ type MetadataClientMock struct {
 	beforeCreateVersionCounter uint64
 	CreateVersionMock          mMetadataClientMockCreateVersion
 
-	funcGetObject          func(ctx context.Context, bucket string, key string) (o1 model.ObjectMeta, err error)
+	funcDeleteObject          func(ctx context.Context, bucket string, key string, version string) (d1 model.DeleteResult, err error)
+	funcDeleteObjectOrigin    string
+	inspectFuncDeleteObject   func(ctx context.Context, bucket string, key string, version string)
+	afterDeleteObjectCounter  uint64
+	beforeDeleteObjectCounter uint64
+	DeleteObjectMock          mMetadataClientMockDeleteObject
+
+	funcGetObject          func(ctx context.Context, bucket string, key string, version string) (o1 model.ObjectMeta, err error)
 	funcGetObjectOrigin    string
-	inspectFuncGetObject   func(ctx context.Context, bucket string, key string)
+	inspectFuncGetObject   func(ctx context.Context, bucket string, key string, version string)
 	afterGetObjectCounter  uint64
 	beforeGetObjectCounter uint64
 	GetObjectMock          mMetadataClientMockGetObject
@@ -49,6 +56,9 @@ func NewMetadataClientMock(t minimock.Tester) *MetadataClientMock {
 
 	m.CreateVersionMock = mMetadataClientMockCreateVersion{mock: m}
 	m.CreateVersionMock.callArgs = []*MetadataClientMockCreateVersionParams{}
+
+	m.DeleteObjectMock = mMetadataClientMockDeleteObject{mock: m}
+	m.DeleteObjectMock.callArgs = []*MetadataClientMockDeleteObjectParams{}
 
 	m.GetObjectMock = mMetadataClientMockGetObject{mock: m}
 	m.GetObjectMock.callArgs = []*MetadataClientMockGetObjectParams{}
@@ -559,6 +569,411 @@ func (m *MetadataClientMock) MinimockCreateVersionInspect() {
 	}
 }
 
+type mMetadataClientMockDeleteObject struct {
+	optional           bool
+	mock               *MetadataClientMock
+	defaultExpectation *MetadataClientMockDeleteObjectExpectation
+	expectations       []*MetadataClientMockDeleteObjectExpectation
+
+	callArgs []*MetadataClientMockDeleteObjectParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// MetadataClientMockDeleteObjectExpectation specifies expectation struct of the MetadataClient.DeleteObject
+type MetadataClientMockDeleteObjectExpectation struct {
+	mock               *MetadataClientMock
+	params             *MetadataClientMockDeleteObjectParams
+	paramPtrs          *MetadataClientMockDeleteObjectParamPtrs
+	expectationOrigins MetadataClientMockDeleteObjectExpectationOrigins
+	results            *MetadataClientMockDeleteObjectResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// MetadataClientMockDeleteObjectParams contains parameters of the MetadataClient.DeleteObject
+type MetadataClientMockDeleteObjectParams struct {
+	ctx     context.Context
+	bucket  string
+	key     string
+	version string
+}
+
+// MetadataClientMockDeleteObjectParamPtrs contains pointers to parameters of the MetadataClient.DeleteObject
+type MetadataClientMockDeleteObjectParamPtrs struct {
+	ctx     *context.Context
+	bucket  *string
+	key     *string
+	version *string
+}
+
+// MetadataClientMockDeleteObjectResults contains results of the MetadataClient.DeleteObject
+type MetadataClientMockDeleteObjectResults struct {
+	d1  model.DeleteResult
+	err error
+}
+
+// MetadataClientMockDeleteObjectOrigins contains origins of expectations of the MetadataClient.DeleteObject
+type MetadataClientMockDeleteObjectExpectationOrigins struct {
+	origin        string
+	originCtx     string
+	originBucket  string
+	originKey     string
+	originVersion string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmDeleteObject *mMetadataClientMockDeleteObject) Optional() *mMetadataClientMockDeleteObject {
+	mmDeleteObject.optional = true
+	return mmDeleteObject
+}
+
+// Expect sets up expected params for MetadataClient.DeleteObject
+func (mmDeleteObject *mMetadataClientMockDeleteObject) Expect(ctx context.Context, bucket string, key string, version string) *mMetadataClientMockDeleteObject {
+	if mmDeleteObject.mock.funcDeleteObject != nil {
+		mmDeleteObject.mock.t.Fatalf("MetadataClientMock.DeleteObject mock is already set by Set")
+	}
+
+	if mmDeleteObject.defaultExpectation == nil {
+		mmDeleteObject.defaultExpectation = &MetadataClientMockDeleteObjectExpectation{}
+	}
+
+	if mmDeleteObject.defaultExpectation.paramPtrs != nil {
+		mmDeleteObject.mock.t.Fatalf("MetadataClientMock.DeleteObject mock is already set by ExpectParams functions")
+	}
+
+	mmDeleteObject.defaultExpectation.params = &MetadataClientMockDeleteObjectParams{ctx, bucket, key, version}
+	mmDeleteObject.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmDeleteObject.expectations {
+		if minimock.Equal(e.params, mmDeleteObject.defaultExpectation.params) {
+			mmDeleteObject.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmDeleteObject.defaultExpectation.params)
+		}
+	}
+
+	return mmDeleteObject
+}
+
+// ExpectCtxParam1 sets up expected param ctx for MetadataClient.DeleteObject
+func (mmDeleteObject *mMetadataClientMockDeleteObject) ExpectCtxParam1(ctx context.Context) *mMetadataClientMockDeleteObject {
+	if mmDeleteObject.mock.funcDeleteObject != nil {
+		mmDeleteObject.mock.t.Fatalf("MetadataClientMock.DeleteObject mock is already set by Set")
+	}
+
+	if mmDeleteObject.defaultExpectation == nil {
+		mmDeleteObject.defaultExpectation = &MetadataClientMockDeleteObjectExpectation{}
+	}
+
+	if mmDeleteObject.defaultExpectation.params != nil {
+		mmDeleteObject.mock.t.Fatalf("MetadataClientMock.DeleteObject mock is already set by Expect")
+	}
+
+	if mmDeleteObject.defaultExpectation.paramPtrs == nil {
+		mmDeleteObject.defaultExpectation.paramPtrs = &MetadataClientMockDeleteObjectParamPtrs{}
+	}
+	mmDeleteObject.defaultExpectation.paramPtrs.ctx = &ctx
+	mmDeleteObject.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmDeleteObject
+}
+
+// ExpectBucketParam2 sets up expected param bucket for MetadataClient.DeleteObject
+func (mmDeleteObject *mMetadataClientMockDeleteObject) ExpectBucketParam2(bucket string) *mMetadataClientMockDeleteObject {
+	if mmDeleteObject.mock.funcDeleteObject != nil {
+		mmDeleteObject.mock.t.Fatalf("MetadataClientMock.DeleteObject mock is already set by Set")
+	}
+
+	if mmDeleteObject.defaultExpectation == nil {
+		mmDeleteObject.defaultExpectation = &MetadataClientMockDeleteObjectExpectation{}
+	}
+
+	if mmDeleteObject.defaultExpectation.params != nil {
+		mmDeleteObject.mock.t.Fatalf("MetadataClientMock.DeleteObject mock is already set by Expect")
+	}
+
+	if mmDeleteObject.defaultExpectation.paramPtrs == nil {
+		mmDeleteObject.defaultExpectation.paramPtrs = &MetadataClientMockDeleteObjectParamPtrs{}
+	}
+	mmDeleteObject.defaultExpectation.paramPtrs.bucket = &bucket
+	mmDeleteObject.defaultExpectation.expectationOrigins.originBucket = minimock.CallerInfo(1)
+
+	return mmDeleteObject
+}
+
+// ExpectKeyParam3 sets up expected param key for MetadataClient.DeleteObject
+func (mmDeleteObject *mMetadataClientMockDeleteObject) ExpectKeyParam3(key string) *mMetadataClientMockDeleteObject {
+	if mmDeleteObject.mock.funcDeleteObject != nil {
+		mmDeleteObject.mock.t.Fatalf("MetadataClientMock.DeleteObject mock is already set by Set")
+	}
+
+	if mmDeleteObject.defaultExpectation == nil {
+		mmDeleteObject.defaultExpectation = &MetadataClientMockDeleteObjectExpectation{}
+	}
+
+	if mmDeleteObject.defaultExpectation.params != nil {
+		mmDeleteObject.mock.t.Fatalf("MetadataClientMock.DeleteObject mock is already set by Expect")
+	}
+
+	if mmDeleteObject.defaultExpectation.paramPtrs == nil {
+		mmDeleteObject.defaultExpectation.paramPtrs = &MetadataClientMockDeleteObjectParamPtrs{}
+	}
+	mmDeleteObject.defaultExpectation.paramPtrs.key = &key
+	mmDeleteObject.defaultExpectation.expectationOrigins.originKey = minimock.CallerInfo(1)
+
+	return mmDeleteObject
+}
+
+// ExpectVersionParam4 sets up expected param version for MetadataClient.DeleteObject
+func (mmDeleteObject *mMetadataClientMockDeleteObject) ExpectVersionParam4(version string) *mMetadataClientMockDeleteObject {
+	if mmDeleteObject.mock.funcDeleteObject != nil {
+		mmDeleteObject.mock.t.Fatalf("MetadataClientMock.DeleteObject mock is already set by Set")
+	}
+
+	if mmDeleteObject.defaultExpectation == nil {
+		mmDeleteObject.defaultExpectation = &MetadataClientMockDeleteObjectExpectation{}
+	}
+
+	if mmDeleteObject.defaultExpectation.params != nil {
+		mmDeleteObject.mock.t.Fatalf("MetadataClientMock.DeleteObject mock is already set by Expect")
+	}
+
+	if mmDeleteObject.defaultExpectation.paramPtrs == nil {
+		mmDeleteObject.defaultExpectation.paramPtrs = &MetadataClientMockDeleteObjectParamPtrs{}
+	}
+	mmDeleteObject.defaultExpectation.paramPtrs.version = &version
+	mmDeleteObject.defaultExpectation.expectationOrigins.originVersion = minimock.CallerInfo(1)
+
+	return mmDeleteObject
+}
+
+// Inspect accepts an inspector function that has same arguments as the MetadataClient.DeleteObject
+func (mmDeleteObject *mMetadataClientMockDeleteObject) Inspect(f func(ctx context.Context, bucket string, key string, version string)) *mMetadataClientMockDeleteObject {
+	if mmDeleteObject.mock.inspectFuncDeleteObject != nil {
+		mmDeleteObject.mock.t.Fatalf("Inspect function is already set for MetadataClientMock.DeleteObject")
+	}
+
+	mmDeleteObject.mock.inspectFuncDeleteObject = f
+
+	return mmDeleteObject
+}
+
+// Return sets up results that will be returned by MetadataClient.DeleteObject
+func (mmDeleteObject *mMetadataClientMockDeleteObject) Return(d1 model.DeleteResult, err error) *MetadataClientMock {
+	if mmDeleteObject.mock.funcDeleteObject != nil {
+		mmDeleteObject.mock.t.Fatalf("MetadataClientMock.DeleteObject mock is already set by Set")
+	}
+
+	if mmDeleteObject.defaultExpectation == nil {
+		mmDeleteObject.defaultExpectation = &MetadataClientMockDeleteObjectExpectation{mock: mmDeleteObject.mock}
+	}
+	mmDeleteObject.defaultExpectation.results = &MetadataClientMockDeleteObjectResults{d1, err}
+	mmDeleteObject.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmDeleteObject.mock
+}
+
+// Set uses given function f to mock the MetadataClient.DeleteObject method
+func (mmDeleteObject *mMetadataClientMockDeleteObject) Set(f func(ctx context.Context, bucket string, key string, version string) (d1 model.DeleteResult, err error)) *MetadataClientMock {
+	if mmDeleteObject.defaultExpectation != nil {
+		mmDeleteObject.mock.t.Fatalf("Default expectation is already set for the MetadataClient.DeleteObject method")
+	}
+
+	if len(mmDeleteObject.expectations) > 0 {
+		mmDeleteObject.mock.t.Fatalf("Some expectations are already set for the MetadataClient.DeleteObject method")
+	}
+
+	mmDeleteObject.mock.funcDeleteObject = f
+	mmDeleteObject.mock.funcDeleteObjectOrigin = minimock.CallerInfo(1)
+	return mmDeleteObject.mock
+}
+
+// When sets expectation for the MetadataClient.DeleteObject which will trigger the result defined by the following
+// Then helper
+func (mmDeleteObject *mMetadataClientMockDeleteObject) When(ctx context.Context, bucket string, key string, version string) *MetadataClientMockDeleteObjectExpectation {
+	if mmDeleteObject.mock.funcDeleteObject != nil {
+		mmDeleteObject.mock.t.Fatalf("MetadataClientMock.DeleteObject mock is already set by Set")
+	}
+
+	expectation := &MetadataClientMockDeleteObjectExpectation{
+		mock:               mmDeleteObject.mock,
+		params:             &MetadataClientMockDeleteObjectParams{ctx, bucket, key, version},
+		expectationOrigins: MetadataClientMockDeleteObjectExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmDeleteObject.expectations = append(mmDeleteObject.expectations, expectation)
+	return expectation
+}
+
+// Then sets up MetadataClient.DeleteObject return parameters for the expectation previously defined by the When method
+func (e *MetadataClientMockDeleteObjectExpectation) Then(d1 model.DeleteResult, err error) *MetadataClientMock {
+	e.results = &MetadataClientMockDeleteObjectResults{d1, err}
+	return e.mock
+}
+
+// Times sets number of times MetadataClient.DeleteObject should be invoked
+func (mmDeleteObject *mMetadataClientMockDeleteObject) Times(n uint64) *mMetadataClientMockDeleteObject {
+	if n == 0 {
+		mmDeleteObject.mock.t.Fatalf("Times of MetadataClientMock.DeleteObject mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmDeleteObject.expectedInvocations, n)
+	mmDeleteObject.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmDeleteObject
+}
+
+func (mmDeleteObject *mMetadataClientMockDeleteObject) invocationsDone() bool {
+	if len(mmDeleteObject.expectations) == 0 && mmDeleteObject.defaultExpectation == nil && mmDeleteObject.mock.funcDeleteObject == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmDeleteObject.mock.afterDeleteObjectCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmDeleteObject.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// DeleteObject implements mm_client.MetadataClient
+func (mmDeleteObject *MetadataClientMock) DeleteObject(ctx context.Context, bucket string, key string, version string) (d1 model.DeleteResult, err error) {
+	mm_atomic.AddUint64(&mmDeleteObject.beforeDeleteObjectCounter, 1)
+	defer mm_atomic.AddUint64(&mmDeleteObject.afterDeleteObjectCounter, 1)
+
+	mmDeleteObject.t.Helper()
+
+	if mmDeleteObject.inspectFuncDeleteObject != nil {
+		mmDeleteObject.inspectFuncDeleteObject(ctx, bucket, key, version)
+	}
+
+	mm_params := MetadataClientMockDeleteObjectParams{ctx, bucket, key, version}
+
+	// Record call args
+	mmDeleteObject.DeleteObjectMock.mutex.Lock()
+	mmDeleteObject.DeleteObjectMock.callArgs = append(mmDeleteObject.DeleteObjectMock.callArgs, &mm_params)
+	mmDeleteObject.DeleteObjectMock.mutex.Unlock()
+
+	for _, e := range mmDeleteObject.DeleteObjectMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.d1, e.results.err
+		}
+	}
+
+	if mmDeleteObject.DeleteObjectMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmDeleteObject.DeleteObjectMock.defaultExpectation.Counter, 1)
+		mm_want := mmDeleteObject.DeleteObjectMock.defaultExpectation.params
+		mm_want_ptrs := mmDeleteObject.DeleteObjectMock.defaultExpectation.paramPtrs
+
+		mm_got := MetadataClientMockDeleteObjectParams{ctx, bucket, key, version}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmDeleteObject.t.Errorf("MetadataClientMock.DeleteObject got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteObject.DeleteObjectMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.bucket != nil && !minimock.Equal(*mm_want_ptrs.bucket, mm_got.bucket) {
+				mmDeleteObject.t.Errorf("MetadataClientMock.DeleteObject got unexpected parameter bucket, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteObject.DeleteObjectMock.defaultExpectation.expectationOrigins.originBucket, *mm_want_ptrs.bucket, mm_got.bucket, minimock.Diff(*mm_want_ptrs.bucket, mm_got.bucket))
+			}
+
+			if mm_want_ptrs.key != nil && !minimock.Equal(*mm_want_ptrs.key, mm_got.key) {
+				mmDeleteObject.t.Errorf("MetadataClientMock.DeleteObject got unexpected parameter key, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteObject.DeleteObjectMock.defaultExpectation.expectationOrigins.originKey, *mm_want_ptrs.key, mm_got.key, minimock.Diff(*mm_want_ptrs.key, mm_got.key))
+			}
+
+			if mm_want_ptrs.version != nil && !minimock.Equal(*mm_want_ptrs.version, mm_got.version) {
+				mmDeleteObject.t.Errorf("MetadataClientMock.DeleteObject got unexpected parameter version, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteObject.DeleteObjectMock.defaultExpectation.expectationOrigins.originVersion, *mm_want_ptrs.version, mm_got.version, minimock.Diff(*mm_want_ptrs.version, mm_got.version))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmDeleteObject.t.Errorf("MetadataClientMock.DeleteObject got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmDeleteObject.DeleteObjectMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmDeleteObject.DeleteObjectMock.defaultExpectation.results
+		if mm_results == nil {
+			mmDeleteObject.t.Fatal("No results are set for the MetadataClientMock.DeleteObject")
+		}
+		return (*mm_results).d1, (*mm_results).err
+	}
+	if mmDeleteObject.funcDeleteObject != nil {
+		return mmDeleteObject.funcDeleteObject(ctx, bucket, key, version)
+	}
+	mmDeleteObject.t.Fatalf("Unexpected call to MetadataClientMock.DeleteObject. %v %v %v %v", ctx, bucket, key, version)
+	return
+}
+
+// DeleteObjectAfterCounter returns a count of finished MetadataClientMock.DeleteObject invocations
+func (mmDeleteObject *MetadataClientMock) DeleteObjectAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteObject.afterDeleteObjectCounter)
+}
+
+// DeleteObjectBeforeCounter returns a count of MetadataClientMock.DeleteObject invocations
+func (mmDeleteObject *MetadataClientMock) DeleteObjectBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDeleteObject.beforeDeleteObjectCounter)
+}
+
+// Calls returns a list of arguments used in each call to MetadataClientMock.DeleteObject.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmDeleteObject *mMetadataClientMockDeleteObject) Calls() []*MetadataClientMockDeleteObjectParams {
+	mmDeleteObject.mutex.RLock()
+
+	argCopy := make([]*MetadataClientMockDeleteObjectParams, len(mmDeleteObject.callArgs))
+	copy(argCopy, mmDeleteObject.callArgs)
+
+	mmDeleteObject.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockDeleteObjectDone returns true if the count of the DeleteObject invocations corresponds
+// the number of defined expectations
+func (m *MetadataClientMock) MinimockDeleteObjectDone() bool {
+	if m.DeleteObjectMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.DeleteObjectMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.DeleteObjectMock.invocationsDone()
+}
+
+// MinimockDeleteObjectInspect logs each unmet expectation
+func (m *MetadataClientMock) MinimockDeleteObjectInspect() {
+	for _, e := range m.DeleteObjectMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to MetadataClientMock.DeleteObject at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterDeleteObjectCounter := mm_atomic.LoadUint64(&m.afterDeleteObjectCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.DeleteObjectMock.defaultExpectation != nil && afterDeleteObjectCounter < 1 {
+		if m.DeleteObjectMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to MetadataClientMock.DeleteObject at\n%s", m.DeleteObjectMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to MetadataClientMock.DeleteObject at\n%s with params: %#v", m.DeleteObjectMock.defaultExpectation.expectationOrigins.origin, *m.DeleteObjectMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcDeleteObject != nil && afterDeleteObjectCounter < 1 {
+		m.t.Errorf("Expected call to MetadataClientMock.DeleteObject at\n%s", m.funcDeleteObjectOrigin)
+	}
+
+	if !m.DeleteObjectMock.invocationsDone() && afterDeleteObjectCounter > 0 {
+		m.t.Errorf("Expected %d calls to MetadataClientMock.DeleteObject at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.DeleteObjectMock.expectedInvocations), m.DeleteObjectMock.expectedInvocationsOrigin, afterDeleteObjectCounter)
+	}
+}
+
 type mMetadataClientMockGetObject struct {
 	optional           bool
 	mock               *MetadataClientMock
@@ -585,16 +1000,18 @@ type MetadataClientMockGetObjectExpectation struct {
 
 // MetadataClientMockGetObjectParams contains parameters of the MetadataClient.GetObject
 type MetadataClientMockGetObjectParams struct {
-	ctx    context.Context
-	bucket string
-	key    string
+	ctx     context.Context
+	bucket  string
+	key     string
+	version string
 }
 
 // MetadataClientMockGetObjectParamPtrs contains pointers to parameters of the MetadataClient.GetObject
 type MetadataClientMockGetObjectParamPtrs struct {
-	ctx    *context.Context
-	bucket *string
-	key    *string
+	ctx     *context.Context
+	bucket  *string
+	key     *string
+	version *string
 }
 
 // MetadataClientMockGetObjectResults contains results of the MetadataClient.GetObject
@@ -605,10 +1022,11 @@ type MetadataClientMockGetObjectResults struct {
 
 // MetadataClientMockGetObjectOrigins contains origins of expectations of the MetadataClient.GetObject
 type MetadataClientMockGetObjectExpectationOrigins struct {
-	origin       string
-	originCtx    string
-	originBucket string
-	originKey    string
+	origin        string
+	originCtx     string
+	originBucket  string
+	originKey     string
+	originVersion string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -622,7 +1040,7 @@ func (mmGetObject *mMetadataClientMockGetObject) Optional() *mMetadataClientMock
 }
 
 // Expect sets up expected params for MetadataClient.GetObject
-func (mmGetObject *mMetadataClientMockGetObject) Expect(ctx context.Context, bucket string, key string) *mMetadataClientMockGetObject {
+func (mmGetObject *mMetadataClientMockGetObject) Expect(ctx context.Context, bucket string, key string, version string) *mMetadataClientMockGetObject {
 	if mmGetObject.mock.funcGetObject != nil {
 		mmGetObject.mock.t.Fatalf("MetadataClientMock.GetObject mock is already set by Set")
 	}
@@ -635,7 +1053,7 @@ func (mmGetObject *mMetadataClientMockGetObject) Expect(ctx context.Context, buc
 		mmGetObject.mock.t.Fatalf("MetadataClientMock.GetObject mock is already set by ExpectParams functions")
 	}
 
-	mmGetObject.defaultExpectation.params = &MetadataClientMockGetObjectParams{ctx, bucket, key}
+	mmGetObject.defaultExpectation.params = &MetadataClientMockGetObjectParams{ctx, bucket, key, version}
 	mmGetObject.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmGetObject.expectations {
 		if minimock.Equal(e.params, mmGetObject.defaultExpectation.params) {
@@ -715,8 +1133,31 @@ func (mmGetObject *mMetadataClientMockGetObject) ExpectKeyParam3(key string) *mM
 	return mmGetObject
 }
 
+// ExpectVersionParam4 sets up expected param version for MetadataClient.GetObject
+func (mmGetObject *mMetadataClientMockGetObject) ExpectVersionParam4(version string) *mMetadataClientMockGetObject {
+	if mmGetObject.mock.funcGetObject != nil {
+		mmGetObject.mock.t.Fatalf("MetadataClientMock.GetObject mock is already set by Set")
+	}
+
+	if mmGetObject.defaultExpectation == nil {
+		mmGetObject.defaultExpectation = &MetadataClientMockGetObjectExpectation{}
+	}
+
+	if mmGetObject.defaultExpectation.params != nil {
+		mmGetObject.mock.t.Fatalf("MetadataClientMock.GetObject mock is already set by Expect")
+	}
+
+	if mmGetObject.defaultExpectation.paramPtrs == nil {
+		mmGetObject.defaultExpectation.paramPtrs = &MetadataClientMockGetObjectParamPtrs{}
+	}
+	mmGetObject.defaultExpectation.paramPtrs.version = &version
+	mmGetObject.defaultExpectation.expectationOrigins.originVersion = minimock.CallerInfo(1)
+
+	return mmGetObject
+}
+
 // Inspect accepts an inspector function that has same arguments as the MetadataClient.GetObject
-func (mmGetObject *mMetadataClientMockGetObject) Inspect(f func(ctx context.Context, bucket string, key string)) *mMetadataClientMockGetObject {
+func (mmGetObject *mMetadataClientMockGetObject) Inspect(f func(ctx context.Context, bucket string, key string, version string)) *mMetadataClientMockGetObject {
 	if mmGetObject.mock.inspectFuncGetObject != nil {
 		mmGetObject.mock.t.Fatalf("Inspect function is already set for MetadataClientMock.GetObject")
 	}
@@ -741,7 +1182,7 @@ func (mmGetObject *mMetadataClientMockGetObject) Return(o1 model.ObjectMeta, err
 }
 
 // Set uses given function f to mock the MetadataClient.GetObject method
-func (mmGetObject *mMetadataClientMockGetObject) Set(f func(ctx context.Context, bucket string, key string) (o1 model.ObjectMeta, err error)) *MetadataClientMock {
+func (mmGetObject *mMetadataClientMockGetObject) Set(f func(ctx context.Context, bucket string, key string, version string) (o1 model.ObjectMeta, err error)) *MetadataClientMock {
 	if mmGetObject.defaultExpectation != nil {
 		mmGetObject.mock.t.Fatalf("Default expectation is already set for the MetadataClient.GetObject method")
 	}
@@ -757,14 +1198,14 @@ func (mmGetObject *mMetadataClientMockGetObject) Set(f func(ctx context.Context,
 
 // When sets expectation for the MetadataClient.GetObject which will trigger the result defined by the following
 // Then helper
-func (mmGetObject *mMetadataClientMockGetObject) When(ctx context.Context, bucket string, key string) *MetadataClientMockGetObjectExpectation {
+func (mmGetObject *mMetadataClientMockGetObject) When(ctx context.Context, bucket string, key string, version string) *MetadataClientMockGetObjectExpectation {
 	if mmGetObject.mock.funcGetObject != nil {
 		mmGetObject.mock.t.Fatalf("MetadataClientMock.GetObject mock is already set by Set")
 	}
 
 	expectation := &MetadataClientMockGetObjectExpectation{
 		mock:               mmGetObject.mock,
-		params:             &MetadataClientMockGetObjectParams{ctx, bucket, key},
+		params:             &MetadataClientMockGetObjectParams{ctx, bucket, key, version},
 		expectationOrigins: MetadataClientMockGetObjectExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmGetObject.expectations = append(mmGetObject.expectations, expectation)
@@ -799,17 +1240,17 @@ func (mmGetObject *mMetadataClientMockGetObject) invocationsDone() bool {
 }
 
 // GetObject implements mm_client.MetadataClient
-func (mmGetObject *MetadataClientMock) GetObject(ctx context.Context, bucket string, key string) (o1 model.ObjectMeta, err error) {
+func (mmGetObject *MetadataClientMock) GetObject(ctx context.Context, bucket string, key string, version string) (o1 model.ObjectMeta, err error) {
 	mm_atomic.AddUint64(&mmGetObject.beforeGetObjectCounter, 1)
 	defer mm_atomic.AddUint64(&mmGetObject.afterGetObjectCounter, 1)
 
 	mmGetObject.t.Helper()
 
 	if mmGetObject.inspectFuncGetObject != nil {
-		mmGetObject.inspectFuncGetObject(ctx, bucket, key)
+		mmGetObject.inspectFuncGetObject(ctx, bucket, key, version)
 	}
 
-	mm_params := MetadataClientMockGetObjectParams{ctx, bucket, key}
+	mm_params := MetadataClientMockGetObjectParams{ctx, bucket, key, version}
 
 	// Record call args
 	mmGetObject.GetObjectMock.mutex.Lock()
@@ -828,7 +1269,7 @@ func (mmGetObject *MetadataClientMock) GetObject(ctx context.Context, bucket str
 		mm_want := mmGetObject.GetObjectMock.defaultExpectation.params
 		mm_want_ptrs := mmGetObject.GetObjectMock.defaultExpectation.paramPtrs
 
-		mm_got := MetadataClientMockGetObjectParams{ctx, bucket, key}
+		mm_got := MetadataClientMockGetObjectParams{ctx, bucket, key, version}
 
 		if mm_want_ptrs != nil {
 
@@ -847,6 +1288,11 @@ func (mmGetObject *MetadataClientMock) GetObject(ctx context.Context, bucket str
 					mmGetObject.GetObjectMock.defaultExpectation.expectationOrigins.originKey, *mm_want_ptrs.key, mm_got.key, minimock.Diff(*mm_want_ptrs.key, mm_got.key))
 			}
 
+			if mm_want_ptrs.version != nil && !minimock.Equal(*mm_want_ptrs.version, mm_got.version) {
+				mmGetObject.t.Errorf("MetadataClientMock.GetObject got unexpected parameter version, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmGetObject.GetObjectMock.defaultExpectation.expectationOrigins.originVersion, *mm_want_ptrs.version, mm_got.version, minimock.Diff(*mm_want_ptrs.version, mm_got.version))
+			}
+
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
 			mmGetObject.t.Errorf("MetadataClientMock.GetObject got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 				mmGetObject.GetObjectMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
@@ -859,9 +1305,9 @@ func (mmGetObject *MetadataClientMock) GetObject(ctx context.Context, bucket str
 		return (*mm_results).o1, (*mm_results).err
 	}
 	if mmGetObject.funcGetObject != nil {
-		return mmGetObject.funcGetObject(ctx, bucket, key)
+		return mmGetObject.funcGetObject(ctx, bucket, key, version)
 	}
-	mmGetObject.t.Fatalf("Unexpected call to MetadataClientMock.GetObject. %v %v %v", ctx, bucket, key)
+	mmGetObject.t.Fatalf("Unexpected call to MetadataClientMock.GetObject. %v %v %v %v", ctx, bucket, key, version)
 	return
 }
 
@@ -1282,6 +1728,8 @@ func (m *MetadataClientMock) MinimockFinish() {
 		if !m.minimockDone() {
 			m.MinimockCreateVersionInspect()
 
+			m.MinimockDeleteObjectInspect()
+
 			m.MinimockGetObjectInspect()
 
 			m.MinimockHeadBucketInspect()
@@ -1309,6 +1757,7 @@ func (m *MetadataClientMock) minimockDone() bool {
 	done := true
 	return done &&
 		m.MinimockCreateVersionDone() &&
+		m.MinimockDeleteObjectDone() &&
 		m.MinimockGetObjectDone() &&
 		m.MinimockHeadBucketDone()
 }

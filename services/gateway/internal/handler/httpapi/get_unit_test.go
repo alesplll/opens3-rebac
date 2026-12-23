@@ -49,7 +49,7 @@ func TestGetObject(t *testing.T) {
 			wantContentType: "text/plain",
 			buildMock: func(mc *minimock.Controller, r *http.Request, body *trackedBody) *mocks.ObjectServiceMock {
 				objects := mocks.NewObjectServiceMock(mc)
-				objects.GetMock.Expect(r.Context(), "bucket", "nested/key").Return(model.GetResult{Body: body, Size: 4, ETag: "etag", VersionID: "version", ContentType: "text/plain"}, nil)
+				objects.GetMock.Expect(r.Context(), "bucket", "nested/key", "").Return(model.GetResult{Body: body, Size: 4, ETag: "etag", VersionID: "version", ContentType: "text/plain"}, nil)
 				return objects
 			},
 		},
@@ -63,7 +63,7 @@ func TestGetObject(t *testing.T) {
 			wantContentType: "application/octet-stream",
 			buildMock: func(mc *minimock.Controller, r *http.Request, body *trackedBody) *mocks.ObjectServiceMock {
 				objects := mocks.NewObjectServiceMock(mc)
-				objects.GetMock.Expect(r.Context(), "bucket", "nested/key").Return(model.GetResult{Body: body, Size: 4, ETag: "etag", VersionID: "version", ContentType: ""}, nil)
+				objects.GetMock.Expect(r.Context(), "bucket", "nested/key", "").Return(model.GetResult{Body: body, Size: 4, ETag: "etag", VersionID: "version", ContentType: ""}, nil)
 				return objects
 			},
 		},
@@ -81,10 +81,10 @@ func TestGetObject(t *testing.T) {
 			wantCalls:  1,
 			args:       args{"/objects/bucket/key"},
 			wantStatus: http.StatusNotFound,
-			wantBody:   "Not Found\n",
+			wantBody:   "NoSuchKey\n",
 			buildMock: func(mc *minimock.Controller, r *http.Request, _ *trackedBody) *mocks.ObjectServiceMock {
 				objects := mocks.NewObjectServiceMock(mc)
-				objects.GetMock.Expect(r.Context(), "bucket", "key").Return(model.GetResult{}, status.Error(codes.NotFound, "private detail"))
+				objects.GetMock.Expect(r.Context(), "bucket", "key", "").Return(model.GetResult{}, status.Error(codes.NotFound, "private detail"))
 				return objects
 			},
 		},

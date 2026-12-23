@@ -29,3 +29,8 @@ type GetResult struct {
 	VersionID   string
 	ContentType string
 }
+
+type DeleteResult struct {
+	VersionID    string
+	DeleteMarker bool
+}

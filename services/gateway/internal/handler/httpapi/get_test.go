@@ -35,7 +35,7 @@ func TestGetAbortsIncompleteResponse(t *testing.T) {
 			req := httptest.NewRequest(http.MethodGet, "/objects/bucket/key", nil)
 			body := &trackedBody{Reader: tc.body}
 			objects := mocks.NewObjectServiceMock(mc)
-			objects.GetMock.Expect(req.Context(), "bucket", "key").Return(model.GetResult{Body: body, Size: tc.size}, nil)
+			objects.GetMock.Expect(req.Context(), "bucket", "key", "").Return(model.GetResult{Body: body, Size: tc.size}, nil)
 			handler := httpapi.NewHandler(objects)
 			defer func() {
 				require.Equal(t, 1, body.closes)
@@ -136,7 +136,7 @@ func TestEmptyObjectWaitsForStorageCompletion(t *testing.T) {
 	logger.SetNopLogger()
 	mc := minimock.NewController(t)
 	objects := mocks.NewObjectServiceMock(mc)
-	objects.GetMock.Set(func(_ context.Context, bucket, key string) (model.GetResult, error) {
+	objects.GetMock.Set(func(_ context.Context, bucket, key, version string) (model.GetResult, error) {
 		require.Equal(t, "bucket", bucket)
 		require.Equal(t, "key", key)
 		return model.GetResult{Body: io.NopCloser(failedReader{}), Size: 0}, nil

@@ -13,11 +13,12 @@ import (
 
 // GetObject godoc
 // @Summary Read the current object version
-// @Description Development-only API. Streams object bytes; range and version selection are not supported.
+// @Description Development-only API. Streams object bytes; range is not supported.
 // @Tags objects
 // @Produce octet-stream
 // @Param bucket path string true "Bucket name"
 // @Param key path string true "Object key (may contain slashes)"
+// @Param versionId query string false "Version UUID"
 // @Success 200 {file} binary
 // @Failure 400 {string} string
 // @Failure 404 {string} string
@@ -31,9 +32,13 @@ func (h *Handler) GetObject(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	result, err := h.objects.Get(r.Context(), bucket, key)
+	version, valid := versionParam(w, r)
+	if !valid {
+		return
+	}
+	result, err := h.objects.Get(r.Context(), bucket, key, version)
 	if err != nil {
-		writeServiceError(w, r, err)
+		writeObjectError(w, r, err)
 		return
 	}
 	defer result.Body.Close()
@@ -48,15 +53,7 @@ func (h *Handler) GetObject(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	contentType := result.ContentType
-	if contentType == "" {
-		contentType = "application/octet-stream"
-	}
-	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("Content-Length", strconv.FormatInt(result.Size, 10))
-	w.Header().Set("ETag", strconv.Quote(result.ETag))
-	w.Header().Set("X-Object-Version-Id", result.VersionID)
+	writeHeaders(w, result.ContentType, result.Size, result.ETag, result.VersionID)
 	if result.Size == 0 {
 		w.WriteHeader(http.StatusOK)
 		return
@@ -99,4 +96,45 @@ func verifyStreamEnd(src io.Reader) error {
 		return nil
 	}
 	return err
+}
+
+func writeHeaders(w http.ResponseWriter, contentType string, size int64, etag, version string) {
+
+	if contentType == "" {
+		contentType = "application/octet-stream"
+	}
+	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
+	w.Header().Set("ETag", strconv.Quote(etag))
+	w.Header().Set("X-Object-Version-Id", version)
+
+}
+
+// HeadObject godoc
+// @Summary Read object metadata without fetching the blob
+// @Tags objects
+// @Param bucket path string true "Bucket name"
+// @Param key path string true "Object key"
+// @Param versionId query string false "Version UUID"
+// @Success 200
+// @Failure 404
+// @Router /objects/{bucket}/{key} [head]
+func (h *Handler) HeadObject(w http.ResponseWriter, r *http.Request) {
+	bucket, key, ok := objectPath(r.URL.Path)
+	if !ok {
+		w.WriteHeader(http.StatusNotFound)
+		return
+	}
+	version, valid := versionParam(w, r)
+	if !valid {
+		return
+	}
+	meta, err := h.objects.Head(r.Context(), bucket, key, version)
+	if err != nil {
+		writeObjectError(w, r, err)
+		return
+	}
+	writeHeaders(w, meta.ContentType, meta.Size, meta.ETag, meta.VersionID)
+	w.WriteHeader(http.StatusOK)
 }
