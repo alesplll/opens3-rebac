@@ -21,7 +21,7 @@ Go 1.24.1 gRPC-сервис каталога объектного хранили
 gRPC MetadataService → handler/metadata
                          ├── service/bucket → repository/bucket → PostgreSQL
                          └── service/object → repository/object → PostgreSQL
-                                  └── Kafka producer (delete events)
+                                  └── PostgreSQL outbox → Kafka (object-deleted)
 ```
 
 Service задаёт транзакционные границы, repository выполняет SQL, handler переводит
@@ -48,6 +48,7 @@ internal/service/bucket/           bucket operations
 internal/service/object/           version/catalog operations
 internal/repository/bucket/        SQL buckets
 internal/repository/object/        SQL objects/versions
+internal/outbox/                   доставка команд очистки в Kafka
 internal/model/                    domain model
 pkg/mocks/                         minimock dependencies
 migrations/                        PostgreSQL schema (goose)
@@ -69,7 +70,7 @@ Wire-контракт: [metadata.proto](../../shared/api/metadata/v1/metadata.pr
 | `CreateObjectVersion` | bucket_name, key, blob_id, size_bytes, etag, content_type → object_id, version_id |
 | `GetObjectMeta` | bucket_name, key, необязательный version_id → blob_id и metadata |
 | `ListObjects` | bucket_name, prefix, continuation_token, max_keys → объекты и следующий token |
-| `DeleteObjectMeta` | bucket_name + key → object_id, текущий blob_id, success |
+| `DeleteObjectMeta` | bucket_name + key + опциональный version_id → object_id, version_id, blob_id, delete_marker, success |
 | `HealthCheck` | пустой запрос → SERVING / NOT_SERVING по PostgreSQL и Kafka |
 
 `last_modified` сейчас берётся из `versions.created_at`. ListObjects выбирает
@@ -84,7 +85,7 @@ key предыдущей страницы. `max_keys <= 0` или `> 1000` но�
 ### Схема каталога
 
 ```text
-buckets (id, name UNIQUE, owner_id)
+buckets (id, name UNIQUE, owner_id, versioning_enabled)
   └── objects (id, bucket_id, key, status,
                current_version_id, pending_version_id; UNIQUE(bucket_id, key))
         └── versions (id, object_id, version_number, kind, state,
@@ -94,8 +95,7 @@ buckets (id, name UNIQUE, owner_id)
 
 [Миграция](migrations/20260423000000_init.sql) определяет `kind=blob/delete_marker`,
 `state=pending/committed/aborted`, deferred FK указателей версий и уникальность
-`(object_id, version_number)`. Наличие полей pending/delete_marker не означает
-реализованные RPC finalize/abort/versioning lifecycle.
+`(object_id, version_number)`. RPC finalize/abort пока отсутствуют.
 
 ### Регистрация версии
 
@@ -107,8 +107,11 @@ buckets (id, name UNIQUE, owner_id)
 4. Обновление `current_version_id`.
 
 Блокировка и INSERT должны оставаться в одной транзакции. Старые версии не
-удаляются при overwrite. Повтор CreateObjectVersion создаёт новую версию:
-идемпотентного operation ID пока нет, ETag его не заменяет.
+удаляются при overwrite. Повторный `blob_id` отклоняется. Реестр `registered_blobs` сохраняет UUID
+и после удаления, чтобы запоздалая команда не затронула новый файл.
+Перед миграцией проверьте дубликаты через `SELECT blob_id FROM versions WHERE
+blob_id IS NOT NULL GROUP BY blob_id HAVING count(*) > 1`. При их наличии
+миграция остановится до устранения неоднозначности владельца.
 
 Будущий coordinator сначала получает успешный Storage commit, затем регистрирует
 Metadata version и только после этого возвращает внешний успех. Это целевой
@@ -118,17 +121,26 @@ Metadata version и только после этого возвращает вн
 
 | Topic из development config | Key | JSON payload | Текущая доставка |
 |---|---|---|---|
-| `object-deleted` | object_id | `object_id`, `blob_id` | после DELETE; best-effort |
+| `object-deleted` | object_id | event_id, generation, object_id, version_id, blob_id, retire_object | transactional outbox, возможны повторы |
 | `bucket-deleted` | bucket_id | `bucket_id`, `bucket_name` | после DB commit; best-effort |
 
-При ошибке publish RPC возвращает ошибку, хотя данные уже удалены. Повтор не
-гарантирует восстановления события. Storage/AuthZ cleanup consumers для этих
-событий пока не реализованы; outbox остаётся отдельной работой.
+При создании бакета задайте `versioning_enabled: true`, если требуется история
+после DELETE. По умолчанию флаг выключен, включая существующие бакеты.
+Без версионирования удаление ключа ставит в очередь все его blob, включая
+прежние PUT. Повтор для отсутствующего ключа успешен. С версионированием каждый
+DELETE без версии создаёт новый текущий маркер. GET и ListObjects скрывают ключ,
+история и объём данных сохраняются. Явный `version_id` удаляет одну версию.
+При удалении текущей версии становится видна предыдущая committed-версия, если
+она не является маркером.
 
-DeleteObjectMeta удаляет object и каскадно все его versions, но возвращает лишь
-текущий blob_id. Это не delete marker и не полная очистка физических версий:
-ссылки на старые blobs теряются. До version-aware GC не полагайтесь на удаление
-каталога как на освобождение всех байтов.
+Функция [delete_object](migrations/20261223000000_delete_object.sql) блокирует
+объект и меняет каталог вместе с очередью. Успех RPC следует за фиксацией
+транзакции. Фоновый процесс Metadata читает `object_delete_outbox` с
+`FOR UPDATE SKIP LOCKED` и удаляет запись после подтверждения Kafka.
+Проверить очередь можно через `SELECT count(*), min(created_at) FROM object_delete_outbox`.
+Поколение равно UUID строки объекта. Повторный PUT после окончательного удаления
+получает новый UUID. Только `retire_object=true` разрешает очистку прав поколения.
+Для удаления бакетов сохраняется отдельная схема best-effort.
 
 ## Конфигурация
 
@@ -206,9 +218,8 @@ grpcurl -plaintext -d '{"bucket_name":"docs-demo","max_keys":10}' \
   localhost:50052 opens3.metadata.v1.MetadataService/ListObjects
 ```
 
-Удаление demo metadata через DeleteObjectMeta не удалит blob автоматически:
-cleanup-сценарий ещё не собран. Для ручной уборки сохраните blob_id и удалите blob
-отдельным Storage DeleteObject, затем metadata и пустой bucket.
+Для удаления демообъекта вызовите `DeleteObjectMeta` с теми же bucket_name и key.
+Файлы и права удаляются асинхронно при запущенных обработчиках очистки.
 
 ## Наблюдаемость и диагностика
 
@@ -253,8 +264,8 @@ Generated outputs вручную не редактируются.
 
 ## Ограничения и дальнейшие работы
 
-- pending/finalize, delete markers и полный version lifecycle ещё не реализованы;
-- outbox, version-aware GC и безопасные retries требуют отдельного протокола;
+- переключение режима существующего бакета и pending/finalize пока отсутствуют;
+- реестр использованных UUID растёт вместе с числом зарегистрированных blob;
 - нет межсервисной аутентификации или проверки owner_id по identity;
 - prefix/pagination имеют описанные выше отличия от внешнего S3-контракта;
 - проверка непустоты bucket и конкурентное создание объектов требуют согласования
