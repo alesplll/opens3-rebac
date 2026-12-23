@@ -5,7 +5,7 @@
 ## Область и вывод
 
 Проверена ветка `codex/fix-factual-docs`: исходный checkout аудита `e4b2cfb`,
-состояние перед этой проверкой `dbc5585`, изменения README, AGENTS/CLAUDE и планов.
+состояние перед этой проверкой `dbc5585`, изменения README, правил разработки и планов.
 Основания — исходный аудит от 10 сентября (сохранён в истории Git), diff, protobuf fields,
 handlers/services/repositories, config, миграции, Makefile и Compose.
 
@@ -56,7 +56,7 @@ handlers/services/repositories, config, миграции, Makefile и Compose.
 | D14 | README ошибочно добавлял `allowed` в decision payload. Исправлено, восстановлена таблица событий и различие sync produce exception / async delivery error. |
 | D15 | Best-effort/TTL сохранены; убрано обещание строгой границы 30s после revoke. Отсчёт TTL начинается от cache set; late check может записать старый ALLOW. |
 | D16 | Local setup был неполон: не было venv/install. Добавлены самостоятельные сценарии. Отдельно выявлено, что invalidator entrypoint игнорирует Config и использует localhost defaults. |
-| D17 | `internal` остаётся соглашением Python. Вернулись карта слоёв и тестовые patterns из сервисного CLAUDE. |
+| D17 | `internal` остаётся соглашением Python. Вернулись карта слоёв и примеры организации тестов сервиса. |
 | D18 | CheckQuota reserve/compensation сохранены; добавлен пример без двойного начисления и оговорка о неизвестном исходе timeout. |
 | D19 | Single-writer ограничение сохранено. Проект Kubernetes не предлагает несколько Quota writers при HA Redis. |
 | D20 | Неподтверждённые nanoseconds/lock-free не восстановлены. Сохранены объяснение hot path, locks и варианты дальнейшей консистентности. |
@@ -103,17 +103,14 @@ regression test» не следует читать как доказательс
 запрошенных сценариев. Для закрытия проверки нужны DB concurrency/service test
 для C01 и failed-flush → successful-retry с concurrent update для C04.
 
-## AGENTS.md и CLAUDE.md
+## Правила разработки и документация сервисов
 
-AGENTS.md в исходной ветке изменён только по фактам: добавлены Metadata/Quota,
-maintenance binaries и команды тестов. Правила minimock, стиля и documentation
-не удалялись. Здесь добавлено правило общего README и сохранения полезного содержания.
-
-Корневой CLAUDE.md был существенно сокращён. Часть удаления оправдана: старые
-порты, Metadata на Python, OWNER_OF в public API, неверные JWT claims и выдуманные
-Kafka consumers возвращать нельзя. Но карта API, сценарии, модель данных и workflow
-полезны: они восстановлены в обновлённом виде и связаны с README/планом Gateway.
-В AuthZ/Quota CLAUDE восстановлены слои, команды, тестовые patterns и диагностика.
+В ходе ревизии обновлены сведения о Metadata, Quota, служебных программах и
+командах тестирования. Сохранены правила работы с minimock и единая структура
+README сервисов. Исправлены устаревшие сведения о портах, реализации Metadata,
+публичном API, полях JWT и обработчиках Kafka. Карта API, сценарии и модель
+данных связаны с README и планом Gateway. Для AuthZ и Quota уточнены устройство
+слоёв, команды запуска, тесты и диагностика.
 
 ## Выполненные проверки и ограничения
 

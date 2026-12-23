@@ -237,7 +237,7 @@ Redis integration tests запускаются согласно `.github/workflo
 
 ## Ограничения и дальнейшие работы
 
-- **Один active writer:** текущий простой вариант для стенда.
+- **Один active writer:** одна активная реплика резервирует квоту и записывает расход в Redis.
 - **Redis atomic reserve:** общий state для replicas, но Redis входит в hot path.
 - **Reservation ledger:** operation IDs и terminal results дают безопасный retry,
   но требуют cleanup/reconciliation.
@@ -248,4 +248,3 @@ Redis integration tests запускаются согласно `.github/workflo
 
 - [Обзор проекта](../../README.md) и [первый запуск](../../GETTING_STARTED.md).
 - [Карта документации](../../docs/README.md).
-- [Правила разработки](../../AGENTS.md).

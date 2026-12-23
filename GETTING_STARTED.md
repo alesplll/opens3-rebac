@@ -1,7 +1,6 @@
 # Getting Started
 
-Эта инструкция поднимает текущие сервисы проекта, включая минимальный HTTP
-Gateway для PUT/GET/HEAD/DELETE. Полный S3 HTTP API и SigV4 ещё не реализованы.
+Инструкция описывает запуск Grask через Docker Compose и проверку HTTP API Gateway. Полный S3 HTTP API и SigV4 ещё не реализованы.
 Gateway опубликован только на `127.0.0.1` и не должен открываться наружу до
 добавления аутентификации и авторизации.
 
@@ -30,7 +29,7 @@ docker compose --profile services ps -a
 - `users`, `auth`, `authz`, `authz-invalidator`, `authz-cleanup`, `storage-cleanup`, `metadata`, `storage`, `quota`, `gateway`;
 - PostgreSQL для Users и Metadata, Redis, Neo4j, ZooKeeper и Kafka.
 
-Для минимального стенда с одним Storage node и Gateway используйте
+Для запуска Gateway с одним узлом Storage используйте
 `make up-gateway`. Команда также поднимет зависимости Metadata, оба обработчика
 очистки, `authz-invalidator`, Neo4j и Redis. При обновлении сначала примените
 [миграции Metadata](services/metadata/README.md) и обновите Metadata, затем Gateway.

@@ -1,7 +1,7 @@
 # Metadata Service
 
 Go 1.24.1 gRPC-сервис каталога объектного хранилища: buckets, object keys, versions
-и ссылки на blobs в PostgreSQL. Порт локального стенда — `50052`.
+и ссылки на blobs в PostgreSQL. Порт gRPC в Compose — `50052`.
 
 ## Назначение и возможности
 
@@ -151,11 +151,11 @@ DELETE без версии создаёт новый текущий маркер
 
 Go загружает `.env` из текущего каталога; можно передать `-config-path`. Уже
 заданные переменные окружения имеют приоритет. Compose читает сервисный
-[.env](.env); значения в нём относятся к локальному стенду.
+[.env](.env); значения в нём используются при локальном запуске.
 
 | Переменные | Значение / назначение |
 |---|---|
-| `GRPC_HOST`, `GRPC_PORT` | обязательные; в стенде `0.0.0.0`, `50052` |
+| `GRPC_HOST`, `GRPC_PORT` | обязательные; в Compose `0.0.0.0`, `50052` |
 | `PG_DSN` | необязательная готовая строка подключения, приоритет над полями PG |
 | `PG_HOST`, `PG_PORT_INNER`, `PG_DATABASE_NAME`, `PG_USER`, `PG_PASSWORD` | обязательный полный набор, если PG_DSN не задан |
 | `PG_SSL_MODE`, `PG_TIMEOUT`, `PG_LOGGING` | defaults кода `disable`, `5s`, `false` |
@@ -280,6 +280,5 @@ Generated outputs вручную не редактируются.
 
 - [Обзор проекта](../../README.md) и [первый запуск](../../GETTING_STARTED.md).
 - [Карта документации](../../docs/README.md).
-- [Правила разработки](../../AGENTS.md).
 - [Проверка исправлений C01–C03](../../docs/documentation-review-2026-09-11.md).
 - [План согласования Storage и Metadata](../../docs/storage-service-implementation-plan.md).

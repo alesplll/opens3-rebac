@@ -1,6 +1,6 @@
 # Gateway Service
 
-Минимальный HTTP-вход в локальный стенд Grask. Поддерживается часть операций S3.
+Gateway предоставляет HTTP API Grask для работы с объектами и их версиями.
 
 ## Назначение и возможности
 
@@ -18,7 +18,7 @@ HTTP client → Gateway → Metadata gRPC (bucket и версии)
 
 Для работы с объектами нужны доступные Metadata и один Storage node. Kafka и
 PostgreSQL остаются зависимостями Metadata, но Gateway к ним напрямую не
-подключается. Внутренние gRPC-соединения в локальном стенде используют plaintext.
+подключается. Внутренние gRPC-соединения в Docker Compose используют plaintext.
 
 ## Структура проекта
 
@@ -54,7 +54,7 @@ docs/                       сгенерированная Swagger/OpenAPI 2.0 �
 | `HEAD /objects/{bucket}/{key}` | заголовки без чтения blob из Storage |
 | `DELETE /objects/{bucket}/{key}` | `204` после фиксации в Metadata |
 | `GET /healthz` | `200 ok` при работающем HTTP-процессе |
-| `GET /swagger/index.html` | Swagger UI локального development API |
+| `GET /swagger/index.html` | Swagger UI для HTTP API |
 | `GET /swagger/doc.json` | Swagger/OpenAPI 2.0 схема |
 
 `key` может содержать `/`. Пустые bucket/key не принимаются. HTTP Range, multipart и S3 authentication пока отсутствуют.
@@ -194,8 +194,8 @@ Storage. Для логов контейнера: `docker compose logs -f gateway
 make test-gateway
 (cd services/gateway && go generate ./pkg/mocks)  # после изменения интерфейсов
 make -C services/gateway swagger  # после изменения HTTP-аннотаций
-make smoke-gateway-local  # собрать/поднять стенд и проверить PUT/GET/HEAD/DELETE
-# Для уже запущенного стенда: make smoke-gateway
+make smoke-gateway-local  # запустить сервисы и проверить PUT/GET/HEAD/DELETE
+# Для уже запущенных сервисов: make smoke-gateway
 docker compose --profile services config --quiet
 ```
 
