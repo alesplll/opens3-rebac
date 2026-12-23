@@ -303,4 +303,3 @@ AUTH_TEST_REDIS_ADDR=127.0.0.1:6379 go test -race -count=1 ./... ../../shared/pk
 
 - [Обзор проекта](../../README.md) и [первый запуск](../../GETTING_STARTED.md).
 - [Карта документации](../../docs/README.md).
-- [Правила разработки](../../AGENTS.md).

@@ -102,8 +102,7 @@ Default ниже относится к коду, а не к development `.env`. 
 | `RATE_LIMITER_LIMIT` | `100` | [rate_limiter.go](internal/config/env/rate_limiter.go) |
 | `RATE_LIMITER_PERIOD` | `1s` | [rate_limiter.go](internal/config/env/rate_limiter.go) |
 
-Compose использует `services/users/.env`. Основные значения текущего локального
-стенда:
+Compose использует `services/users/.env`. Основные параметры локального запуска приведены ниже.
 
 ```dotenv
 GRPC_HOST=0.0.0.0
@@ -155,7 +154,7 @@ docker compose logs -f users
 
 ## Примеры использования
 
-Команды для development-стенда с установленным `grpcurl`:
+Для запросов к локальному сервису установите `grpcurl`.
 
 ```bash
 grpcurl -plaintext -d '{"user_info":{"name":"Docs Example","email":"docs@example.com"},"password":"Docs-example-123!","password_confirm":"Docs-example-123!"}' \
@@ -234,4 +233,3 @@ JWT/TLS identity, self-only authorization и Kafka lifecycle events не реа�
 
 - [Обзор проекта](../../README.md) и [первый запуск](../../GETTING_STARTED.md).
 - [Карта документации](../../docs/README.md).
-- [Правила разработки](../../AGENTS.md).

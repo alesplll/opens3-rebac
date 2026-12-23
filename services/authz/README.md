@@ -246,7 +246,7 @@ NEO4J_URI=bolt://localhost:7687 REDIS_HOST=localhost KAFKA_BOOTSTRAP=localhost:9
 ```
 
 Дождитесь готовности зависимостей в `docker compose ps`. Пароль Neo4j по умолчанию
-`password123`; при изменении стенда задайте `NEO4J_PASSWORD` в окружении. Python
+`password123`; при смене пароля задайте `NEO4J_PASSWORD` в окружении. Python
 config не загружает `.env` автоматически. Entry point сам добавляет корень для
 импортов `shared`; editable install обеспечивает импорты `internal`/`entrypoints`.
 
@@ -355,4 +355,3 @@ make generate
 
 - [Обзор проекта](../../README.md) и [первый запуск](../../GETTING_STARTED.md).
 - [Карта документации](../../docs/README.md).
-- [Правила разработки](../../AGENTS.md).

@@ -3,7 +3,7 @@
 ## С чего начать
 
 [Обзор проекта](../README.md) описывает назначение и состояние реализации;
-[Getting Started](../GETTING_STARTED.md) — запуск стенда, адреса и диагностику.
+[Getting Started](../GETTING_STARTED.md) — запуск Grask, адреса и диагностику.
 
 ## Сервисы
 
@@ -15,7 +15,7 @@
 | Metadata | buckets, keys и версии | [README](../services/metadata/README.md) |
 | Storage | blob bytes и multipart | [README](../services/storage/README.md) |
 | Quota | резервирование и учёт квот | [README](../services/quota/README.md) |
-| Gateway | локальный HTTP PUT/GET | [README](../services/gateway/README.md) |
+| Gateway | HTTP PUT/GET/HEAD/DELETE | [README](../services/gateway/README.md) |
 
 У всех сервисных README одинаковый порядок: назначение → архитектура → структура →
 API → данные/сценарии → конфигурация → запуск → примеры → диагностика → разработка/тесты →
@@ -27,8 +27,6 @@ API → данные/сценарии → конфигурация → запу�
 - [Filesystem Storage](storage-fs-architecture.md): фактические пути и commit.
 - [Storage test inventory](../services/storage/tests.md): существующие проверки.
 - [E2E kit](../e2e/README.md): общий test harness и отдельная PostgreSQL.
-- [AGENTS.md](../AGENTS.md): правила изменений, тестов и документации.
-- [CLAUDE.md](../CLAUDE.md): контекст сервисов и межсервисные ограничения.
 
 ## Проектируемая архитектура
 
