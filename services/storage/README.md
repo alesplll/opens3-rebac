@@ -240,22 +240,26 @@ make generate
 работы в workspace. При этом `services/storage/go.mod` всё равно содержит обычную
 module dependency на shared package.
 
+### Очистка после удаления объекта
+
+В Compose отдельный процесс `storage-cleanup` из образа AuthZ читает
+`object-deleted` в группе `object-cleanup-storage-v1` и вызывает `DeleteObject`
+по `STORAGE_GRPC_ADDR` (в Compose `storage:50053`). Он передаёт ровно один
+`blob_id` из команды Metadata. Повторное удаление отсутствующего файла успешно.
+Для маркера без blob вызова нет. При ошибке процесс завершается без подтверждения
+смещения, Compose перезапускает его. В текущей схеме все файлы лежат на одном узле.
+
 ## Ограничения и дальнейшие работы
 
 ### Что пока не реализовано
 
 - репликация blob на несколько Storage nodes;
 - placement service и consistent hashing;
-- Kafka consumer для object cleanup;
 - внешний S3 HTTP API;
 - durable связь Storage completion с Metadata finalize.
 
 Нельзя вызвать StoreObject на нескольких узлах и ожидать один blob ID: текущий
 request не принимает заранее выбранный ID, а каждый service сам создаёт UUID.
-
-Варианты будущего cleanup: синхронный вызов для простого стенда, Kafka consumer с
-at-least-once delivery либо reconciliation worker по durable catalog. Для
-асинхронных вариантов нужны точные blob/version IDs и идемпотентность.
 
 ### Варианты распределённого data path
 

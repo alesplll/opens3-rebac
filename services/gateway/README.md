@@ -149,8 +149,8 @@ make up-gateway
 docker compose --profile services ps gateway metadata storage
 ```
 
-Команда поднимает Gateway, Metadata, Storage и инфраструктурные зависимости
-Metadata. Kafka запускается после проверки готовности ZooKeeper. Bucket должен быть создан заранее через Metadata. Для запуска вне
+Команда поднимает Gateway, Metadata, Storage, оба обработчика удаления,
+`authz-invalidator` и их зависимости. Kafka запускается после проверки готовности ZooKeeper. Bucket должен быть создан заранее через Metadata. Для запуска вне
 Docker поднимите Metadata и Storage, затем:
 
 ```bash
@@ -194,7 +194,7 @@ Storage. Для логов контейнера: `docker compose logs -f gateway
 make test-gateway
 (cd services/gateway && go generate ./pkg/mocks)  # после изменения интерфейсов
 make -C services/gateway swagger  # после изменения HTTP-аннотаций
-make smoke-gateway-local  # собрать/поднять стенд и проверить PUT/GET
+make smoke-gateway-local  # собрать/поднять стенд и проверить PUT/GET/HEAD/DELETE
 # Для уже запущенного стенда: make smoke-gateway
 docker compose --profile services config --quiet
 ```
@@ -202,8 +202,9 @@ docker compose --profile services config --quiet
 Smoke сам создаёт уникальный bucket `gateway-smoke-<UUID>` и проверяет пустой
 объект, бинарные данные больше 20 MiB, chunked PUT без Content-Length и перезапись
 ключа. Каждый GET выполняется сразу после PUT, без повторов; проверяются SHA-256,
-MD5/ETag, размер, Content-Type и версия. Данные остаются в тестовом bucket для
-диагностики (около 21 MiB на запуск). Нужны Go 1.24.1 и Docker Compose; grpcurl
+MD5/ETag, размер, Content-Type и версия. После DELETE проверяются немедленные
+404 для GET и HEAD. Во втором бакете с версионированием smoke читает историю,
+снимает маркер и окончательно удаляет версию. Тестовые бакеты остаются для диагностики. Нужны Go 1.24.1 и Docker Compose; grpcurl
 для smoke не нужен. Общий таймаут smoke — 2 минуты, включая ожидание готовности.
 Адреса и таймаут можно задать флагами:
 
