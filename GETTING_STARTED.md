@@ -1,7 +1,7 @@
 # Getting Started
 
 Эта инструкция поднимает текущие сервисы проекта, включая минимальный HTTP
-Gateway для PUT/GET. Полный S3 HTTP API и SigV4 ещё не реализованы.
+Gateway для PUT/GET/HEAD/DELETE. Полный S3 HTTP API и SigV4 ещё не реализованы.
 Gateway опубликован только на `127.0.0.1` и не должен открываться наружу до
 добавления аутентификации и авторизации.
 
@@ -27,13 +27,16 @@ docker compose ps
 Профиль `services` запускает:
 
 - одноразовые `migrator-users` и `migrator-metadata`;
-- `users`, `auth`, `authz`, `authz-invalidator`, `metadata`, `storage`, `quota`, `gateway`;
+- `users`, `auth`, `authz`, `authz-invalidator`, `authz-cleanup`, `storage-cleanup`, `metadata`, `storage`, `quota`, `gateway`;
 - PostgreSQL для Users и Metadata, Redis, Neo4j, ZooKeeper и Kafka.
 
 Для минимального стенда с одним Storage node и Gateway используйте
-`make up-gateway`. Команда также поднимет зависимости Metadata.
+`make up-gateway`. Команда также поднимет зависимости Metadata, оба обработчика
+очистки, `authz-invalidator`, Neo4j и Redis. При обновлении сначала примените
+[миграции Metadata](services/metadata/README.md) и обновите Metadata, затем Gateway.
+Старый сервер игнорирует выбор версии при удалении.
 Kafka ожидает успешной проверки готовности ZooKeeper перед запуском.
-Автоматическая проверка PUT/GET: `make smoke-gateway` (создаёт свой тестовый bucket). Перед ручным PUT
+Автоматическая проверка PUT/GET/HEAD/DELETE: `make smoke-gateway` (создаёт свой тестовый bucket). Перед ручным PUT
 создайте тестовый bucket по [инструкции Gateway](services/gateway/README.md#примеры-использования).
 Объекты доступны по `/objects/{bucket}/{key}`; Swagger расположен отдельно под `/swagger/`.
 

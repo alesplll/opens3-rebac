@@ -109,6 +109,24 @@ class Neo4jStore:
                 event_type="tuple_removed" if delete else "tuple_written",
             ).single())
 
+    def retire_object(self, generation: str) -> int:
+        """Remove grants for one immutable Metadata object ID and retire cached decisions."""
+        query = """
+        MATCH (resource:Resource {id: $resource})
+        MATCH (subject)-[grant:HAS_PERMISSION|OWNER_OF|VIEWER]->(resource)
+        WITH resource, collect(grant) AS grants, coalesce(resource.permission_epoch, '0') AS previous
+        SET resource.permission_epoch = randomUUID()
+        WITH resource, grants, previous
+        UNWIND grants AS edge
+        CREATE (:AuthzOutbox {event_id: randomUUID(), event_type: 'tuple_removed',
+            subject: startNode(edge).id, relation: type(edge), object: resource.id,
+            timestamp: timestamp(), previous: previous})
+        DELETE edge
+        RETURN count(*) AS removed
+        """
+        with self.driver.session() as session:
+            return session.run(query, resource=f"object:{generation}").single(strict=True)["removed"]
+
     def pending_events(self) -> list[dict]:
         with self.driver.session() as session:
             return [dict(row["e"]) for row in session.run(

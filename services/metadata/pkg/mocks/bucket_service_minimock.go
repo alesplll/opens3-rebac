@@ -19,9 +19,9 @@ type BucketServiceMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
-	funcCreateBucket          func(ctx context.Context, name string, ownerID string) (bp1 *model.Bucket, err error)
+	funcCreateBucket          func(ctx context.Context, name string, ownerID string, versioned bool) (bp1 *model.Bucket, err error)
 	funcCreateBucketOrigin    string
-	inspectFuncCreateBucket   func(ctx context.Context, name string, ownerID string)
+	inspectFuncCreateBucket   func(ctx context.Context, name string, ownerID string, versioned bool)
 	afterCreateBucketCounter  uint64
 	beforeCreateBucketCounter uint64
 	CreateBucketMock          mBucketServiceMockCreateBucket
@@ -109,16 +109,18 @@ type BucketServiceMockCreateBucketExpectation struct {
 
 // BucketServiceMockCreateBucketParams contains parameters of the BucketService.CreateBucket
 type BucketServiceMockCreateBucketParams struct {
-	ctx     context.Context
-	name    string
-	ownerID string
+	ctx       context.Context
+	name      string
+	ownerID   string
+	versioned bool
 }
 
 // BucketServiceMockCreateBucketParamPtrs contains pointers to parameters of the BucketService.CreateBucket
 type BucketServiceMockCreateBucketParamPtrs struct {
-	ctx     *context.Context
-	name    *string
-	ownerID *string
+	ctx       *context.Context
+	name      *string
+	ownerID   *string
+	versioned *bool
 }
 
 // BucketServiceMockCreateBucketResults contains results of the BucketService.CreateBucket
@@ -129,10 +131,11 @@ type BucketServiceMockCreateBucketResults struct {
 
 // BucketServiceMockCreateBucketOrigins contains origins of expectations of the BucketService.CreateBucket
 type BucketServiceMockCreateBucketExpectationOrigins struct {
-	origin        string
-	originCtx     string
-	originName    string
-	originOwnerID string
+	origin          string
+	originCtx       string
+	originName      string
+	originOwnerID   string
+	originVersioned string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -146,7 +149,7 @@ func (mmCreateBucket *mBucketServiceMockCreateBucket) Optional() *mBucketService
 }
 
 // Expect sets up expected params for BucketService.CreateBucket
-func (mmCreateBucket *mBucketServiceMockCreateBucket) Expect(ctx context.Context, name string, ownerID string) *mBucketServiceMockCreateBucket {
+func (mmCreateBucket *mBucketServiceMockCreateBucket) Expect(ctx context.Context, name string, ownerID string, versioned bool) *mBucketServiceMockCreateBucket {
 	if mmCreateBucket.mock.funcCreateBucket != nil {
 		mmCreateBucket.mock.t.Fatalf("BucketServiceMock.CreateBucket mock is already set by Set")
 	}
@@ -159,7 +162,7 @@ func (mmCreateBucket *mBucketServiceMockCreateBucket) Expect(ctx context.Context
 		mmCreateBucket.mock.t.Fatalf("BucketServiceMock.CreateBucket mock is already set by ExpectParams functions")
 	}
 
-	mmCreateBucket.defaultExpectation.params = &BucketServiceMockCreateBucketParams{ctx, name, ownerID}
+	mmCreateBucket.defaultExpectation.params = &BucketServiceMockCreateBucketParams{ctx, name, ownerID, versioned}
 	mmCreateBucket.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmCreateBucket.expectations {
 		if minimock.Equal(e.params, mmCreateBucket.defaultExpectation.params) {
@@ -239,8 +242,31 @@ func (mmCreateBucket *mBucketServiceMockCreateBucket) ExpectOwnerIDParam3(ownerI
 	return mmCreateBucket
 }
 
+// ExpectVersionedParam4 sets up expected param versioned for BucketService.CreateBucket
+func (mmCreateBucket *mBucketServiceMockCreateBucket) ExpectVersionedParam4(versioned bool) *mBucketServiceMockCreateBucket {
+	if mmCreateBucket.mock.funcCreateBucket != nil {
+		mmCreateBucket.mock.t.Fatalf("BucketServiceMock.CreateBucket mock is already set by Set")
+	}
+
+	if mmCreateBucket.defaultExpectation == nil {
+		mmCreateBucket.defaultExpectation = &BucketServiceMockCreateBucketExpectation{}
+	}
+
+	if mmCreateBucket.defaultExpectation.params != nil {
+		mmCreateBucket.mock.t.Fatalf("BucketServiceMock.CreateBucket mock is already set by Expect")
+	}
+
+	if mmCreateBucket.defaultExpectation.paramPtrs == nil {
+		mmCreateBucket.defaultExpectation.paramPtrs = &BucketServiceMockCreateBucketParamPtrs{}
+	}
+	mmCreateBucket.defaultExpectation.paramPtrs.versioned = &versioned
+	mmCreateBucket.defaultExpectation.expectationOrigins.originVersioned = minimock.CallerInfo(1)
+
+	return mmCreateBucket
+}
+
 // Inspect accepts an inspector function that has same arguments as the BucketService.CreateBucket
-func (mmCreateBucket *mBucketServiceMockCreateBucket) Inspect(f func(ctx context.Context, name string, ownerID string)) *mBucketServiceMockCreateBucket {
+func (mmCreateBucket *mBucketServiceMockCreateBucket) Inspect(f func(ctx context.Context, name string, ownerID string, versioned bool)) *mBucketServiceMockCreateBucket {
 	if mmCreateBucket.mock.inspectFuncCreateBucket != nil {
 		mmCreateBucket.mock.t.Fatalf("Inspect function is already set for BucketServiceMock.CreateBucket")
 	}
@@ -265,7 +291,7 @@ func (mmCreateBucket *mBucketServiceMockCreateBucket) Return(bp1 *model.Bucket, 
 }
 
 // Set uses given function f to mock the BucketService.CreateBucket method
-func (mmCreateBucket *mBucketServiceMockCreateBucket) Set(f func(ctx context.Context, name string, ownerID string) (bp1 *model.Bucket, err error)) *BucketServiceMock {
+func (mmCreateBucket *mBucketServiceMockCreateBucket) Set(f func(ctx context.Context, name string, ownerID string, versioned bool) (bp1 *model.Bucket, err error)) *BucketServiceMock {
 	if mmCreateBucket.defaultExpectation != nil {
 		mmCreateBucket.mock.t.Fatalf("Default expectation is already set for the BucketService.CreateBucket method")
 	}
@@ -281,14 +307,14 @@ func (mmCreateBucket *mBucketServiceMockCreateBucket) Set(f func(ctx context.Con
 
 // When sets expectation for the BucketService.CreateBucket which will trigger the result defined by the following
 // Then helper
-func (mmCreateBucket *mBucketServiceMockCreateBucket) When(ctx context.Context, name string, ownerID string) *BucketServiceMockCreateBucketExpectation {
+func (mmCreateBucket *mBucketServiceMockCreateBucket) When(ctx context.Context, name string, ownerID string, versioned bool) *BucketServiceMockCreateBucketExpectation {
 	if mmCreateBucket.mock.funcCreateBucket != nil {
 		mmCreateBucket.mock.t.Fatalf("BucketServiceMock.CreateBucket mock is already set by Set")
 	}
 
 	expectation := &BucketServiceMockCreateBucketExpectation{
 		mock:               mmCreateBucket.mock,
-		params:             &BucketServiceMockCreateBucketParams{ctx, name, ownerID},
+		params:             &BucketServiceMockCreateBucketParams{ctx, name, ownerID, versioned},
 		expectationOrigins: BucketServiceMockCreateBucketExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmCreateBucket.expectations = append(mmCreateBucket.expectations, expectation)
@@ -323,17 +349,17 @@ func (mmCreateBucket *mBucketServiceMockCreateBucket) invocationsDone() bool {
 }
 
 // CreateBucket implements mm_service.BucketService
-func (mmCreateBucket *BucketServiceMock) CreateBucket(ctx context.Context, name string, ownerID string) (bp1 *model.Bucket, err error) {
+func (mmCreateBucket *BucketServiceMock) CreateBucket(ctx context.Context, name string, ownerID string, versioned bool) (bp1 *model.Bucket, err error) {
 	mm_atomic.AddUint64(&mmCreateBucket.beforeCreateBucketCounter, 1)
 	defer mm_atomic.AddUint64(&mmCreateBucket.afterCreateBucketCounter, 1)
 
 	mmCreateBucket.t.Helper()
 
 	if mmCreateBucket.inspectFuncCreateBucket != nil {
-		mmCreateBucket.inspectFuncCreateBucket(ctx, name, ownerID)
+		mmCreateBucket.inspectFuncCreateBucket(ctx, name, ownerID, versioned)
 	}
 
-	mm_params := BucketServiceMockCreateBucketParams{ctx, name, ownerID}
+	mm_params := BucketServiceMockCreateBucketParams{ctx, name, ownerID, versioned}
 
 	// Record call args
 	mmCreateBucket.CreateBucketMock.mutex.Lock()
@@ -352,7 +378,7 @@ func (mmCreateBucket *BucketServiceMock) CreateBucket(ctx context.Context, name 
 		mm_want := mmCreateBucket.CreateBucketMock.defaultExpectation.params
 		mm_want_ptrs := mmCreateBucket.CreateBucketMock.defaultExpectation.paramPtrs
 
-		mm_got := BucketServiceMockCreateBucketParams{ctx, name, ownerID}
+		mm_got := BucketServiceMockCreateBucketParams{ctx, name, ownerID, versioned}
 
 		if mm_want_ptrs != nil {
 
@@ -371,6 +397,11 @@ func (mmCreateBucket *BucketServiceMock) CreateBucket(ctx context.Context, name 
 					mmCreateBucket.CreateBucketMock.defaultExpectation.expectationOrigins.originOwnerID, *mm_want_ptrs.ownerID, mm_got.ownerID, minimock.Diff(*mm_want_ptrs.ownerID, mm_got.ownerID))
 			}
 
+			if mm_want_ptrs.versioned != nil && !minimock.Equal(*mm_want_ptrs.versioned, mm_got.versioned) {
+				mmCreateBucket.t.Errorf("BucketServiceMock.CreateBucket got unexpected parameter versioned, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreateBucket.CreateBucketMock.defaultExpectation.expectationOrigins.originVersioned, *mm_want_ptrs.versioned, mm_got.versioned, minimock.Diff(*mm_want_ptrs.versioned, mm_got.versioned))
+			}
+
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
 			mmCreateBucket.t.Errorf("BucketServiceMock.CreateBucket got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 				mmCreateBucket.CreateBucketMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
@@ -383,9 +414,9 @@ func (mmCreateBucket *BucketServiceMock) CreateBucket(ctx context.Context, name 
 		return (*mm_results).bp1, (*mm_results).err
 	}
 	if mmCreateBucket.funcCreateBucket != nil {
-		return mmCreateBucket.funcCreateBucket(ctx, name, ownerID)
+		return mmCreateBucket.funcCreateBucket(ctx, name, ownerID, versioned)
 	}
-	mmCreateBucket.t.Fatalf("Unexpected call to BucketServiceMock.CreateBucket. %v %v %v", ctx, name, ownerID)
+	mmCreateBucket.t.Fatalf("Unexpected call to BucketServiceMock.CreateBucket. %v %v %v %v", ctx, name, ownerID, versioned)
 	return
 }
 

@@ -2,26 +2,15 @@ package object
 
 import (
 	"context"
-	"encoding/json"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/metadata/internal/errors/domain_errors"
+	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
+	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys/validate"
+	"github.com/google/uuid"
 )
 
-type objectDeletedEvent struct {
-	ObjectID string `json:"object_id"`
-	BlobID   string `json:"blob_id"`
-}
-
-func (s *objectService) DeleteObjectMeta(ctx context.Context, bucketName, key string) (string, string, error) {
-	objectID, blobID, err := s.repo.Delete(ctx, bucketName, key)
-	if err != nil {
-		return "", "", err
+func (s *objectService) DeleteObjectMeta(ctx context.Context, bucketName, key, versionID string) (model.Deletion, error) {
+	if bucketName == "" || key == "" || (versionID != "" && uuid.Validate(versionID) != nil) {
+		return model.Deletion{}, validate.NewValidationErrors("bucket_name, key and a valid optional version_id are required")
 	}
-
-	payload, _ := json.Marshal(objectDeletedEvent{ObjectID: objectID, BlobID: blobID})
-	if err := s.objectDeleted.Send(ctx, []byte(objectID), payload, nil); err != nil {
-		return "", "", domainerrors.ErrInternal
-	}
-
-	return objectID, blobID, nil
+	return s.repo.Delete(ctx, bucketName, key, versionID)
 }

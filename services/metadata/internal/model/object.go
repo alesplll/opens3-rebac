@@ -70,3 +70,8 @@ type ObjectListItem struct {
 	ContentType  string
 	LastModified time.Time
 }
+
+type Deletion struct {
+	ObjectID, VersionID, BlobID string
+	DeleteMarker                bool
+}

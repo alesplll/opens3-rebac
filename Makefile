@@ -178,7 +178,7 @@ up-services:
 	docker compose --profile services up -d
 
 up-gateway:
-	docker compose --profile services up --build -d gateway metadata storage
+	docker compose --profile services up --build -d gateway metadata storage storage-cleanup authz-cleanup authz-invalidator
 
 up-e2e:
 	docker compose --env-file e2e/.env --profile e2e up -d --wait --force-recreate postgres-metadata-e2e

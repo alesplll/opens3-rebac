@@ -7,7 +7,7 @@ import (
 )
 
 func (h *handler) CreateBucket(ctx context.Context, req *metadatav1.CreateBucketRequest) (*metadatav1.CreateBucketResponse, error) {
-	bucket, err := h.bucketService.CreateBucket(ctx, req.GetName(), req.GetOwnerId())
+	bucket, err := h.bucketService.CreateBucket(ctx, req.GetName(), req.GetOwnerId(), req.GetVersioningEnabled())
 	if err != nil {
 		return nil, err
 	}

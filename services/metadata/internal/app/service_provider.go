@@ -7,13 +7,13 @@ import (
 	"github.com/IBM/sarama"
 	"github.com/alesplll/opens3-rebac/services/metadata/internal/config"
 	metadataHandler "github.com/alesplll/opens3-rebac/services/metadata/internal/handler/metadata"
+	"github.com/alesplll/opens3-rebac/services/metadata/internal/outbox"
+	"github.com/alesplll/opens3-rebac/services/metadata/internal/repository"
 	bucketRepo "github.com/alesplll/opens3-rebac/services/metadata/internal/repository/bucket"
 	objectRepo "github.com/alesplll/opens3-rebac/services/metadata/internal/repository/object"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/repository"
 	"github.com/alesplll/opens3-rebac/services/metadata/internal/service"
 	bucketSvc "github.com/alesplll/opens3-rebac/services/metadata/internal/service/bucket"
 	objectSvc "github.com/alesplll/opens3-rebac/services/metadata/internal/service/object"
-	metadatav1 "github.com/alesplll/opens3-rebac/shared/pkg/go/metadata/v1"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db/pg"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db/transaction"
@@ -21,6 +21,7 @@ import (
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/kafka"
 	kafkaProducer "github.com/alesplll/opens3-rebac/shared/pkg/go-kit/kafka/producer"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
+	metadatav1 "github.com/alesplll/opens3-rebac/shared/pkg/go/metadata/v1"
 )
 
 type serviceProvider struct {
@@ -79,6 +80,7 @@ func (s *serviceProvider) SaramaClient(_ context.Context) sarama.Client {
 		brokers := strings.Split(config.AppConfig().Kafka.BootstrapServers(), ",")
 
 		cfg := sarama.NewConfig()
+		cfg.Producer.RequiredAcks = sarama.WaitForAll
 		cfg.Producer.Return.Successes = true
 		cfg.Producer.Return.Errors = true
 
@@ -103,10 +105,6 @@ func (s *serviceProvider) SyncProducer(ctx context.Context) sarama.SyncProducer 
 		if err != nil {
 			panic(err)
 		}
-
-		closer.AddNamed("SyncProducer", func(_ context.Context) error {
-			return p.Close()
-		})
 
 		s.syncProducer = p
 	}
@@ -171,7 +169,6 @@ func (s *serviceProvider) ObjectService(ctx context.Context) service.ObjectServi
 		s.objectService = objectSvc.NewService(
 			s.ObjectRepository(ctx),
 			s.TxManager(ctx),
-			s.ObjectDeletedProducer(ctx),
 			s.PGClient(ctx),
 			s.SaramaClient(ctx),
 		)
@@ -189,4 +186,23 @@ func (s *serviceProvider) MetadataHandler(ctx context.Context) metadatav1.Metada
 	}
 
 	return s.metadataHandler
+}
+
+func (s *serviceProvider) startDeleteRelay(ctx context.Context) {
+	relay := outbox.Relay{DB: s.PGClient(ctx).DB(), Transactions: s.TxManager(ctx), Producer: s.ObjectDeletedProducer(ctx)}
+	runCtx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		relay.Run(runCtx)
+	}()
+	closer.AddNamed("DeleteRelayAndProducer", func(shutdown context.Context) error {
+		cancel()
+		select {
+		case <-done:
+			return s.syncProducer.Close()
+		case <-shutdown.Done():
+			return shutdown.Err()
+		}
+	})
 }

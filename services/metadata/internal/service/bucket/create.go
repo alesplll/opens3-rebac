@@ -7,7 +7,7 @@ import (
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys/validate"
 )
 
-func (s *bucketService) CreateBucket(ctx context.Context, name, ownerID string) (*model.Bucket, error) {
+func (s *bucketService) CreateBucket(ctx context.Context, name, ownerID string, versioned bool) (*model.Bucket, error) {
 	if err := validate.Validate(ctx,
 		func(ctx context.Context) error {
 			if name == "" {
@@ -25,5 +25,5 @@ func (s *bucketService) CreateBucket(ctx context.Context, name, ownerID string) 
 		return nil, err
 	}
 
-	return s.repo.Create(ctx, name, ownerID)
+	return s.repo.Create(ctx, name, ownerID, versioned)
 }

@@ -92,8 +92,17 @@ Entity IDs используются в формате:
 user:<uuid>
 group:<name>
 bucket:<name>
-object:<bucket>/<key>
+object:<metadata_object_uuid>
 ```
+
+Для объектов используйте `object_id` из Metadata. После окончательного удаления
+и повторной записи ключа этот UUID меняется. Обработчик `authz-cleanup` читает
+`object-deleted` в группе `object-cleanup-authz-v1`. При `retire_object=true`
+он удаляет прямые права на указанный UUID, меняет версию прав и записывает
+события в Neo4j outbox в одной транзакции. Повтор без прав ничего не меняет.
+Маркер и удаление одной из нескольких версий сохраняют права. Старые ресурсы
+`object:<bucket>/<key>` требуют отдельной миграции, поскольку путь не определяет
+поколение. Gateway пока сам не создаёт и не проверяет права.
 
 Servicer валидирует protobuf enums. Полная проверка всех строковых prefixes пока
 не является гарантией API.
@@ -106,7 +115,7 @@ Servicer валидирует protobuf enums. Полная проверка вс
 ```
 
 Она разрешает действия на `bucket:logs` согласно hierarchy уровней. Она не
-разрешает автоматически действие на `object:logs/app.log`, пока в query явно не
+разрешает автоматически действие на `object:<metadata_object_uuid>`, пока в query явно не
 реализована семантика `PARENT_OF`.
 
 ### Свойства узлов и рёбер
@@ -224,7 +233,7 @@ docker compose logs -f authz authz-invalidator
 
 ```bash
 docker compose up -d neo4j redis kafka
-docker compose --profile services stop authz authz-invalidator
+docker compose --profile services stop authz authz-invalidator authz-cleanup
 cd services/authz
 python3 -m venv .venv
 source .venv/bin/activate

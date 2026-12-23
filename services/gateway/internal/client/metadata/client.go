@@ -2,6 +2,7 @@ package metadata
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	contracts "github.com/alesplll/opens3-rebac/services/gateway/internal/client"
@@ -46,10 +47,10 @@ func (c *client) CreateVersion(ctx context.Context, bucket, key, blobID string, 
 	return response.GetVersionId(), nil
 }
 
-func (c *client) GetObject(ctx context.Context, bucket, key string) (model.ObjectMeta, error) {
+func (c *client) GetObject(ctx context.Context, bucket, key, version string) (model.ObjectMeta, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
-	response, err := c.grpc.GetObjectMeta(ctx, &metadatav1.GetObjectMetaRequest{BucketName: bucket, Key: key})
+	response, err := c.grpc.GetObjectMeta(ctx, &metadatav1.GetObjectMetaRequest{BucketName: bucket, Key: key, VersionId: version})
 	if err != nil {
 		return model.ObjectMeta{}, mapError(err)
 	}
@@ -60,4 +61,17 @@ func (c *client) GetObject(ctx context.Context, bucket, key string) (model.Objec
 		ETag:        response.GetEtag(),
 		ContentType: response.GetContentType(),
 	}, nil
+}
+
+func (c *client) DeleteObject(ctx context.Context, bucket, key, version string) (model.DeleteResult, error) {
+	ctx, cancel := context.WithTimeout(ctx, c.timeout)
+	defer cancel()
+	response, err := c.grpc.DeleteObjectMeta(ctx, &metadatav1.DeleteObjectMetaRequest{BucketName: bucket, Key: key, VersionId: version})
+	if err != nil {
+		return model.DeleteResult{}, mapError(err)
+	}
+	if !response.GetSuccess() {
+		return model.DeleteResult{}, errors.New("metadata did not confirm deletion")
+	}
+	return model.DeleteResult{VersionID: response.GetVersionId(), DeleteMarker: response.GetDeleteMarker()}, nil
 }

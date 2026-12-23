@@ -14,7 +14,7 @@
 ## Текущее состояние
 
 В репозитории реализованы внутренние gRPC-сервисы Auth, Users, AuthZ, Metadata,
-Storage и Quota, а также локальный экспериментальный HTTP Gateway для PUT/GET
+Storage и Quota, а также локальный экспериментальный HTTP Gateway для PUT/GET/HEAD/DELETE
 поверх Metadata и Storage. В Gateway пока нет Auth/AuthZ, квоты и SigV4, поэтому
 его нельзя открывать наружу и использовать как S3 endpoint для `aws-cli`, boto3
 и других стандартных S3 клиентов. Диаграммы распределённого хранения,
@@ -28,7 +28,7 @@ Storage и Quota, а также локальный эксперименталь�
 | Storage | Go | 50053 | локальная файловая система |
 | Users | Go | 50054 | PostgreSQL |
 | Quota | Rust | 50055 | Redis |
-| [Gateway](services/gateway/README.md) | Go, локальный PUT/GET | 8080 (localhost) | Metadata, Storage |
+| [Gateway](services/gateway/README.md) | Go, локальный PUT/GET/HEAD/DELETE | 8080 (localhost) | Metadata, Storage |
 
 Сервис Storage хранит immutable blobs и поддерживает внутренние RPC для обычной и
 multipart-загрузки. Metadata хранит buckets, objects и versions. Наличие этих RPC
@@ -51,7 +51,7 @@ docker compose ps
 ```bash
 make up-services
 make up-gateway
-make smoke-gateway  # автоматическая проверка PUT/GET на поднятом стенде
+make smoke-gateway  # автоматическая проверка PUT/GET/HEAD/DELETE на поднятом стенде
 make up-e2e
 make test-metadata-integration
 make test-metadata-integration-local
@@ -90,9 +90,11 @@ Compose запускает `authz-invalidator` для доставки собы�
 
 ### Metadata
 
-Metadata предоставляет каталог buckets/objects/versions и публикует события
-удаления после изменения БД. До внедрения transactional outbox это best-effort
-граница: успешное изменение БД и публикация в Kafka не атомарны.
+Metadata фиксирует удаление объекта и команды очистки в одной транзакции PostgreSQL.
+Из outbox они попадают в Kafka. `storage-cleanup` удаляет указанный blob,
+а `authz-cleanup` отзывает права по UUID окончательно удалённого объекта.
+В бакете с версионированием обычный DELETE ставит маркер и сохраняет историю.
+Удаление бакета по-прежнему публикует событие без outbox.
 
 ### Storage
 
@@ -111,7 +113,7 @@ Storage записывает blob во временный файл, синхро
 
 ### Gateway
 
-Gateway предоставляет локальные PUT/GET по `/objects/{bucket}/{key}` и `/healthz`.
+Gateway предоставляет локальные PUT/GET/HEAD/DELETE по `/objects/{bucket}/{key}` и `/healthz`.
 Он вызывает Storage и Metadata последовательно и возвращает успех записи только
 после регистрации текущей версии. Подробнее: [Gateway README](services/gateway/README.md).
 
@@ -155,8 +157,8 @@ make up-observability
 
 Phase 0 (контракты, Compose и базовые сервисы) завершена частично в текущем
 checkout. Ближайшая цель — довести экспериментальный Gateway до защищённого
-end-to-end flow, сохранив сильную read-after-write видимость. Versioning, multipart orchestration,
-репликация, надёжный outbox и полная S3-совместимость остаются дальнейшими этапами.
+end-to-end flow, сохранив сильную read-after-write видимость. Управление версиями существующих бакетов, multipart orchestration,
+репликация и полная S3-совместимость остаются дальнейшими этапами.
 
 ## Документация
 

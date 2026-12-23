@@ -4,37 +4,29 @@ import (
 	"context"
 	"errors"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
 	domainerrors "github.com/alesplll/opens3-rebac/services/metadata/internal/errors/domain_errors"
+	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
+	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
+	"github.com/jackc/pgconn"
 	"github.com/jackc/pgx/v4"
 )
 
-func (r *repo) Delete(ctx context.Context, bucketName, key string) (string, string, error) {
-	rawSQL := `
-DELETE FROM objects o
-USING buckets b
-WHERE o.bucket_id = b.id AND b.name = $1 AND o.key = $2
-RETURNING o.id,
-  (SELECT blob_id FROM versions WHERE object_id = o.id AND id = o.current_version_id)`
-
-	q := db.Query{
-		Name:     "object_repository:Delete",
-		QueryRaw: rawSQL,
-	}
-
-	var objectID string
-	var blobID *string
-	err := r.db.DB().QueryRowContext(ctx, q, bucketName, key).Scan(&objectID, &blobID)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", "", domainerrors.ErrObjectNotFound
+// One statement commits visibility and every GC command together.
+func (r *repo) Delete(ctx context.Context, bucketName, key, versionID string) (model.Deletion, error) {
+	q := db.Query{Name: "object_repository:Delete", QueryRaw: `
+ SELECT coalesce(oid_out::text,''),coalesce(vid_out::text,''),coalesce(blob_out::text,''),marker_out
+ FROM delete_object($1,$2,nullif($3,'')::uuid)`}
+	var d model.Deletion
+	err := r.db.DB().QueryRowContext(ctx, q, bucketName, key, versionID).Scan(&d.ObjectID, &d.VersionID, &d.BlobID, &d.DeleteMarker)
+	var pgErr *pgconn.PgError
+	if errors.Is(err, pgx.ErrNoRows) {
+		if versionID != "" {
+			return d, domainerrors.ErrObjectNotFound
 		}
-		return "", "", err
+		return d, domainerrors.ErrBucketNotFound
 	}
-
-	if blobID == nil {
-		return objectID, "", nil
+	if errors.As(err, &pgErr) && pgErr.Code == "55000" {
+		return d, domainerrors.ErrObjectBusy
 	}
-
-	return objectID, *blobID, nil
+	return d, err
 }

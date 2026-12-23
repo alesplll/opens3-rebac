@@ -72,7 +72,7 @@ func run(ctx context.Context, gateway, metadata string) error {
 		return fmt.Errorf("create smoke bucket: %w", err)
 	}
 	fmt.Println("Smoke bucket:", bucket)
-	// Each run has its own bucket. Keep its blobs for inspection; never delete user data.
+	// Only exercise deletion in buckets created by this run.
 	for _, tc := range []struct {
 		key     string
 		size    int64
@@ -89,6 +89,73 @@ func run(ctx context.Context, gateway, metadata string) error {
 		}
 		fmt.Printf("PASS %s: %d bytes, chunked=%v\n", tc.key, tc.size, tc.chunked)
 	}
+	if err := checkDelete(ctx, httpClient, gateway+"/objects/"+bucket+"/nested/binary", false); err != nil {
+		return err
+	}
+	bucket += "-versioned"
+	if _, err := client.CreateBucket(ctx, &metadatav1.CreateBucketRequest{Name: bucket, OwnerId: uuid.NewString(), VersioningEnabled: true}); err != nil {
+		return err
+	}
+	url := gateway + "/objects/" + bucket + "/history"
+	if err := roundTrip(ctx, httpClient, url, 1024, 23, false); err != nil {
+		return err
+	}
+	return checkDelete(ctx, httpClient, url, true)
+}
+
+// Deliberately issue the next read without retries, sleeps or a GC barrier.
+func checkDelete(ctx context.Context, client *http.Client, url string, versioned bool) error {
+	check := func(method, suffix string, want int, code string) (http.Header, error) {
+		req, err := http.NewRequestWithContext(ctx, method, url+suffix, nil)
+		if err != nil {
+			return nil, err
+		}
+		res, err := client.Do(req)
+		if err != nil {
+			return nil, err
+		}
+		defer res.Body.Close()
+		if res.StatusCode != want || res.Header.Get("X-Error-Code") != code {
+			return nil, fmt.Errorf("%s %s: %s, headers %v", method, req.URL, res.Status, res.Header)
+		}
+		return res.Header, nil
+	}
+	before, err := check("HEAD", "", 200, "")
+	if err != nil {
+		return err
+	}
+	deleted, err := check("DELETE", "", 204, "")
+	if err != nil {
+		return err
+	}
+	for _, method := range []string{"GET", "HEAD"} {
+		if _, err := check(method, "", 404, "NoSuchKey"); err != nil {
+			return err
+		}
+	}
+	if versioned {
+		marker := deleted.Get("X-Object-Version-Id")
+		if deleted.Get("X-Amz-Delete-Marker") != "true" || marker == "" {
+			return fmt.Errorf("missing delete marker")
+		}
+		history := "?versionId=" + before.Get("X-Object-Version-Id")
+		if _, err := check("GET", history, 200, ""); err != nil {
+			return err
+		}
+		if _, err := check("DELETE", "?versionId="+marker, 204, ""); err != nil {
+			return err
+		}
+		if _, err := check("GET", "", 200, ""); err != nil {
+			return err
+		}
+		if _, err := check("DELETE", history, 204, ""); err != nil {
+			return err
+		}
+		if _, err := check("GET", history, 404, "NoSuchVersion"); err != nil {
+			return err
+		}
+	}
+	fmt.Printf("PASS DELETE and immediate GET/HEAD, versioned=%v\n", versioned)
 	return nil
 }
 

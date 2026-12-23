@@ -27,9 +27,9 @@ type ObjectServiceMock struct {
 	beforeCreateObjectVersionCounter uint64
 	CreateObjectVersionMock          mObjectServiceMockCreateObjectVersion
 
-	funcDeleteObjectMeta          func(ctx context.Context, bucketName string, key string) (objectID string, blobID string, err error)
+	funcDeleteObjectMeta          func(ctx context.Context, bucketName string, key string, versionID string) (d1 model.Deletion, err error)
 	funcDeleteObjectMetaOrigin    string
-	inspectFuncDeleteObjectMeta   func(ctx context.Context, bucketName string, key string)
+	inspectFuncDeleteObjectMeta   func(ctx context.Context, bucketName string, key string, versionID string)
 	afterDeleteObjectMetaCounter  uint64
 	beforeDeleteObjectMetaCounter uint64
 	DeleteObjectMetaMock          mObjectServiceMockDeleteObjectMeta
@@ -613,6 +613,7 @@ type ObjectServiceMockDeleteObjectMetaParams struct {
 	ctx        context.Context
 	bucketName string
 	key        string
+	versionID  string
 }
 
 // ObjectServiceMockDeleteObjectMetaParamPtrs contains pointers to parameters of the ObjectService.DeleteObjectMeta
@@ -620,13 +621,13 @@ type ObjectServiceMockDeleteObjectMetaParamPtrs struct {
 	ctx        *context.Context
 	bucketName *string
 	key        *string
+	versionID  *string
 }
 
 // ObjectServiceMockDeleteObjectMetaResults contains results of the ObjectService.DeleteObjectMeta
 type ObjectServiceMockDeleteObjectMetaResults struct {
-	objectID string
-	blobID   string
-	err      error
+	d1  model.Deletion
+	err error
 }
 
 // ObjectServiceMockDeleteObjectMetaOrigins contains origins of expectations of the ObjectService.DeleteObjectMeta
@@ -635,6 +636,7 @@ type ObjectServiceMockDeleteObjectMetaExpectationOrigins struct {
 	originCtx        string
 	originBucketName string
 	originKey        string
+	originVersionID  string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -648,7 +650,7 @@ func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Optional() *mObjec
 }
 
 // Expect sets up expected params for ObjectService.DeleteObjectMeta
-func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Expect(ctx context.Context, bucketName string, key string) *mObjectServiceMockDeleteObjectMeta {
+func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Expect(ctx context.Context, bucketName string, key string, versionID string) *mObjectServiceMockDeleteObjectMeta {
 	if mmDeleteObjectMeta.mock.funcDeleteObjectMeta != nil {
 		mmDeleteObjectMeta.mock.t.Fatalf("ObjectServiceMock.DeleteObjectMeta mock is already set by Set")
 	}
@@ -661,7 +663,7 @@ func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Expect(ctx context
 		mmDeleteObjectMeta.mock.t.Fatalf("ObjectServiceMock.DeleteObjectMeta mock is already set by ExpectParams functions")
 	}
 
-	mmDeleteObjectMeta.defaultExpectation.params = &ObjectServiceMockDeleteObjectMetaParams{ctx, bucketName, key}
+	mmDeleteObjectMeta.defaultExpectation.params = &ObjectServiceMockDeleteObjectMetaParams{ctx, bucketName, key, versionID}
 	mmDeleteObjectMeta.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmDeleteObjectMeta.expectations {
 		if minimock.Equal(e.params, mmDeleteObjectMeta.defaultExpectation.params) {
@@ -741,8 +743,31 @@ func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) ExpectKeyParam3(ke
 	return mmDeleteObjectMeta
 }
 
+// ExpectVersionIDParam4 sets up expected param versionID for ObjectService.DeleteObjectMeta
+func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) ExpectVersionIDParam4(versionID string) *mObjectServiceMockDeleteObjectMeta {
+	if mmDeleteObjectMeta.mock.funcDeleteObjectMeta != nil {
+		mmDeleteObjectMeta.mock.t.Fatalf("ObjectServiceMock.DeleteObjectMeta mock is already set by Set")
+	}
+
+	if mmDeleteObjectMeta.defaultExpectation == nil {
+		mmDeleteObjectMeta.defaultExpectation = &ObjectServiceMockDeleteObjectMetaExpectation{}
+	}
+
+	if mmDeleteObjectMeta.defaultExpectation.params != nil {
+		mmDeleteObjectMeta.mock.t.Fatalf("ObjectServiceMock.DeleteObjectMeta mock is already set by Expect")
+	}
+
+	if mmDeleteObjectMeta.defaultExpectation.paramPtrs == nil {
+		mmDeleteObjectMeta.defaultExpectation.paramPtrs = &ObjectServiceMockDeleteObjectMetaParamPtrs{}
+	}
+	mmDeleteObjectMeta.defaultExpectation.paramPtrs.versionID = &versionID
+	mmDeleteObjectMeta.defaultExpectation.expectationOrigins.originVersionID = minimock.CallerInfo(1)
+
+	return mmDeleteObjectMeta
+}
+
 // Inspect accepts an inspector function that has same arguments as the ObjectService.DeleteObjectMeta
-func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Inspect(f func(ctx context.Context, bucketName string, key string)) *mObjectServiceMockDeleteObjectMeta {
+func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Inspect(f func(ctx context.Context, bucketName string, key string, versionID string)) *mObjectServiceMockDeleteObjectMeta {
 	if mmDeleteObjectMeta.mock.inspectFuncDeleteObjectMeta != nil {
 		mmDeleteObjectMeta.mock.t.Fatalf("Inspect function is already set for ObjectServiceMock.DeleteObjectMeta")
 	}
@@ -753,7 +778,7 @@ func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Inspect(f func(ctx
 }
 
 // Return sets up results that will be returned by ObjectService.DeleteObjectMeta
-func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Return(objectID string, blobID string, err error) *ObjectServiceMock {
+func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Return(d1 model.Deletion, err error) *ObjectServiceMock {
 	if mmDeleteObjectMeta.mock.funcDeleteObjectMeta != nil {
 		mmDeleteObjectMeta.mock.t.Fatalf("ObjectServiceMock.DeleteObjectMeta mock is already set by Set")
 	}
@@ -761,13 +786,13 @@ func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Return(objectID st
 	if mmDeleteObjectMeta.defaultExpectation == nil {
 		mmDeleteObjectMeta.defaultExpectation = &ObjectServiceMockDeleteObjectMetaExpectation{mock: mmDeleteObjectMeta.mock}
 	}
-	mmDeleteObjectMeta.defaultExpectation.results = &ObjectServiceMockDeleteObjectMetaResults{objectID, blobID, err}
+	mmDeleteObjectMeta.defaultExpectation.results = &ObjectServiceMockDeleteObjectMetaResults{d1, err}
 	mmDeleteObjectMeta.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
 	return mmDeleteObjectMeta.mock
 }
 
 // Set uses given function f to mock the ObjectService.DeleteObjectMeta method
-func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Set(f func(ctx context.Context, bucketName string, key string) (objectID string, blobID string, err error)) *ObjectServiceMock {
+func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Set(f func(ctx context.Context, bucketName string, key string, versionID string) (d1 model.Deletion, err error)) *ObjectServiceMock {
 	if mmDeleteObjectMeta.defaultExpectation != nil {
 		mmDeleteObjectMeta.mock.t.Fatalf("Default expectation is already set for the ObjectService.DeleteObjectMeta method")
 	}
@@ -783,14 +808,14 @@ func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) Set(f func(ctx con
 
 // When sets expectation for the ObjectService.DeleteObjectMeta which will trigger the result defined by the following
 // Then helper
-func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) When(ctx context.Context, bucketName string, key string) *ObjectServiceMockDeleteObjectMetaExpectation {
+func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) When(ctx context.Context, bucketName string, key string, versionID string) *ObjectServiceMockDeleteObjectMetaExpectation {
 	if mmDeleteObjectMeta.mock.funcDeleteObjectMeta != nil {
 		mmDeleteObjectMeta.mock.t.Fatalf("ObjectServiceMock.DeleteObjectMeta mock is already set by Set")
 	}
 
 	expectation := &ObjectServiceMockDeleteObjectMetaExpectation{
 		mock:               mmDeleteObjectMeta.mock,
-		params:             &ObjectServiceMockDeleteObjectMetaParams{ctx, bucketName, key},
+		params:             &ObjectServiceMockDeleteObjectMetaParams{ctx, bucketName, key, versionID},
 		expectationOrigins: ObjectServiceMockDeleteObjectMetaExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmDeleteObjectMeta.expectations = append(mmDeleteObjectMeta.expectations, expectation)
@@ -798,8 +823,8 @@ func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) When(ctx context.C
 }
 
 // Then sets up ObjectService.DeleteObjectMeta return parameters for the expectation previously defined by the When method
-func (e *ObjectServiceMockDeleteObjectMetaExpectation) Then(objectID string, blobID string, err error) *ObjectServiceMock {
-	e.results = &ObjectServiceMockDeleteObjectMetaResults{objectID, blobID, err}
+func (e *ObjectServiceMockDeleteObjectMetaExpectation) Then(d1 model.Deletion, err error) *ObjectServiceMock {
+	e.results = &ObjectServiceMockDeleteObjectMetaResults{d1, err}
 	return e.mock
 }
 
@@ -825,17 +850,17 @@ func (mmDeleteObjectMeta *mObjectServiceMockDeleteObjectMeta) invocationsDone() 
 }
 
 // DeleteObjectMeta implements mm_service.ObjectService
-func (mmDeleteObjectMeta *ObjectServiceMock) DeleteObjectMeta(ctx context.Context, bucketName string, key string) (objectID string, blobID string, err error) {
+func (mmDeleteObjectMeta *ObjectServiceMock) DeleteObjectMeta(ctx context.Context, bucketName string, key string, versionID string) (d1 model.Deletion, err error) {
 	mm_atomic.AddUint64(&mmDeleteObjectMeta.beforeDeleteObjectMetaCounter, 1)
 	defer mm_atomic.AddUint64(&mmDeleteObjectMeta.afterDeleteObjectMetaCounter, 1)
 
 	mmDeleteObjectMeta.t.Helper()
 
 	if mmDeleteObjectMeta.inspectFuncDeleteObjectMeta != nil {
-		mmDeleteObjectMeta.inspectFuncDeleteObjectMeta(ctx, bucketName, key)
+		mmDeleteObjectMeta.inspectFuncDeleteObjectMeta(ctx, bucketName, key, versionID)
 	}
 
-	mm_params := ObjectServiceMockDeleteObjectMetaParams{ctx, bucketName, key}
+	mm_params := ObjectServiceMockDeleteObjectMetaParams{ctx, bucketName, key, versionID}
 
 	// Record call args
 	mmDeleteObjectMeta.DeleteObjectMetaMock.mutex.Lock()
@@ -845,7 +870,7 @@ func (mmDeleteObjectMeta *ObjectServiceMock) DeleteObjectMeta(ctx context.Contex
 	for _, e := range mmDeleteObjectMeta.DeleteObjectMetaMock.expectations {
 		if minimock.Equal(*e.params, mm_params) {
 			mm_atomic.AddUint64(&e.Counter, 1)
-			return e.results.objectID, e.results.blobID, e.results.err
+			return e.results.d1, e.results.err
 		}
 	}
 
@@ -854,7 +879,7 @@ func (mmDeleteObjectMeta *ObjectServiceMock) DeleteObjectMeta(ctx context.Contex
 		mm_want := mmDeleteObjectMeta.DeleteObjectMetaMock.defaultExpectation.params
 		mm_want_ptrs := mmDeleteObjectMeta.DeleteObjectMetaMock.defaultExpectation.paramPtrs
 
-		mm_got := ObjectServiceMockDeleteObjectMetaParams{ctx, bucketName, key}
+		mm_got := ObjectServiceMockDeleteObjectMetaParams{ctx, bucketName, key, versionID}
 
 		if mm_want_ptrs != nil {
 
@@ -873,6 +898,11 @@ func (mmDeleteObjectMeta *ObjectServiceMock) DeleteObjectMeta(ctx context.Contex
 					mmDeleteObjectMeta.DeleteObjectMetaMock.defaultExpectation.expectationOrigins.originKey, *mm_want_ptrs.key, mm_got.key, minimock.Diff(*mm_want_ptrs.key, mm_got.key))
 			}
 
+			if mm_want_ptrs.versionID != nil && !minimock.Equal(*mm_want_ptrs.versionID, mm_got.versionID) {
+				mmDeleteObjectMeta.t.Errorf("ObjectServiceMock.DeleteObjectMeta got unexpected parameter versionID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteObjectMeta.DeleteObjectMetaMock.defaultExpectation.expectationOrigins.originVersionID, *mm_want_ptrs.versionID, mm_got.versionID, minimock.Diff(*mm_want_ptrs.versionID, mm_got.versionID))
+			}
+
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
 			mmDeleteObjectMeta.t.Errorf("ObjectServiceMock.DeleteObjectMeta got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 				mmDeleteObjectMeta.DeleteObjectMetaMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
@@ -882,12 +912,12 @@ func (mmDeleteObjectMeta *ObjectServiceMock) DeleteObjectMeta(ctx context.Contex
 		if mm_results == nil {
 			mmDeleteObjectMeta.t.Fatal("No results are set for the ObjectServiceMock.DeleteObjectMeta")
 		}
-		return (*mm_results).objectID, (*mm_results).blobID, (*mm_results).err
+		return (*mm_results).d1, (*mm_results).err
 	}
 	if mmDeleteObjectMeta.funcDeleteObjectMeta != nil {
-		return mmDeleteObjectMeta.funcDeleteObjectMeta(ctx, bucketName, key)
+		return mmDeleteObjectMeta.funcDeleteObjectMeta(ctx, bucketName, key, versionID)
 	}
-	mmDeleteObjectMeta.t.Fatalf("Unexpected call to ObjectServiceMock.DeleteObjectMeta. %v %v %v", ctx, bucketName, key)
+	mmDeleteObjectMeta.t.Fatalf("Unexpected call to ObjectServiceMock.DeleteObjectMeta. %v %v %v %v", ctx, bucketName, key, versionID)
 	return
 }
 

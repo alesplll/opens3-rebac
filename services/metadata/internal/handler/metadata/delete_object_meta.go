@@ -7,14 +7,14 @@ import (
 )
 
 func (h *handler) DeleteObjectMeta(ctx context.Context, req *metadatav1.DeleteObjectMetaRequest) (*metadatav1.DeleteObjectMetaResponse, error) {
-	objectID, blobID, err := h.objectService.DeleteObjectMeta(ctx, req.GetBucketName(), req.GetKey())
+	d, err := h.objectService.DeleteObjectMeta(ctx, req.GetBucketName(), req.GetKey(), req.GetVersionId())
 	if err != nil {
 		return nil, err
 	}
 
 	return &metadatav1.DeleteObjectMetaResponse{
-		ObjectId: objectID,
-		BlobId:   blobID,
-		Success:  true,
+		ObjectId: d.ObjectID, VersionId: d.VersionID, DeleteMarker: d.DeleteMarker,
+		BlobId:  d.BlobID,
+		Success: true,
 	}, nil
 }

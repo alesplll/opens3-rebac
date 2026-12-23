@@ -45,12 +45,12 @@ func TestCreateBucket(t *testing.T) {
 		buildProducerMock   producerMockBuilder
 	}{
 		{
-			name: "success",
-			args: args{ctx: ctx, name: "my-bucket", ownerID: "owner-uuid-1"},
+			name:       "success",
+			args:       args{ctx: ctx, name: "my-bucket", ownerID: "owner-uuid-1"},
 			wantBucket: wantBucket,
 			buildRepoMock: func(mc *minimock.Controller) *mocks.BucketRepositoryMock {
 				m := mocks.NewBucketRepositoryMock(mc)
-				m.CreateMock.Inspect(func(ctx context.Context, name, ownerID string) {
+				m.CreateMock.Inspect(func(ctx context.Context, name, ownerID string, versioned bool) {
 					require.Equal(t, "my-bucket", name)
 					require.Equal(t, "owner-uuid-1", ownerID)
 				}).Return(wantBucket, nil)
@@ -103,7 +103,7 @@ func TestCreateBucket(t *testing.T) {
 
 			svc := bucketService.NewService(repoMock, txMock, producerMock)
 
-			got, err := svc.CreateBucket(tt.args.ctx, tt.args.name, tt.args.ownerID)
+			got, err := svc.CreateBucket(tt.args.ctx, tt.args.name, tt.args.ownerID, false)
 
 			if tt.wantValidationError {
 				requireValidationError(t, err)

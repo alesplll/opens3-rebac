@@ -16,7 +16,7 @@ import (
 
 // @title OpenS3 Gateway (development API)
 // @version 0.1.0
-// @description Minimal object PUT/GET without authentication, authorization, quota or S3 compatibility. Do not expose publicly.
+// @description Development object PUT/GET/HEAD/DELETE without authentication, authorization, quota or S3 compatibility. Do not expose publicly.
 // @BasePath /
 // @schemes http
 

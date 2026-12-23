@@ -151,3 +151,19 @@ def test_late_cleanup_never_removes_current_hash(service):
         worker._handle_event({"event_type": change["event_type"], "tuple": {"object": DOC},
                               "previous": change["previous"]})
     assert service.check(USER, "read", DOC) == (True, "cache hit: granted")
+
+
+def test_delayed_retirement_only_revokes_old_generation(service):
+    old_id = str(uuid4())
+    old, new, legacy = f"object:{old_id}", f"object:{uuid4()}", "object:bucket/key"
+    for resource in (old, new, legacy):
+        assert service.write_tuple(Tuple(USER, "HAS_PERMISSION", resource, level="read"))
+        assert service.check(USER, "read", resource)[0]
+    assert service.write_tuple(Tuple("group:a", "HAS_PERMISSION", old, level="admin"))
+    before = len(service._store.pending_events())
+    assert service._store.retire_object(old_id) == 2
+    assert service._store.retire_object(old_id) == 0
+    assert len(service._store.pending_events()) == before + 2
+    assert not service.check(USER, "read", old)[0]
+    for resource in (new, legacy):
+        assert service.check(USER, "read", resource) == (True, "cache hit: granted")

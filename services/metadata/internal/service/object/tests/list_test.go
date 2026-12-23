@@ -49,13 +49,13 @@ func TestListObjects(t *testing.T) {
 	repoErr := errors.New("db error")
 
 	tests := []struct {
-		name              string
-		args              args
-		wantItems         []*model.ObjectListItem
-		wantNextToken     string
-		wantIsTruncated   bool
-		wantErr           error
-		buildRepoMock     func(mc *minimock.Controller) *mocks.ObjectRepositoryMock
+		name            string
+		args            args
+		wantItems       []*model.ObjectListItem
+		wantNextToken   string
+		wantIsTruncated bool
+		wantErr         error
+		buildRepoMock   func(mc *minimock.Controller) *mocks.ObjectRepositoryMock
 	}{
 		{
 			name: "success: returns objects",
@@ -149,9 +149,8 @@ func TestListObjects(t *testing.T) {
 
 			repoMock := tt.buildRepoMock(mc)
 			txMock := mocks.NewTxManagerMock(mc)
-			producerMock := mocks.NewProducerMock(mc)
 
-			svc := objectService.NewService(repoMock, txMock, producerMock, nil, nil)
+			svc := objectService.NewService(repoMock, txMock, nil, nil)
 
 			gotItems, gotNextToken, gotIsTruncated, err := svc.ListObjects(
 				tt.args.ctx,

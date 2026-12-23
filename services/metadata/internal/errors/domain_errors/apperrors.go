@@ -6,6 +6,7 @@ import (
 )
 
 var (
+	ErrObjectBusy          = sys.NewCommonError("object has a pending write", codes.FailedPrecondition)
 	ErrBucketNotFound      = sys.NewCommonError("bucket not found", codes.NotFound)
 	ErrObjectNotFound      = sys.NewCommonError("object not found", codes.NotFound)
 	ErrBucketAlreadyExists = sys.NewCommonError("bucket already exists", codes.AlreadyExists)

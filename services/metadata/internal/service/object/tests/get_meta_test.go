@@ -82,9 +82,8 @@ func TestGetObjectMeta(t *testing.T) {
 
 			repoMock := tt.buildRepoMock(mc)
 			txMock := mocks.NewTxManagerMock(mc)
-			producerMock := mocks.NewProducerMock(mc)
 
-			svc := objectService.NewService(repoMock, txMock, producerMock, nil, nil)
+			svc := objectService.NewService(repoMock, txMock, nil, nil)
 
 			got, err := svc.GetObjectMeta(tt.args.ctx, tt.args.bucketName, tt.args.key, tt.args.versionID)
 

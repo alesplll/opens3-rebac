@@ -1,11 +1,10 @@
 # Gateway Service
 
-Минимальный HTTP-вход в локальный стенд OpenS3-ReBAC. Это первый PUT/GET-срез,
-а не полный S3 API.
+Минимальный HTTP-вход в локальный стенд OpenS3-ReBAC. Поддерживается часть операций S3.
 
 ## Назначение и возможности
 
-Gateway принимает обычный PUT/GET объекта, передаёт байты в Storage и работает с
+Gateway принимает PUT, GET, HEAD и DELETE объекта, передаёт байты в Storage и работает с
 каталогом Metadata. HTTP-сервер также предоставляет `GET /healthz` и завершает
 активные запросы при SIGINT/SIGTERM. Для локальной разработки доступны Swagger
 UI, нормализованные HTTP-метрики и трассировка без bucket/key в labels.
@@ -31,7 +30,7 @@ internal/app/               загрузка настроек, сборка за
 internal/client/            адаптеры Metadata и Storage, streaming и trace propagation
 internal/model/             модели объекта и результаты PUT/GET
 internal/errors/domain_errors/ ошибки сценариев и чтения тела запроса
-internal/service/object/    сценарии PUT/GET с Metadata и Storage
+internal/service/object/    сценарии PUT/GET/HEAD/DELETE с Metadata и Storage
 internal/handler/httpapi/   HTTP-маршруты, заголовки и коды ответов
 internal/observability/     HTTP spans и метрики с нормализованными route
 pkg/mocks/                  сгенерированные minimock для клиентов и ObjectService
@@ -40,7 +39,7 @@ docs/                       сгенерированная Swagger/OpenAPI 2.0 �
 
 В `internal/client/storage/` загрузка и чтение разделены на `store.go` и
 `retrieve.go`; управление span и передача trace context находятся в `tracing.go`.
-В `internal/service/object/` сценарии вынесены в `put.go` и `get.go`, а
+В `internal/service/object/` сценарии вынесены в `put.go`, `get.go` и `delete.go`, а
 `service.go` содержит зависимости и конструктор.
 Контракты Metadata/Storage находятся в `internal/client/client.go`, отдельно
 от gRPC-реализаций. Результат GET передаёт вызывающему коду `io.ReadCloser`;
@@ -51,13 +50,14 @@ docs/                       сгенерированная Swagger/OpenAPI 2.0 �
 | Метод и путь | Результат |
 |---|---|
 | `PUT /objects/{bucket}/{key}` | сохранить тело и зарегистрировать текущую версию; `200`, `ETag`, `X-Object-Version-Id` |
-| `GET /objects/{bucket}/{key}` | вернуть байты текущей версии, `Content-Type`, `Content-Length`, `ETag` |
+| `GET /objects/{bucket}/{key}` | вернуть байты текущей или выбранной версии, `Content-Type`, `Content-Length`, `ETag` |
+| `HEAD /objects/{bucket}/{key}` | заголовки без чтения blob из Storage |
+| `DELETE /objects/{bucket}/{key}` | `204` после фиксации в Metadata |
 | `GET /healthz` | `200 ok` при работающем HTTP-процессе |
 | `GET /swagger/index.html` | Swagger UI локального development API |
 | `GET /swagger/doc.json` | Swagger/OpenAPI 2.0 схема |
 
-`key` может содержать `/`. Пустые bucket/key не принимаются. GET по `version_id`,
-HTTP Range, HEAD, DELETE, multipart и S3 authentication пока отсутствуют.
+`key` может содержать `/`. Пустые bucket/key не принимаются. HTTP Range, multipart и S3 authentication пока отсутствуют.
 Объекты доступны только под `/objects/`; прежний путь `/{bucket}/{key}` больше
 не поддерживается. `/swagger/` и `/healthz` относятся к процессу Gateway.
 Bucket `swagger` доступен как `/objects/swagger/{key}`. Health
@@ -87,6 +87,15 @@ committed-версию. `pending/committed/aborted` orchestration, operation ID 
 записи blob не определяет итог операции. Автоматический повтор может создать
 ещё одну версию: идемпотентность и проверка результата по operation ID пока
 отсутствуют.
+
+GET, HEAD и DELETE принимают `?versionId=<UUID>`. DELETE с этим параметром
+окончательно удаляет выбранную версию. Без параметра DELETE очищает ключ либо
+создаёт маркер в бакете с `versioning_enabled=true`. В ответе на создание или
+удаление маркера есть `X-Amz-Delete-Marker: true` и `X-Object-Version-Id`.
+После обычного DELETE текущие GET и HEAD возвращают 404 с `X-Error-Code: NoSuchKey`,
+пока не появится новая версия или не будет снят маркер. Очистка данных идёт
+асинхронно. Перед запуском нового Gateway обязательно обновите Metadata и
+примените миграции. Старая версия Metadata игнорирует поле `version_id` в DELETE.
 
 ## Конфигурация
 
@@ -140,8 +149,8 @@ make up-gateway
 docker compose --profile services ps gateway metadata storage
 ```
 
-Команда поднимает Gateway, Metadata, Storage и инфраструктурные зависимости
-Metadata. Kafka запускается после проверки готовности ZooKeeper. Bucket должен быть создан заранее через Metadata. Для запуска вне
+Команда поднимает Gateway, Metadata, Storage, оба обработчика удаления,
+`authz-invalidator` и их зависимости. Kafka запускается после проверки готовности ZooKeeper. Bucket должен быть создан заранее через Metadata. Для запуска вне
 Docker поднимите Metadata и Storage, затем:
 
 ```bash
@@ -185,7 +194,7 @@ Storage. Для логов контейнера: `docker compose logs -f gateway
 make test-gateway
 (cd services/gateway && go generate ./pkg/mocks)  # после изменения интерфейсов
 make -C services/gateway swagger  # после изменения HTTP-аннотаций
-make smoke-gateway-local  # собрать/поднять стенд и проверить PUT/GET
+make smoke-gateway-local  # собрать/поднять стенд и проверить PUT/GET/HEAD/DELETE
 # Для уже запущенного стенда: make smoke-gateway
 docker compose --profile services config --quiet
 ```
@@ -193,8 +202,9 @@ docker compose --profile services config --quiet
 Smoke сам создаёт уникальный bucket `gateway-smoke-<UUID>` и проверяет пустой
 объект, бинарные данные больше 20 MiB, chunked PUT без Content-Length и перезапись
 ключа. Каждый GET выполняется сразу после PUT, без повторов; проверяются SHA-256,
-MD5/ETag, размер, Content-Type и версия. Данные остаются в тестовом bucket для
-диагностики (около 21 MiB на запуск). Нужны Go 1.24.1 и Docker Compose; grpcurl
+MD5/ETag, размер, Content-Type и версия. После DELETE проверяются немедленные
+404 для GET и HEAD. Во втором бакете с версионированием smoke читает историю,
+снимает маркер и окончательно удаляет версию. Тестовые бакеты остаются для диагностики. Нужны Go 1.24.1 и Docker Compose; grpcurl
 для smoke не нужен. Общий таймаут smoke — 2 минуты, включая ожидание готовности.
 Адреса и таймаут можно задать флагами:
 

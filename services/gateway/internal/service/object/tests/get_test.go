@@ -40,7 +40,7 @@ func TestGet(t *testing.T) {
 			want:              model.GetResult{Body: body, Size: 4, ETag: "etag", VersionID: "version", ContentType: "text/plain"},
 			buildMocks: func(mc *minimock.Controller, a args) (*mocks.MetadataClientMock, *mocks.StorageClientMock) {
 				meta, storage := mocks.NewMetadataClientMock(mc), mocks.NewStorageClientMock(mc)
-				meta.GetObjectMock.Expect(a.ctx, a.bucket, a.key).Return(metaResult, nil)
+				meta.GetObjectMock.Expect(a.ctx, a.bucket, a.key, "").Return(metaResult, nil)
 				storage.RetrieveMock.Expect(a.ctx, metaResult.BlobID, metaResult.Size).Return(body, nil)
 				return meta, storage
 			},
@@ -51,7 +51,7 @@ func TestGet(t *testing.T) {
 			wantErr: upstreamErr,
 			buildMocks: func(mc *minimock.Controller, a args) (*mocks.MetadataClientMock, *mocks.StorageClientMock) {
 				meta, storage := mocks.NewMetadataClientMock(mc), mocks.NewStorageClientMock(mc)
-				meta.GetObjectMock.Expect(a.ctx, a.bucket, a.key).Return(model.ObjectMeta{}, upstreamErr)
+				meta.GetObjectMock.Expect(a.ctx, a.bucket, a.key, "").Return(model.ObjectMeta{}, upstreamErr)
 				return meta, storage
 			},
 		},
@@ -62,7 +62,7 @@ func TestGet(t *testing.T) {
 			wantErr:           upstreamErr,
 			buildMocks: func(mc *minimock.Controller, a args) (*mocks.MetadataClientMock, *mocks.StorageClientMock) {
 				meta, storage := mocks.NewMetadataClientMock(mc), mocks.NewStorageClientMock(mc)
-				meta.GetObjectMock.Expect(a.ctx, a.bucket, a.key).Return(metaResult, nil)
+				meta.GetObjectMock.Expect(a.ctx, a.bucket, a.key, "").Return(metaResult, nil)
 				storage.RetrieveMock.Expect(a.ctx, metaResult.BlobID, metaResult.Size).Return(nil, upstreamErr)
 				return meta, storage
 			},
@@ -74,7 +74,7 @@ func TestGet(t *testing.T) {
 			wantErr:           domainerrors.ErrEmptyStorageStream,
 			buildMocks: func(mc *minimock.Controller, a args) (*mocks.MetadataClientMock, *mocks.StorageClientMock) {
 				meta, storage := mocks.NewMetadataClientMock(mc), mocks.NewStorageClientMock(mc)
-				meta.GetObjectMock.Expect(a.ctx, a.bucket, a.key).Return(metaResult, nil)
+				meta.GetObjectMock.Expect(a.ctx, a.bucket, a.key, "").Return(metaResult, nil)
 				storage.RetrieveMock.Expect(a.ctx, metaResult.BlobID, metaResult.Size).Return(nil, domainerrors.ErrEmptyStorageStream)
 				return meta, storage
 			},
@@ -84,7 +84,7 @@ func TestGet(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			mc := minimock.NewController(t)
 			meta, storage := tt.buildMocks(mc, tt.args)
-			result, err := objectservice.NewService(meta, storage).Get(tt.args.ctx, tt.args.bucket, tt.args.key)
+			result, err := objectservice.NewService(meta, storage).Get(tt.args.ctx, tt.args.bucket, tt.args.key, "")
 			require.Equal(t, tt.want, result)
 			require.ErrorIs(t, err, tt.wantErr)
 			require.Equal(t, tt.wantRetrieveCalls, storage.RetrieveAfterCounter())

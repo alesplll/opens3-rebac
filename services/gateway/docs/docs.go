@@ -17,7 +17,7 @@ const docTemplate = `{
     "paths": {
         "/objects/{bucket}/{key}": {
             "get": {
-                "description": "Development-only API. Streams object bytes; range and version selection are not supported.",
+                "description": "Development-only API. Streams object bytes; range is not supported.",
                 "produces": [
                     "application/octet-stream"
                 ],
@@ -39,6 +39,12 @@ const docTemplate = `{
                         "name": "key",
                         "in": "path",
                         "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Version UUID",
+                        "name": "versionId",
+                        "in": "query"
                     }
                 ],
                 "responses": {
@@ -161,6 +167,84 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "delete": {
+                "tags": [
+                    "objects"
+                ],
+                "summary": "Delete an object or permanently remove a selected version",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bucket name",
+                        "name": "bucket",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Object key",
+                        "name": "key",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Version UUID",
+                        "name": "versionId",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "Bad Request"
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    },
+                    "409": {
+                        "description": "Conflict"
+                    }
+                }
+            },
+            "head": {
+                "tags": [
+                    "objects"
+                ],
+                "summary": "Read object metadata without fetching the blob",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bucket name",
+                        "name": "bucket",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Object key",
+                        "name": "key",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Version UUID",
+                        "name": "versionId",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    }
+                }
             }
         }
     }
@@ -173,7 +257,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/",
 	Schemes:          []string{"http"},
 	Title:            "OpenS3 Gateway (development API)",
-	Description:      "Minimal object PUT/GET without authentication, authorization, quota or S3 compatibility. Do not expose publicly.",
+	Description:      "Development object PUT/GET/HEAD/DELETE without authentication, authorization, quota or S3 compatibility. Do not expose publicly.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",
