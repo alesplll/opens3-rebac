@@ -58,9 +58,8 @@ service MetadataService {
   // Ошибки: NOT_FOUND (бакет или объект не существуют).
   rpc GetObjectMeta(GetObjectMetaRequest) returns (GetObjectMetaResponse);
 
-  // DeleteObjectMeta удаляет метаданные объекта и публикует object-deleted в Kafka.
-  // Асинхронно запускает: удаление файла в Storage + очистку графа в AuthZ.
-  // Delete marker flow ещё не реализован.
+  // Без version_id в версионируемом бакете создаёт delete marker.
+  // Физическая очистка запускается через transactional outbox при окончательном удалении.
   // Ошибки: NOT_FOUND.
   rpc DeleteObjectMeta(DeleteObjectMetaRequest) returns (DeleteObjectMetaResponse);
 
@@ -99,6 +98,7 @@ message ObjectInfo {
 // ─── Bucket ───────────────────────────────────────────────────────────────────
 
 message CreateBucketRequest {
+  bool versioning_enabled = 3; // По умолчанию выключено.
   string name     = 1; // Глобально уникальное имя бакета
   string owner_id = 2; // UUID пользователя, создающего бакет (из JWT sub)
 }
@@ -179,11 +179,14 @@ message GetObjectMetaResponse {
 }
 
 message DeleteObjectMetaRequest {
+  string version_id = 3; // UUID для окончательного удаления одной версии.
   string bucket_name = 1;
   string key         = 2;
 }
 
 message DeleteObjectMetaResponse {
+  string version_id = 4;
+  bool delete_marker = 5;
   string object_id = 1; // UUID удалённого объекта
   string blob_id   = 2; // UUID текущего blob'а для async cleanup; может быть пустым
   bool   success   = 3;
