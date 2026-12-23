@@ -4,3 +4,12 @@
 .DS_Store
 **/.DS_Store
 *.log
+
+# Host build outputs and Python environments
+**/target
+**/bin
+**/venv
+**/.venv
+**/__pycache__
+**/.pytest_cache
+*.wiki
