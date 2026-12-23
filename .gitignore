@@ -3,6 +3,8 @@
 AGENTS.md
 CLAUDE.md
 
+.gateway.env
+
 # templates 
 temp/
 *.temp

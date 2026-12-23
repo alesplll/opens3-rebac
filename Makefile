@@ -174,11 +174,18 @@ test-metadata-integration-local: up-e2e
 
 # ── Docker ─────────────────────────────────────────────────────────────────────
 
-up-services:
+# Operator credentials are generated once and never printed.
+.PHONY: gateway-keys
+gateway-keys: .gateway.env
+
+.gateway.env:
+	$(PYTHON) services/gateway/local_keys.py
+
+up-services: gateway-keys
 	docker compose --profile services up -d
 
-up-gateway:
-	docker compose --profile services up --build -d gateway metadata storage storage-cleanup authz-cleanup authz-invalidator
+up-gateway: gateway-keys
+	docker compose --profile services up --build -d gateway metadata storage authz storage-cleanup authz-cleanup authz-invalidator
 
 up-e2e:
 	docker compose --env-file e2e/.env --profile e2e up -d --wait --force-recreate postgres-metadata-e2e
@@ -190,7 +197,7 @@ down-e2e:
 up-observability:
 	docker compose --profile observability up -d
 
-up-all:
+up-all: gateway-keys
 	docker compose --profile services --profile observability up -d
 
 down:
