@@ -36,6 +36,18 @@ type AuthServiceMock struct {
 	beforeLoginCounter uint64
 	LoginMock          mAuthServiceMockLogin
 
+	funcLogout          func(ctx context.Context, s1 string) (err error)
+	inspectFuncLogout   func(ctx context.Context, s1 string)
+	afterLogoutCounter  uint64
+	beforeLogoutCounter uint64
+	LogoutMock          mAuthServiceMockLogout
+
+	funcRevokeAll          func(ctx context.Context, s1 string) (err error)
+	inspectFuncRevokeAll   func(ctx context.Context, s1 string)
+	afterRevokeAllCounter  uint64
+	beforeRevokeAllCounter uint64
+	RevokeAllMock          mAuthServiceMockRevokeAll
+
 	funcValidateToken          func(ctx context.Context, s1 string) (err error)
 	inspectFuncValidateToken   func(ctx context.Context, s1 string)
 	afterValidateTokenCounter  uint64
@@ -59,6 +71,12 @@ func NewAuthServiceMock(t minimock.Tester) *AuthServiceMock {
 
 	m.LoginMock = mAuthServiceMockLogin{mock: m}
 	m.LoginMock.callArgs = []*AuthServiceMockLoginParams{}
+
+	m.LogoutMock = mAuthServiceMockLogout{mock: m}
+	m.LogoutMock.callArgs = []*AuthServiceMockLogoutParams{}
+
+	m.RevokeAllMock = mAuthServiceMockRevokeAll{mock: m}
+	m.RevokeAllMock.callArgs = []*AuthServiceMockRevokeAllParams{}
 
 	m.ValidateTokenMock = mAuthServiceMockValidateToken{mock: m}
 	m.ValidateTokenMock.callArgs = []*AuthServiceMockValidateTokenParams{}
@@ -720,6 +738,438 @@ func (m *AuthServiceMock) MinimockLoginInspect() {
 	}
 }
 
+type mAuthServiceMockLogout struct {
+	mock               *AuthServiceMock
+	defaultExpectation *AuthServiceMockLogoutExpectation
+	expectations       []*AuthServiceMockLogoutExpectation
+
+	callArgs []*AuthServiceMockLogoutParams
+	mutex    sync.RWMutex
+}
+
+// AuthServiceMockLogoutExpectation specifies expectation struct of the AuthService.Logout
+type AuthServiceMockLogoutExpectation struct {
+	mock    *AuthServiceMock
+	params  *AuthServiceMockLogoutParams
+	results *AuthServiceMockLogoutResults
+	Counter uint64
+}
+
+// AuthServiceMockLogoutParams contains parameters of the AuthService.Logout
+type AuthServiceMockLogoutParams struct {
+	ctx context.Context
+	s1  string
+}
+
+// AuthServiceMockLogoutResults contains results of the AuthService.Logout
+type AuthServiceMockLogoutResults struct {
+	err error
+}
+
+// Expect sets up expected params for AuthService.Logout
+func (mmLogout *mAuthServiceMockLogout) Expect(ctx context.Context, s1 string) *mAuthServiceMockLogout {
+	if mmLogout.mock.funcLogout != nil {
+		mmLogout.mock.t.Fatalf("AuthServiceMock.Logout mock is already set by Set")
+	}
+
+	if mmLogout.defaultExpectation == nil {
+		mmLogout.defaultExpectation = &AuthServiceMockLogoutExpectation{}
+	}
+
+	mmLogout.defaultExpectation.params = &AuthServiceMockLogoutParams{ctx, s1}
+	for _, e := range mmLogout.expectations {
+		if minimock.Equal(e.params, mmLogout.defaultExpectation.params) {
+			mmLogout.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmLogout.defaultExpectation.params)
+		}
+	}
+
+	return mmLogout
+}
+
+// Inspect accepts an inspector function that has same arguments as the AuthService.Logout
+func (mmLogout *mAuthServiceMockLogout) Inspect(f func(ctx context.Context, s1 string)) *mAuthServiceMockLogout {
+	if mmLogout.mock.inspectFuncLogout != nil {
+		mmLogout.mock.t.Fatalf("Inspect function is already set for AuthServiceMock.Logout")
+	}
+
+	mmLogout.mock.inspectFuncLogout = f
+
+	return mmLogout
+}
+
+// Return sets up results that will be returned by AuthService.Logout
+func (mmLogout *mAuthServiceMockLogout) Return(err error) *AuthServiceMock {
+	if mmLogout.mock.funcLogout != nil {
+		mmLogout.mock.t.Fatalf("AuthServiceMock.Logout mock is already set by Set")
+	}
+
+	if mmLogout.defaultExpectation == nil {
+		mmLogout.defaultExpectation = &AuthServiceMockLogoutExpectation{mock: mmLogout.mock}
+	}
+	mmLogout.defaultExpectation.results = &AuthServiceMockLogoutResults{err}
+	return mmLogout.mock
+}
+
+// Set uses given function f to mock the AuthService.Logout method
+func (mmLogout *mAuthServiceMockLogout) Set(f func(ctx context.Context, s1 string) (err error)) *AuthServiceMock {
+	if mmLogout.defaultExpectation != nil {
+		mmLogout.mock.t.Fatalf("Default expectation is already set for the AuthService.Logout method")
+	}
+
+	if len(mmLogout.expectations) > 0 {
+		mmLogout.mock.t.Fatalf("Some expectations are already set for the AuthService.Logout method")
+	}
+
+	mmLogout.mock.funcLogout = f
+	return mmLogout.mock
+}
+
+// When sets expectation for the AuthService.Logout which will trigger the result defined by the following
+// Then helper
+func (mmLogout *mAuthServiceMockLogout) When(ctx context.Context, s1 string) *AuthServiceMockLogoutExpectation {
+	if mmLogout.mock.funcLogout != nil {
+		mmLogout.mock.t.Fatalf("AuthServiceMock.Logout mock is already set by Set")
+	}
+
+	expectation := &AuthServiceMockLogoutExpectation{
+		mock:   mmLogout.mock,
+		params: &AuthServiceMockLogoutParams{ctx, s1},
+	}
+	mmLogout.expectations = append(mmLogout.expectations, expectation)
+	return expectation
+}
+
+// Then sets up AuthService.Logout return parameters for the expectation previously defined by the When method
+func (e *AuthServiceMockLogoutExpectation) Then(err error) *AuthServiceMock {
+	e.results = &AuthServiceMockLogoutResults{err}
+	return e.mock
+}
+
+// Logout implements service.AuthService
+func (mmLogout *AuthServiceMock) Logout(ctx context.Context, s1 string) (err error) {
+	mm_atomic.AddUint64(&mmLogout.beforeLogoutCounter, 1)
+	defer mm_atomic.AddUint64(&mmLogout.afterLogoutCounter, 1)
+
+	if mmLogout.inspectFuncLogout != nil {
+		mmLogout.inspectFuncLogout(ctx, s1)
+	}
+
+	mm_params := AuthServiceMockLogoutParams{ctx, s1}
+
+	// Record call args
+	mmLogout.LogoutMock.mutex.Lock()
+	mmLogout.LogoutMock.callArgs = append(mmLogout.LogoutMock.callArgs, &mm_params)
+	mmLogout.LogoutMock.mutex.Unlock()
+
+	for _, e := range mmLogout.LogoutMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmLogout.LogoutMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmLogout.LogoutMock.defaultExpectation.Counter, 1)
+		mm_want := mmLogout.LogoutMock.defaultExpectation.params
+		mm_got := AuthServiceMockLogoutParams{ctx, s1}
+		if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmLogout.t.Errorf("AuthServiceMock.Logout got unexpected parameters, want: %#v, got: %#v%s\n", *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmLogout.LogoutMock.defaultExpectation.results
+		if mm_results == nil {
+			mmLogout.t.Fatal("No results are set for the AuthServiceMock.Logout")
+		}
+		return (*mm_results).err
+	}
+	if mmLogout.funcLogout != nil {
+		return mmLogout.funcLogout(ctx, s1)
+	}
+	mmLogout.t.Fatalf("Unexpected call to AuthServiceMock.Logout. %v %v", ctx, s1)
+	return
+}
+
+// LogoutAfterCounter returns a count of finished AuthServiceMock.Logout invocations
+func (mmLogout *AuthServiceMock) LogoutAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmLogout.afterLogoutCounter)
+}
+
+// LogoutBeforeCounter returns a count of AuthServiceMock.Logout invocations
+func (mmLogout *AuthServiceMock) LogoutBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmLogout.beforeLogoutCounter)
+}
+
+// Calls returns a list of arguments used in each call to AuthServiceMock.Logout.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmLogout *mAuthServiceMockLogout) Calls() []*AuthServiceMockLogoutParams {
+	mmLogout.mutex.RLock()
+
+	argCopy := make([]*AuthServiceMockLogoutParams, len(mmLogout.callArgs))
+	copy(argCopy, mmLogout.callArgs)
+
+	mmLogout.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockLogoutDone returns true if the count of the Logout invocations corresponds
+// the number of defined expectations
+func (m *AuthServiceMock) MinimockLogoutDone() bool {
+	for _, e := range m.LogoutMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.LogoutMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterLogoutCounter) < 1 {
+		return false
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcLogout != nil && mm_atomic.LoadUint64(&m.afterLogoutCounter) < 1 {
+		return false
+	}
+	return true
+}
+
+// MinimockLogoutInspect logs each unmet expectation
+func (m *AuthServiceMock) MinimockLogoutInspect() {
+	for _, e := range m.LogoutMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to AuthServiceMock.Logout with params: %#v", *e.params)
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.LogoutMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterLogoutCounter) < 1 {
+		if m.LogoutMock.defaultExpectation.params == nil {
+			m.t.Error("Expected call to AuthServiceMock.Logout")
+		} else {
+			m.t.Errorf("Expected call to AuthServiceMock.Logout with params: %#v", *m.LogoutMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcLogout != nil && mm_atomic.LoadUint64(&m.afterLogoutCounter) < 1 {
+		m.t.Error("Expected call to AuthServiceMock.Logout")
+	}
+}
+
+type mAuthServiceMockRevokeAll struct {
+	mock               *AuthServiceMock
+	defaultExpectation *AuthServiceMockRevokeAllExpectation
+	expectations       []*AuthServiceMockRevokeAllExpectation
+
+	callArgs []*AuthServiceMockRevokeAllParams
+	mutex    sync.RWMutex
+}
+
+// AuthServiceMockRevokeAllExpectation specifies expectation struct of the AuthService.RevokeAll
+type AuthServiceMockRevokeAllExpectation struct {
+	mock    *AuthServiceMock
+	params  *AuthServiceMockRevokeAllParams
+	results *AuthServiceMockRevokeAllResults
+	Counter uint64
+}
+
+// AuthServiceMockRevokeAllParams contains parameters of the AuthService.RevokeAll
+type AuthServiceMockRevokeAllParams struct {
+	ctx context.Context
+	s1  string
+}
+
+// AuthServiceMockRevokeAllResults contains results of the AuthService.RevokeAll
+type AuthServiceMockRevokeAllResults struct {
+	err error
+}
+
+// Expect sets up expected params for AuthService.RevokeAll
+func (mmRevokeAll *mAuthServiceMockRevokeAll) Expect(ctx context.Context, s1 string) *mAuthServiceMockRevokeAll {
+	if mmRevokeAll.mock.funcRevokeAll != nil {
+		mmRevokeAll.mock.t.Fatalf("AuthServiceMock.RevokeAll mock is already set by Set")
+	}
+
+	if mmRevokeAll.defaultExpectation == nil {
+		mmRevokeAll.defaultExpectation = &AuthServiceMockRevokeAllExpectation{}
+	}
+
+	mmRevokeAll.defaultExpectation.params = &AuthServiceMockRevokeAllParams{ctx, s1}
+	for _, e := range mmRevokeAll.expectations {
+		if minimock.Equal(e.params, mmRevokeAll.defaultExpectation.params) {
+			mmRevokeAll.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmRevokeAll.defaultExpectation.params)
+		}
+	}
+
+	return mmRevokeAll
+}
+
+// Inspect accepts an inspector function that has same arguments as the AuthService.RevokeAll
+func (mmRevokeAll *mAuthServiceMockRevokeAll) Inspect(f func(ctx context.Context, s1 string)) *mAuthServiceMockRevokeAll {
+	if mmRevokeAll.mock.inspectFuncRevokeAll != nil {
+		mmRevokeAll.mock.t.Fatalf("Inspect function is already set for AuthServiceMock.RevokeAll")
+	}
+
+	mmRevokeAll.mock.inspectFuncRevokeAll = f
+
+	return mmRevokeAll
+}
+
+// Return sets up results that will be returned by AuthService.RevokeAll
+func (mmRevokeAll *mAuthServiceMockRevokeAll) Return(err error) *AuthServiceMock {
+	if mmRevokeAll.mock.funcRevokeAll != nil {
+		mmRevokeAll.mock.t.Fatalf("AuthServiceMock.RevokeAll mock is already set by Set")
+	}
+
+	if mmRevokeAll.defaultExpectation == nil {
+		mmRevokeAll.defaultExpectation = &AuthServiceMockRevokeAllExpectation{mock: mmRevokeAll.mock}
+	}
+	mmRevokeAll.defaultExpectation.results = &AuthServiceMockRevokeAllResults{err}
+	return mmRevokeAll.mock
+}
+
+// Set uses given function f to mock the AuthService.RevokeAll method
+func (mmRevokeAll *mAuthServiceMockRevokeAll) Set(f func(ctx context.Context, s1 string) (err error)) *AuthServiceMock {
+	if mmRevokeAll.defaultExpectation != nil {
+		mmRevokeAll.mock.t.Fatalf("Default expectation is already set for the AuthService.RevokeAll method")
+	}
+
+	if len(mmRevokeAll.expectations) > 0 {
+		mmRevokeAll.mock.t.Fatalf("Some expectations are already set for the AuthService.RevokeAll method")
+	}
+
+	mmRevokeAll.mock.funcRevokeAll = f
+	return mmRevokeAll.mock
+}
+
+// When sets expectation for the AuthService.RevokeAll which will trigger the result defined by the following
+// Then helper
+func (mmRevokeAll *mAuthServiceMockRevokeAll) When(ctx context.Context, s1 string) *AuthServiceMockRevokeAllExpectation {
+	if mmRevokeAll.mock.funcRevokeAll != nil {
+		mmRevokeAll.mock.t.Fatalf("AuthServiceMock.RevokeAll mock is already set by Set")
+	}
+
+	expectation := &AuthServiceMockRevokeAllExpectation{
+		mock:   mmRevokeAll.mock,
+		params: &AuthServiceMockRevokeAllParams{ctx, s1},
+	}
+	mmRevokeAll.expectations = append(mmRevokeAll.expectations, expectation)
+	return expectation
+}
+
+// Then sets up AuthService.RevokeAll return parameters for the expectation previously defined by the When method
+func (e *AuthServiceMockRevokeAllExpectation) Then(err error) *AuthServiceMock {
+	e.results = &AuthServiceMockRevokeAllResults{err}
+	return e.mock
+}
+
+// RevokeAll implements service.AuthService
+func (mmRevokeAll *AuthServiceMock) RevokeAll(ctx context.Context, s1 string) (err error) {
+	mm_atomic.AddUint64(&mmRevokeAll.beforeRevokeAllCounter, 1)
+	defer mm_atomic.AddUint64(&mmRevokeAll.afterRevokeAllCounter, 1)
+
+	if mmRevokeAll.inspectFuncRevokeAll != nil {
+		mmRevokeAll.inspectFuncRevokeAll(ctx, s1)
+	}
+
+	mm_params := AuthServiceMockRevokeAllParams{ctx, s1}
+
+	// Record call args
+	mmRevokeAll.RevokeAllMock.mutex.Lock()
+	mmRevokeAll.RevokeAllMock.callArgs = append(mmRevokeAll.RevokeAllMock.callArgs, &mm_params)
+	mmRevokeAll.RevokeAllMock.mutex.Unlock()
+
+	for _, e := range mmRevokeAll.RevokeAllMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmRevokeAll.RevokeAllMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmRevokeAll.RevokeAllMock.defaultExpectation.Counter, 1)
+		mm_want := mmRevokeAll.RevokeAllMock.defaultExpectation.params
+		mm_got := AuthServiceMockRevokeAllParams{ctx, s1}
+		if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmRevokeAll.t.Errorf("AuthServiceMock.RevokeAll got unexpected parameters, want: %#v, got: %#v%s\n", *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmRevokeAll.RevokeAllMock.defaultExpectation.results
+		if mm_results == nil {
+			mmRevokeAll.t.Fatal("No results are set for the AuthServiceMock.RevokeAll")
+		}
+		return (*mm_results).err
+	}
+	if mmRevokeAll.funcRevokeAll != nil {
+		return mmRevokeAll.funcRevokeAll(ctx, s1)
+	}
+	mmRevokeAll.t.Fatalf("Unexpected call to AuthServiceMock.RevokeAll. %v %v", ctx, s1)
+	return
+}
+
+// RevokeAllAfterCounter returns a count of finished AuthServiceMock.RevokeAll invocations
+func (mmRevokeAll *AuthServiceMock) RevokeAllAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmRevokeAll.afterRevokeAllCounter)
+}
+
+// RevokeAllBeforeCounter returns a count of AuthServiceMock.RevokeAll invocations
+func (mmRevokeAll *AuthServiceMock) RevokeAllBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmRevokeAll.beforeRevokeAllCounter)
+}
+
+// Calls returns a list of arguments used in each call to AuthServiceMock.RevokeAll.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmRevokeAll *mAuthServiceMockRevokeAll) Calls() []*AuthServiceMockRevokeAllParams {
+	mmRevokeAll.mutex.RLock()
+
+	argCopy := make([]*AuthServiceMockRevokeAllParams, len(mmRevokeAll.callArgs))
+	copy(argCopy, mmRevokeAll.callArgs)
+
+	mmRevokeAll.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockRevokeAllDone returns true if the count of the RevokeAll invocations corresponds
+// the number of defined expectations
+func (m *AuthServiceMock) MinimockRevokeAllDone() bool {
+	for _, e := range m.RevokeAllMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.RevokeAllMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterRevokeAllCounter) < 1 {
+		return false
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcRevokeAll != nil && mm_atomic.LoadUint64(&m.afterRevokeAllCounter) < 1 {
+		return false
+	}
+	return true
+}
+
+// MinimockRevokeAllInspect logs each unmet expectation
+func (m *AuthServiceMock) MinimockRevokeAllInspect() {
+	for _, e := range m.RevokeAllMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to AuthServiceMock.RevokeAll with params: %#v", *e.params)
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.RevokeAllMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterRevokeAllCounter) < 1 {
+		if m.RevokeAllMock.defaultExpectation.params == nil {
+			m.t.Error("Expected call to AuthServiceMock.RevokeAll")
+		} else {
+			m.t.Errorf("Expected call to AuthServiceMock.RevokeAll with params: %#v", *m.RevokeAllMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcRevokeAll != nil && mm_atomic.LoadUint64(&m.afterRevokeAllCounter) < 1 {
+		m.t.Error("Expected call to AuthServiceMock.RevokeAll")
+	}
+}
+
 type mAuthServiceMockValidateToken struct {
 	mock               *AuthServiceMock
 	defaultExpectation *AuthServiceMockValidateTokenExpectation
@@ -946,6 +1396,10 @@ func (m *AuthServiceMock) MinimockFinish() {
 
 			m.MinimockLoginInspect()
 
+			m.MinimockLogoutInspect()
+
+			m.MinimockRevokeAllInspect()
+
 			m.MinimockValidateTokenInspect()
 			m.t.FailNow()
 		}
@@ -974,5 +1428,7 @@ func (m *AuthServiceMock) minimockDone() bool {
 		m.MinimockGetAccessTokenDone() &&
 		m.MinimockGetRefreshTokenDone() &&
 		m.MinimockLoginDone() &&
+		m.MinimockLogoutDone() &&
+		m.MinimockRevokeAllDone() &&
 		m.MinimockValidateTokenDone()
 }

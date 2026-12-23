@@ -3,23 +3,16 @@ package auth
 import (
 	"context"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/auth/internal/errors/domain"
 	"github.com/alesplll/opens3-rebac/services/auth/internal/model"
 )
 
-func (s *authService) GetAccessToken(ctx context.Context, refresh_token string) (string, error) {
-	claims, err := s.tokenService.VerifyRefreshToken(ctx, refresh_token)
-	if err != nil {
-		return "", domainerrors.ErrInvalidRefreshToken
-	}
-
-	new_access_token, err := s.tokenService.GenerateAccessToken(ctx, model.UserInfo{
-		UserId: claims.UserId,
-		Email:  claims.Email,
-	})
+func (s *authService) GetAccessToken(ctx context.Context, raw string) (string, error) {
+	c, err := s.exchangeClaims(ctx, raw)
 	if err != nil {
 		return "", err
 	}
-
-	return new_access_token, nil
+	if err := s.apply(ctx, model.SessionChange{Action: model.Check, Current: session(c)}); err != nil {
+		return "", err
+	}
+	return s.tokenService.GenerateAccessToken(ctx, model.UserInfo{UserId: c.UserId, Email: c.Email})
 }

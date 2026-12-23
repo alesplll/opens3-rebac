@@ -62,15 +62,5 @@ func (s *authService) Login(ctx context.Context, email, password string) (string
 		logger.Error(ctx, "failed to resert login attempts", zap.Error(err))
 	}
 
-	// Create refresh_token
-	refresh_token, err := s.tokenService.GenerateRefreshToken(ctx, model.UserInfo{
-		UserId: res.UserID,
-		Email:  email,
-	})
-	if err != nil {
-		logger.Error(ctx, "failed to generate refresh token", zap.Error(err))
-		return "", err
-	}
-
-	return refresh_token, nil
+	return s.issue(ctx, model.UserInfo{UserId: res.UserID, Email: email}, nil)
 }

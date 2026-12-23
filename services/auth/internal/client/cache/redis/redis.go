@@ -128,7 +128,6 @@ func (c *client) getConnect(ctx context.Context) (redis.Conn, error) {
 	if err != nil {
 		logger.Error(ctx, "failed to get redis connection", zap.Error(err))
 
-		_ = conn.Close()
 		return nil, err
 	}
 
@@ -137,4 +136,17 @@ func (c *client) getConnect(ctx context.Context) (redis.Conn, error) {
 
 func (c *client) Close(ctx context.Context) error {
 	return c.pool.Close()
+}
+
+// Eval runs a single-key script with a bounded wait even without an RPC deadline.
+func (c *client) Eval(ctx context.Context, script, key string, args ...any) (int, error) {
+	ctx, cancel := context.WithTimeout(ctx, config.AppConfig().Redis.ConnTimeout())
+	defer cancel()
+	var result int
+	err := c.execute(ctx, func(ctx context.Context, conn redis.Conn) error {
+		var err error
+		result, err = redis.Int(redis.DoContext(conn, ctx, "EVAL", append([]any{script, 1, key}, args...)...))
+		return err
+	})
+	return result, err
 }

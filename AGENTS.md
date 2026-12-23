@@ -17,6 +17,7 @@ Go services follow the same layout: `cmd/server` for server entrypoints and `int
 - `make test-gateway`: run the Gateway Go tests.
 - `make smoke-gateway-local`: build/start the Gateway MVP stack and run the real-service PUT/GET smoke; `make smoke-gateway` checks an already running stack.
 - `make up-gateway`: start Gateway, Metadata, one Storage node, and their local Compose dependencies.
+- Set `AUTH_TEST_REDIS_ADDR` to an isolated Redis 7.4+ address (host:port) to include refresh session integration tests in Auth. Without it these cases skip.
 - `make test-metadata-integration`: run Metadata integration tests sequentially (`-p 1`) against the dedicated e2e PostgreSQL profile; the suites reset a shared schema.
 - `make test-metadata-integration-local`: start the dedicated e2e PostgreSQL container and then run Metadata integration tests.
 - `python3 -m pytest tests/unit -v` from `services/authz`: run AuthZ unit tests.

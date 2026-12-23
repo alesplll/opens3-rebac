@@ -5,9 +5,17 @@ on:
     branches: [main]
     paths:
       - "services/auth/**"
+      - "shared/api/auth/**"
+      - "shared/pkg/go/auth/**"
+      - "shared/pkg/go-kit/tokens/**"
+      - ".github/workflows/auth-ci.yml"
   pull_request:
     paths:
       - "services/auth/**"
+      - "shared/api/auth/**"
+      - "shared/pkg/go/auth/**"
+      - "shared/pkg/go-kit/tokens/**"
+      - ".github/workflows/auth-ci.yml"
 
 defaults:
   run:
@@ -15,8 +23,18 @@ defaults:
 
 jobs:
   test:
-    name: Unit Tests
+    name: Auth and Redis session tests
     runs-on: ubuntu-latest
+    services:
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -25,4 +43,6 @@ jobs:
           go-version: '1.24.1'
 
       - name: Run tests
-        run: go test ./... -count=1
+        env:
+          AUTH_TEST_REDIS_ADDR: 127.0.0.1:6379
+        run: go test -race -count=1 ./... ../../shared/pkg/go-kit/tokens/...

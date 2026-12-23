@@ -11,6 +11,9 @@ service AuthV1 {
   rpc GetRefreshToken (GetRefreshTokenRequest) returns (GetRefreshTokenResponse);
   rpc GetAccessToken (GetAccessTokenRequest) returns (GetAccessTokenResponse);
   rpc ValidateToken (google.protobuf.Empty) returns (google.protobuf.Empty);
+  // A current refresh token authorizes revocation for its own account only.
+  rpc Logout (RevokeSessionRequest) returns (google.protobuf.Empty);
+  rpc RevokeAll (RevokeSessionRequest) returns (google.protobuf.Empty);
 }
 
 
@@ -36,4 +39,8 @@ message GetAccessTokenRequest {
 }
 message GetAccessTokenResponse {
   string access_token = 1;
+}
+
+message RevokeSessionRequest {
+  string refresh_token = 1;
 }

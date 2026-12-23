@@ -6,6 +6,7 @@ import (
 )
 
 var (
+	ErrSessionUnavailable = sys.NewCommonError("refresh session unavailable", codes.Unavailable)
 	// Authentication errors (Unauthenticated)
 	ErrInvalidRefreshToken    = sys.NewCommonError("invalid refresh token", codes.Unauthenticated)
 	ErrInvalidEmailOrPassword = sys.NewCommonError("invalid email or password", codes.Unauthenticated)

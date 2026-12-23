@@ -15,8 +15,9 @@ internal/handler/auth/
   handler.go           — implements AuthServiceServer
   login.go             — Login RPC: validate credentials via Users client → issue tokens
   get_access_token.go  — reissue access token from refresh token
-  get_refresh_token.go — reissue refresh token
-  validate_token.go    — ValidateToken RPC: verify JWT, return claims
+  get_refresh_token.go — rotate the active refresh token
+  revoke.go            — Logout and RevokeAll using a current refresh JWT
+  validate_token.go    — ValidateToken RPC: verify access JWT, return Empty
 
 internal/service/
   service.go           — AuthService interface
@@ -36,7 +37,7 @@ internal/config/env/      — env var configs (jwt, redis, grpc, security, rate_
 ## Key dependencies
 
 - `shared/pkg/go-kit/tokens` — JWT token creation/validation (shared lib)
-- Users service (`:50054`) — credential verification via gRPC
+- Users service (`:50054`) — credential verification and account existence checks via gRPC
 
 ## Service boundaries
 

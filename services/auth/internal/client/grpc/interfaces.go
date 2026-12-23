@@ -7,5 +7,6 @@ import (
 )
 
 type UserClient interface {
+	Exists(context.Context, string) (bool, error)
 	ValidateCredentials(context.Context, string, string) (model.ValidateCredentialsResult, error)
 }
