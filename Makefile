@@ -194,10 +194,10 @@ up-all:
 	docker compose --profile services --profile observability up -d
 
 down:
-	docker compose down
+	docker compose --profile "*" down
 
 down-volumes:
-	docker compose down -v
+	docker compose --profile "*" down -v
 
 rebuild:
 	docker compose --profile services build --no-cache

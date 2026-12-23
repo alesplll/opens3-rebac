@@ -11,7 +11,7 @@ Go services follow the same layout: `cmd/server` for server entrypoints and `int
 - `make up-services`: start local infrastructure and enabled services with Docker Compose.
 - `make up-e2e`: start the dedicated local PostgreSQL container for Go integration tests.
 - `make up-observability`: start Grafana, Prometheus, Jaeger, and related tooling.
-- `make down` / `make down-volumes`: stop containers; the latter also removes persisted data.
+- `make down` / `make down-volumes`: stop all profiles in the current Compose project. The latter also removes its volumes.
 - `make generate`: regenerate shared Go and Python protobuf bindings from `shared/api`.
 - `go test ./...` from `services/auth`, `services/users`, `services/metadata`, or `services/storage`: run tests for one Go service module.
 - `make test-gateway`: run the Gateway Go tests.

@@ -21,7 +21,7 @@ docker compose version
 
 ```bash
 docker compose --profile services up --build -d
-docker compose ps
+docker compose --profile services ps -a
 ```
 
 Профиль `services` запускает:
@@ -41,7 +41,14 @@ Kafka ожидает успешной проверки готовности ZooK
 Объекты доступны по `/objects/{bucket}/{key}`; Swagger расположен отдельно под `/swagger/`.
 
 Миграторы в норме завершаются с кодом 0. Долгоживущие контейнеры должны быть в
-состоянии Up/healthy согласно их Compose healthcheck.
+состоянии Up/healthy согласно их Compose healthcheck. Users и Metadata стартуют
+после успешной миграции своих БД. Auth ждёт открытия порта Users, Gateway —
+портов Metadata и Storage. Проверки TCP подтверждают доступность порта,
+работу с данными проверяйте запросами из README сервисов.
+
+Для проверки Kafka из сети Compose выполните
+`docker compose exec kafka kafka-broker-api-versions --bootstrap-server kafka:29092`.
+Для клиента на хосте используйте `localhost:9092`.
 
 ## Порты на хосте
 
@@ -102,7 +109,10 @@ docker compose --profile services down -v
 
 ## Makefile
 
-Если установлен `make`:
+Команды `make down` и `make down-volumes` охватывают все профили текущего
+Compose-проекта, включая e2e и observability. Первая сохраняет именованные тома,
+вторая удаляет их. Если при запуске задан `COMPOSE_PROJECT_NAME`, используйте то же
+значение при остановке.
 
 ```bash
 make up-services
