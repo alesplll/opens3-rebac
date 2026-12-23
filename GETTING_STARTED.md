@@ -35,6 +35,7 @@ docker compose --profile services ps -a
 очистки, `authz-invalidator`, Neo4j и Redis. При обновлении сначала примените
 [миграции Metadata](services/metadata/README.md) и обновите Metadata, затем Gateway.
 Старый сервер игнорирует выбор версии при удалении.
+Neo4j запускается без скачивания плагинов. Для экспериментов с Graph Data Science задайте в окружении Compose `NEO4J_PLUGINS='["graph-data-science"]'`. Для этого нужен доступ к серверу плагинов.
 Kafka ожидает успешной проверки готовности ZooKeeper перед запуском.
 Автоматическая проверка PUT/GET/HEAD/DELETE: `make smoke-gateway` (создаёт свой тестовый bucket). Перед ручным PUT
 создайте тестовый bucket по [инструкции Gateway](services/gateway/README.md#примеры-использования).
