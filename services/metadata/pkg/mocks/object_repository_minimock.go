@@ -20,9 +20,9 @@ type ObjectRepositoryMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
-	funcDelete          func(ctx context.Context, bucketName string, key string) (s1 string, s2 string, err error)
+	funcDelete          func(ctx context.Context, bucketName string, key string, versionID string) (d1 model.Deletion, err error)
 	funcDeleteOrigin    string
-	inspectFuncDelete   func(ctx context.Context, bucketName string, key string)
+	inspectFuncDelete   func(ctx context.Context, bucketName string, key string, versionID string)
 	afterDeleteCounter  uint64
 	beforeDeleteCounter uint64
 	DeleteMock          mObjectRepositoryMockDelete
@@ -123,6 +123,7 @@ type ObjectRepositoryMockDeleteParams struct {
 	ctx        context.Context
 	bucketName string
 	key        string
+	versionID  string
 }
 
 // ObjectRepositoryMockDeleteParamPtrs contains pointers to parameters of the ObjectRepository.Delete
@@ -130,12 +131,12 @@ type ObjectRepositoryMockDeleteParamPtrs struct {
 	ctx        *context.Context
 	bucketName *string
 	key        *string
+	versionID  *string
 }
 
 // ObjectRepositoryMockDeleteResults contains results of the ObjectRepository.Delete
 type ObjectRepositoryMockDeleteResults struct {
-	s1  string
-	s2  string
+	d1  model.Deletion
 	err error
 }
 
@@ -145,6 +146,7 @@ type ObjectRepositoryMockDeleteExpectationOrigins struct {
 	originCtx        string
 	originBucketName string
 	originKey        string
+	originVersionID  string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -158,7 +160,7 @@ func (mmDelete *mObjectRepositoryMockDelete) Optional() *mObjectRepositoryMockDe
 }
 
 // Expect sets up expected params for ObjectRepository.Delete
-func (mmDelete *mObjectRepositoryMockDelete) Expect(ctx context.Context, bucketName string, key string) *mObjectRepositoryMockDelete {
+func (mmDelete *mObjectRepositoryMockDelete) Expect(ctx context.Context, bucketName string, key string, versionID string) *mObjectRepositoryMockDelete {
 	if mmDelete.mock.funcDelete != nil {
 		mmDelete.mock.t.Fatalf("ObjectRepositoryMock.Delete mock is already set by Set")
 	}
@@ -171,7 +173,7 @@ func (mmDelete *mObjectRepositoryMockDelete) Expect(ctx context.Context, bucketN
 		mmDelete.mock.t.Fatalf("ObjectRepositoryMock.Delete mock is already set by ExpectParams functions")
 	}
 
-	mmDelete.defaultExpectation.params = &ObjectRepositoryMockDeleteParams{ctx, bucketName, key}
+	mmDelete.defaultExpectation.params = &ObjectRepositoryMockDeleteParams{ctx, bucketName, key, versionID}
 	mmDelete.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmDelete.expectations {
 		if minimock.Equal(e.params, mmDelete.defaultExpectation.params) {
@@ -251,8 +253,31 @@ func (mmDelete *mObjectRepositoryMockDelete) ExpectKeyParam3(key string) *mObjec
 	return mmDelete
 }
 
+// ExpectVersionIDParam4 sets up expected param versionID for ObjectRepository.Delete
+func (mmDelete *mObjectRepositoryMockDelete) ExpectVersionIDParam4(versionID string) *mObjectRepositoryMockDelete {
+	if mmDelete.mock.funcDelete != nil {
+		mmDelete.mock.t.Fatalf("ObjectRepositoryMock.Delete mock is already set by Set")
+	}
+
+	if mmDelete.defaultExpectation == nil {
+		mmDelete.defaultExpectation = &ObjectRepositoryMockDeleteExpectation{}
+	}
+
+	if mmDelete.defaultExpectation.params != nil {
+		mmDelete.mock.t.Fatalf("ObjectRepositoryMock.Delete mock is already set by Expect")
+	}
+
+	if mmDelete.defaultExpectation.paramPtrs == nil {
+		mmDelete.defaultExpectation.paramPtrs = &ObjectRepositoryMockDeleteParamPtrs{}
+	}
+	mmDelete.defaultExpectation.paramPtrs.versionID = &versionID
+	mmDelete.defaultExpectation.expectationOrigins.originVersionID = minimock.CallerInfo(1)
+
+	return mmDelete
+}
+
 // Inspect accepts an inspector function that has same arguments as the ObjectRepository.Delete
-func (mmDelete *mObjectRepositoryMockDelete) Inspect(f func(ctx context.Context, bucketName string, key string)) *mObjectRepositoryMockDelete {
+func (mmDelete *mObjectRepositoryMockDelete) Inspect(f func(ctx context.Context, bucketName string, key string, versionID string)) *mObjectRepositoryMockDelete {
 	if mmDelete.mock.inspectFuncDelete != nil {
 		mmDelete.mock.t.Fatalf("Inspect function is already set for ObjectRepositoryMock.Delete")
 	}
@@ -263,7 +288,7 @@ func (mmDelete *mObjectRepositoryMockDelete) Inspect(f func(ctx context.Context,
 }
 
 // Return sets up results that will be returned by ObjectRepository.Delete
-func (mmDelete *mObjectRepositoryMockDelete) Return(s1 string, s2 string, err error) *ObjectRepositoryMock {
+func (mmDelete *mObjectRepositoryMockDelete) Return(d1 model.Deletion, err error) *ObjectRepositoryMock {
 	if mmDelete.mock.funcDelete != nil {
 		mmDelete.mock.t.Fatalf("ObjectRepositoryMock.Delete mock is already set by Set")
 	}
@@ -271,13 +296,13 @@ func (mmDelete *mObjectRepositoryMockDelete) Return(s1 string, s2 string, err er
 	if mmDelete.defaultExpectation == nil {
 		mmDelete.defaultExpectation = &ObjectRepositoryMockDeleteExpectation{mock: mmDelete.mock}
 	}
-	mmDelete.defaultExpectation.results = &ObjectRepositoryMockDeleteResults{s1, s2, err}
+	mmDelete.defaultExpectation.results = &ObjectRepositoryMockDeleteResults{d1, err}
 	mmDelete.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
 	return mmDelete.mock
 }
 
 // Set uses given function f to mock the ObjectRepository.Delete method
-func (mmDelete *mObjectRepositoryMockDelete) Set(f func(ctx context.Context, bucketName string, key string) (s1 string, s2 string, err error)) *ObjectRepositoryMock {
+func (mmDelete *mObjectRepositoryMockDelete) Set(f func(ctx context.Context, bucketName string, key string, versionID string) (d1 model.Deletion, err error)) *ObjectRepositoryMock {
 	if mmDelete.defaultExpectation != nil {
 		mmDelete.mock.t.Fatalf("Default expectation is already set for the ObjectRepository.Delete method")
 	}
@@ -293,14 +318,14 @@ func (mmDelete *mObjectRepositoryMockDelete) Set(f func(ctx context.Context, buc
 
 // When sets expectation for the ObjectRepository.Delete which will trigger the result defined by the following
 // Then helper
-func (mmDelete *mObjectRepositoryMockDelete) When(ctx context.Context, bucketName string, key string) *ObjectRepositoryMockDeleteExpectation {
+func (mmDelete *mObjectRepositoryMockDelete) When(ctx context.Context, bucketName string, key string, versionID string) *ObjectRepositoryMockDeleteExpectation {
 	if mmDelete.mock.funcDelete != nil {
 		mmDelete.mock.t.Fatalf("ObjectRepositoryMock.Delete mock is already set by Set")
 	}
 
 	expectation := &ObjectRepositoryMockDeleteExpectation{
 		mock:               mmDelete.mock,
-		params:             &ObjectRepositoryMockDeleteParams{ctx, bucketName, key},
+		params:             &ObjectRepositoryMockDeleteParams{ctx, bucketName, key, versionID},
 		expectationOrigins: ObjectRepositoryMockDeleteExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmDelete.expectations = append(mmDelete.expectations, expectation)
@@ -308,8 +333,8 @@ func (mmDelete *mObjectRepositoryMockDelete) When(ctx context.Context, bucketNam
 }
 
 // Then sets up ObjectRepository.Delete return parameters for the expectation previously defined by the When method
-func (e *ObjectRepositoryMockDeleteExpectation) Then(s1 string, s2 string, err error) *ObjectRepositoryMock {
-	e.results = &ObjectRepositoryMockDeleteResults{s1, s2, err}
+func (e *ObjectRepositoryMockDeleteExpectation) Then(d1 model.Deletion, err error) *ObjectRepositoryMock {
+	e.results = &ObjectRepositoryMockDeleteResults{d1, err}
 	return e.mock
 }
 
@@ -335,17 +360,17 @@ func (mmDelete *mObjectRepositoryMockDelete) invocationsDone() bool {
 }
 
 // Delete implements mm_repository.ObjectRepository
-func (mmDelete *ObjectRepositoryMock) Delete(ctx context.Context, bucketName string, key string) (s1 string, s2 string, err error) {
+func (mmDelete *ObjectRepositoryMock) Delete(ctx context.Context, bucketName string, key string, versionID string) (d1 model.Deletion, err error) {
 	mm_atomic.AddUint64(&mmDelete.beforeDeleteCounter, 1)
 	defer mm_atomic.AddUint64(&mmDelete.afterDeleteCounter, 1)
 
 	mmDelete.t.Helper()
 
 	if mmDelete.inspectFuncDelete != nil {
-		mmDelete.inspectFuncDelete(ctx, bucketName, key)
+		mmDelete.inspectFuncDelete(ctx, bucketName, key, versionID)
 	}
 
-	mm_params := ObjectRepositoryMockDeleteParams{ctx, bucketName, key}
+	mm_params := ObjectRepositoryMockDeleteParams{ctx, bucketName, key, versionID}
 
 	// Record call args
 	mmDelete.DeleteMock.mutex.Lock()
@@ -355,7 +380,7 @@ func (mmDelete *ObjectRepositoryMock) Delete(ctx context.Context, bucketName str
 	for _, e := range mmDelete.DeleteMock.expectations {
 		if minimock.Equal(*e.params, mm_params) {
 			mm_atomic.AddUint64(&e.Counter, 1)
-			return e.results.s1, e.results.s2, e.results.err
+			return e.results.d1, e.results.err
 		}
 	}
 
@@ -364,7 +389,7 @@ func (mmDelete *ObjectRepositoryMock) Delete(ctx context.Context, bucketName str
 		mm_want := mmDelete.DeleteMock.defaultExpectation.params
 		mm_want_ptrs := mmDelete.DeleteMock.defaultExpectation.paramPtrs
 
-		mm_got := ObjectRepositoryMockDeleteParams{ctx, bucketName, key}
+		mm_got := ObjectRepositoryMockDeleteParams{ctx, bucketName, key, versionID}
 
 		if mm_want_ptrs != nil {
 
@@ -383,6 +408,11 @@ func (mmDelete *ObjectRepositoryMock) Delete(ctx context.Context, bucketName str
 					mmDelete.DeleteMock.defaultExpectation.expectationOrigins.originKey, *mm_want_ptrs.key, mm_got.key, minimock.Diff(*mm_want_ptrs.key, mm_got.key))
 			}
 
+			if mm_want_ptrs.versionID != nil && !minimock.Equal(*mm_want_ptrs.versionID, mm_got.versionID) {
+				mmDelete.t.Errorf("ObjectRepositoryMock.Delete got unexpected parameter versionID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDelete.DeleteMock.defaultExpectation.expectationOrigins.originVersionID, *mm_want_ptrs.versionID, mm_got.versionID, minimock.Diff(*mm_want_ptrs.versionID, mm_got.versionID))
+			}
+
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
 			mmDelete.t.Errorf("ObjectRepositoryMock.Delete got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 				mmDelete.DeleteMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
@@ -392,12 +422,12 @@ func (mmDelete *ObjectRepositoryMock) Delete(ctx context.Context, bucketName str
 		if mm_results == nil {
 			mmDelete.t.Fatal("No results are set for the ObjectRepositoryMock.Delete")
 		}
-		return (*mm_results).s1, (*mm_results).s2, (*mm_results).err
+		return (*mm_results).d1, (*mm_results).err
 	}
 	if mmDelete.funcDelete != nil {
-		return mmDelete.funcDelete(ctx, bucketName, key)
+		return mmDelete.funcDelete(ctx, bucketName, key, versionID)
 	}
-	mmDelete.t.Fatalf("Unexpected call to ObjectRepositoryMock.Delete. %v %v %v", ctx, bucketName, key)
+	mmDelete.t.Fatalf("Unexpected call to ObjectRepositoryMock.Delete. %v %v %v %v", ctx, bucketName, key, versionID)
 	return
 }
 

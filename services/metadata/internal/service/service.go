@@ -8,7 +8,7 @@ import (
 )
 
 type BucketService interface {
-	CreateBucket(ctx context.Context, name, ownerID string) (*model.Bucket, error)
+	CreateBucket(ctx context.Context, name, ownerID string, versioned bool) (*model.Bucket, error)
 	DeleteBucket(ctx context.Context, name string) error
 	GetBucket(ctx context.Context, name string) (*model.Bucket, error)
 	ListBuckets(ctx context.Context, ownerID string) ([]*model.Bucket, error)
@@ -18,7 +18,7 @@ type BucketService interface {
 type ObjectService interface {
 	CreateObjectVersion(ctx context.Context, bucketName, key, blobID string, sizeBytes int64, etag, contentType string) (objectID, versionID string, createdAt time.Time, err error)
 	GetObjectMeta(ctx context.Context, bucketName, key, versionID string) (*model.ObjectMeta, error)
-	DeleteObjectMeta(ctx context.Context, bucketName, key string) (objectID, blobID string, err error)
+	DeleteObjectMeta(ctx context.Context, bucketName, key, versionID string) (model.Deletion, error)
 	ListObjects(ctx context.Context, bucketName, prefix, continuationToken string, maxKeys int32) ([]*model.ObjectListItem, string, bool, error)
 	HealthCheck(ctx context.Context) (pgOK bool, kafkaOK bool)
 }

@@ -26,7 +26,7 @@ func TestCreateObjectVersion(t *testing.T) {
 
 	ctx := context.Background()
 
-	wantObjectID  := "object-uuid-1"
+	wantObjectID := "object-uuid-1"
 	wantVersionID := "version-uuid-1"
 	wantCreatedAt := time.Now()
 
@@ -158,9 +158,8 @@ func TestCreateObjectVersion(t *testing.T) {
 
 			repoMock := tt.buildRepoMock(mc)
 			txMock := tt.buildTxMock(mc)
-			producerMock := mocks.NewProducerMock(mc)
 
-			svc := objectService.NewService(repoMock, txMock, producerMock, nil, nil)
+			svc := objectService.NewService(repoMock, txMock, nil, nil)
 
 			objectID, versionID, createdAt, err := svc.CreateObjectVersion(
 				tt.args.ctx,

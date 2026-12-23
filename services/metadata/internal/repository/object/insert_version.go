@@ -25,6 +25,7 @@ func (r *repo) InsertVersion(ctx context.Context, objectID, blobID string, sizeB
 	}
 
 	query := `
+WITH reservation AS (INSERT INTO registered_blobs(blob_id) VALUES ($2))
 INSERT INTO versions (
     object_id,
     blob_id,

@@ -26,9 +26,9 @@ type BucketRepositoryMock struct {
 	beforeCountObjectsCounter uint64
 	CountObjectsMock          mBucketRepositoryMockCountObjects
 
-	funcCreate          func(ctx context.Context, name string, ownerID string) (bp1 *model.Bucket, err error)
+	funcCreate          func(ctx context.Context, name string, ownerID string, versioned bool) (bp1 *model.Bucket, err error)
 	funcCreateOrigin    string
-	inspectFuncCreate   func(ctx context.Context, name string, ownerID string)
+	inspectFuncCreate   func(ctx context.Context, name string, ownerID string, versioned bool)
 	afterCreateCounter  uint64
 	beforeCreateCounter uint64
 	CreateMock          mBucketRepositoryMockCreate
@@ -462,16 +462,18 @@ type BucketRepositoryMockCreateExpectation struct {
 
 // BucketRepositoryMockCreateParams contains parameters of the BucketRepository.Create
 type BucketRepositoryMockCreateParams struct {
-	ctx     context.Context
-	name    string
-	ownerID string
+	ctx       context.Context
+	name      string
+	ownerID   string
+	versioned bool
 }
 
 // BucketRepositoryMockCreateParamPtrs contains pointers to parameters of the BucketRepository.Create
 type BucketRepositoryMockCreateParamPtrs struct {
-	ctx     *context.Context
-	name    *string
-	ownerID *string
+	ctx       *context.Context
+	name      *string
+	ownerID   *string
+	versioned *bool
 }
 
 // BucketRepositoryMockCreateResults contains results of the BucketRepository.Create
@@ -482,10 +484,11 @@ type BucketRepositoryMockCreateResults struct {
 
 // BucketRepositoryMockCreateOrigins contains origins of expectations of the BucketRepository.Create
 type BucketRepositoryMockCreateExpectationOrigins struct {
-	origin        string
-	originCtx     string
-	originName    string
-	originOwnerID string
+	origin          string
+	originCtx       string
+	originName      string
+	originOwnerID   string
+	originVersioned string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -499,7 +502,7 @@ func (mmCreate *mBucketRepositoryMockCreate) Optional() *mBucketRepositoryMockCr
 }
 
 // Expect sets up expected params for BucketRepository.Create
-func (mmCreate *mBucketRepositoryMockCreate) Expect(ctx context.Context, name string, ownerID string) *mBucketRepositoryMockCreate {
+func (mmCreate *mBucketRepositoryMockCreate) Expect(ctx context.Context, name string, ownerID string, versioned bool) *mBucketRepositoryMockCreate {
 	if mmCreate.mock.funcCreate != nil {
 		mmCreate.mock.t.Fatalf("BucketRepositoryMock.Create mock is already set by Set")
 	}
@@ -512,7 +515,7 @@ func (mmCreate *mBucketRepositoryMockCreate) Expect(ctx context.Context, name st
 		mmCreate.mock.t.Fatalf("BucketRepositoryMock.Create mock is already set by ExpectParams functions")
 	}
 
-	mmCreate.defaultExpectation.params = &BucketRepositoryMockCreateParams{ctx, name, ownerID}
+	mmCreate.defaultExpectation.params = &BucketRepositoryMockCreateParams{ctx, name, ownerID, versioned}
 	mmCreate.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmCreate.expectations {
 		if minimock.Equal(e.params, mmCreate.defaultExpectation.params) {
@@ -592,8 +595,31 @@ func (mmCreate *mBucketRepositoryMockCreate) ExpectOwnerIDParam3(ownerID string)
 	return mmCreate
 }
 
+// ExpectVersionedParam4 sets up expected param versioned for BucketRepository.Create
+func (mmCreate *mBucketRepositoryMockCreate) ExpectVersionedParam4(versioned bool) *mBucketRepositoryMockCreate {
+	if mmCreate.mock.funcCreate != nil {
+		mmCreate.mock.t.Fatalf("BucketRepositoryMock.Create mock is already set by Set")
+	}
+
+	if mmCreate.defaultExpectation == nil {
+		mmCreate.defaultExpectation = &BucketRepositoryMockCreateExpectation{}
+	}
+
+	if mmCreate.defaultExpectation.params != nil {
+		mmCreate.mock.t.Fatalf("BucketRepositoryMock.Create mock is already set by Expect")
+	}
+
+	if mmCreate.defaultExpectation.paramPtrs == nil {
+		mmCreate.defaultExpectation.paramPtrs = &BucketRepositoryMockCreateParamPtrs{}
+	}
+	mmCreate.defaultExpectation.paramPtrs.versioned = &versioned
+	mmCreate.defaultExpectation.expectationOrigins.originVersioned = minimock.CallerInfo(1)
+
+	return mmCreate
+}
+
 // Inspect accepts an inspector function that has same arguments as the BucketRepository.Create
-func (mmCreate *mBucketRepositoryMockCreate) Inspect(f func(ctx context.Context, name string, ownerID string)) *mBucketRepositoryMockCreate {
+func (mmCreate *mBucketRepositoryMockCreate) Inspect(f func(ctx context.Context, name string, ownerID string, versioned bool)) *mBucketRepositoryMockCreate {
 	if mmCreate.mock.inspectFuncCreate != nil {
 		mmCreate.mock.t.Fatalf("Inspect function is already set for BucketRepositoryMock.Create")
 	}
@@ -618,7 +644,7 @@ func (mmCreate *mBucketRepositoryMockCreate) Return(bp1 *model.Bucket, err error
 }
 
 // Set uses given function f to mock the BucketRepository.Create method
-func (mmCreate *mBucketRepositoryMockCreate) Set(f func(ctx context.Context, name string, ownerID string) (bp1 *model.Bucket, err error)) *BucketRepositoryMock {
+func (mmCreate *mBucketRepositoryMockCreate) Set(f func(ctx context.Context, name string, ownerID string, versioned bool) (bp1 *model.Bucket, err error)) *BucketRepositoryMock {
 	if mmCreate.defaultExpectation != nil {
 		mmCreate.mock.t.Fatalf("Default expectation is already set for the BucketRepository.Create method")
 	}
@@ -634,14 +660,14 @@ func (mmCreate *mBucketRepositoryMockCreate) Set(f func(ctx context.Context, nam
 
 // When sets expectation for the BucketRepository.Create which will trigger the result defined by the following
 // Then helper
-func (mmCreate *mBucketRepositoryMockCreate) When(ctx context.Context, name string, ownerID string) *BucketRepositoryMockCreateExpectation {
+func (mmCreate *mBucketRepositoryMockCreate) When(ctx context.Context, name string, ownerID string, versioned bool) *BucketRepositoryMockCreateExpectation {
 	if mmCreate.mock.funcCreate != nil {
 		mmCreate.mock.t.Fatalf("BucketRepositoryMock.Create mock is already set by Set")
 	}
 
 	expectation := &BucketRepositoryMockCreateExpectation{
 		mock:               mmCreate.mock,
-		params:             &BucketRepositoryMockCreateParams{ctx, name, ownerID},
+		params:             &BucketRepositoryMockCreateParams{ctx, name, ownerID, versioned},
 		expectationOrigins: BucketRepositoryMockCreateExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmCreate.expectations = append(mmCreate.expectations, expectation)
@@ -676,17 +702,17 @@ func (mmCreate *mBucketRepositoryMockCreate) invocationsDone() bool {
 }
 
 // Create implements mm_repository.BucketRepository
-func (mmCreate *BucketRepositoryMock) Create(ctx context.Context, name string, ownerID string) (bp1 *model.Bucket, err error) {
+func (mmCreate *BucketRepositoryMock) Create(ctx context.Context, name string, ownerID string, versioned bool) (bp1 *model.Bucket, err error) {
 	mm_atomic.AddUint64(&mmCreate.beforeCreateCounter, 1)
 	defer mm_atomic.AddUint64(&mmCreate.afterCreateCounter, 1)
 
 	mmCreate.t.Helper()
 
 	if mmCreate.inspectFuncCreate != nil {
-		mmCreate.inspectFuncCreate(ctx, name, ownerID)
+		mmCreate.inspectFuncCreate(ctx, name, ownerID, versioned)
 	}
 
-	mm_params := BucketRepositoryMockCreateParams{ctx, name, ownerID}
+	mm_params := BucketRepositoryMockCreateParams{ctx, name, ownerID, versioned}
 
 	// Record call args
 	mmCreate.CreateMock.mutex.Lock()
@@ -705,7 +731,7 @@ func (mmCreate *BucketRepositoryMock) Create(ctx context.Context, name string, o
 		mm_want := mmCreate.CreateMock.defaultExpectation.params
 		mm_want_ptrs := mmCreate.CreateMock.defaultExpectation.paramPtrs
 
-		mm_got := BucketRepositoryMockCreateParams{ctx, name, ownerID}
+		mm_got := BucketRepositoryMockCreateParams{ctx, name, ownerID, versioned}
 
 		if mm_want_ptrs != nil {
 
@@ -724,6 +750,11 @@ func (mmCreate *BucketRepositoryMock) Create(ctx context.Context, name string, o
 					mmCreate.CreateMock.defaultExpectation.expectationOrigins.originOwnerID, *mm_want_ptrs.ownerID, mm_got.ownerID, minimock.Diff(*mm_want_ptrs.ownerID, mm_got.ownerID))
 			}
 
+			if mm_want_ptrs.versioned != nil && !minimock.Equal(*mm_want_ptrs.versioned, mm_got.versioned) {
+				mmCreate.t.Errorf("BucketRepositoryMock.Create got unexpected parameter versioned, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreate.CreateMock.defaultExpectation.expectationOrigins.originVersioned, *mm_want_ptrs.versioned, mm_got.versioned, minimock.Diff(*mm_want_ptrs.versioned, mm_got.versioned))
+			}
+
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
 			mmCreate.t.Errorf("BucketRepositoryMock.Create got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 				mmCreate.CreateMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
@@ -736,9 +767,9 @@ func (mmCreate *BucketRepositoryMock) Create(ctx context.Context, name string, o
 		return (*mm_results).bp1, (*mm_results).err
 	}
 	if mmCreate.funcCreate != nil {
-		return mmCreate.funcCreate(ctx, name, ownerID)
+		return mmCreate.funcCreate(ctx, name, ownerID, versioned)
 	}
-	mmCreate.t.Fatalf("Unexpected call to BucketRepositoryMock.Create. %v %v %v", ctx, name, ownerID)
+	mmCreate.t.Fatalf("Unexpected call to BucketRepositoryMock.Create. %v %v %v %v", ctx, name, ownerID, versioned)
 	return
 }
 

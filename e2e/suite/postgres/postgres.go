@@ -61,14 +61,13 @@ func MustApplyMigrations(tb testing.TB, ctx context.Context, execer Execer, migr
 	}
 
 	for _, fileName := range files {
-		statements, err := migrationUpStatements(fileName)
+		up, err := migrationUpSQL(fileName)
 		if err != nil {
 			tb.Fatalf("read migration %q: %v", fileName, err)
 		}
 
-		for _, stmt := range statements {
-			MustExec(tb, ctx, execer, stmt)
-		}
+		// Let PostgreSQL parse the batch, including semicolons in function bodies.
+		MustExec(tb, ctx, execer, up)
 	}
 }
 
@@ -96,28 +95,17 @@ func MustQueryRow(tb testing.TB, ctx context.Context, queryRower QueryRower, que
 	return queryRower.QueryRow(ctx, query, args...)
 }
 
-func migrationUpStatements(fileName string) ([]string, error) {
+func migrationUpSQL(fileName string) (string, error) {
 	migrationSQL, err := os.ReadFile(fileName)
 	if err != nil {
-		return nil, fmt.Errorf("read file: %w", err)
+		return "", fmt.Errorf("read file: %w", err)
 	}
 
 	upSQL, _, found := strings.Cut(string(migrationSQL), "-- +goose Down")
 	if !found {
-		return nil, fmt.Errorf("missing goose down marker")
+		return "", fmt.Errorf("missing goose down marker")
 	}
 
 	upSQL = strings.TrimSpace(strings.TrimPrefix(upSQL, "-- +goose Up"))
-	rawStatements := strings.Split(upSQL, ";\n")
-	statements := make([]string, 0, len(rawStatements))
-	for _, stmt := range rawStatements {
-		stmt = strings.TrimSpace(stmt)
-		if stmt == "" {
-			continue
-		}
-
-		statements = append(statements, stmt)
-	}
-
-	return statements, nil
+	return upSQL, nil
 }

@@ -21,7 +21,7 @@ func TestCreateBucket(t *testing.T) {
 
 		bucketServiceMock := mocks.NewBucketServiceMock(mc)
 		bucketServiceMock.CreateBucketMock.
-			Expect(ctx, "photos", "owner-1").
+			Expect(ctx, "photos", "owner-1", false).
 			Return(&model.Bucket{
 				ID:        "bucket-1",
 				CreatedAt: createdAt,
@@ -47,7 +47,7 @@ func TestCreateBucket(t *testing.T) {
 		mc := minimock.NewController(t)
 
 		bucketServiceMock := mocks.NewBucketServiceMock(mc)
-		bucketServiceMock.CreateBucketMock.Expect(ctx, "photos", "owner-1").Return(nil, serviceErr)
+		bucketServiceMock.CreateBucketMock.Expect(ctx, "photos", "owner-1", false).Return(nil, serviceErr)
 
 		handler := newHandler(bucketServiceMock, nil)
 

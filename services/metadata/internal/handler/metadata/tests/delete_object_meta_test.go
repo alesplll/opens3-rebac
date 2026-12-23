@@ -3,6 +3,7 @@ package tests
 import (
 	"context"
 	"errors"
+	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
 	"testing"
 
 	"github.com/alesplll/opens3-rebac/services/metadata/pkg/mocks"
@@ -17,7 +18,7 @@ func TestDeleteObjectMeta(t *testing.T) {
 		mc := minimock.NewController(t)
 
 		objectServiceMock := mocks.NewObjectServiceMock(mc)
-		objectServiceMock.DeleteObjectMetaMock.Expect(ctx, "photos", "cats/1.jpg").Return("object-1", "blob-1", nil)
+		objectServiceMock.DeleteObjectMetaMock.Expect(ctx, "photos", "cats/1.jpg", "").Return(model.Deletion{ObjectID: "object-1", BlobID: "blob-1"}, nil)
 
 		handler := newHandler(nil, objectServiceMock)
 
@@ -40,7 +41,7 @@ func TestDeleteObjectMeta(t *testing.T) {
 		mc := minimock.NewController(t)
 
 		objectServiceMock := mocks.NewObjectServiceMock(mc)
-		objectServiceMock.DeleteObjectMetaMock.Expect(ctx, "photos", "cats/1.jpg").Return("", "", serviceErr)
+		objectServiceMock.DeleteObjectMetaMock.Expect(ctx, "photos", "cats/1.jpg", "").Return(model.Deletion{}, serviceErr)
 
 		handler := newHandler(nil, objectServiceMock)
 

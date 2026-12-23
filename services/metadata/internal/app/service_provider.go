@@ -7,13 +7,12 @@ import (
 	"github.com/IBM/sarama"
 	"github.com/alesplll/opens3-rebac/services/metadata/internal/config"
 	metadataHandler "github.com/alesplll/opens3-rebac/services/metadata/internal/handler/metadata"
+	"github.com/alesplll/opens3-rebac/services/metadata/internal/repository"
 	bucketRepo "github.com/alesplll/opens3-rebac/services/metadata/internal/repository/bucket"
 	objectRepo "github.com/alesplll/opens3-rebac/services/metadata/internal/repository/object"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/repository"
 	"github.com/alesplll/opens3-rebac/services/metadata/internal/service"
 	bucketSvc "github.com/alesplll/opens3-rebac/services/metadata/internal/service/bucket"
 	objectSvc "github.com/alesplll/opens3-rebac/services/metadata/internal/service/object"
-	metadatav1 "github.com/alesplll/opens3-rebac/shared/pkg/go/metadata/v1"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db/pg"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db/transaction"
@@ -21,6 +20,7 @@ import (
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/kafka"
 	kafkaProducer "github.com/alesplll/opens3-rebac/shared/pkg/go-kit/kafka/producer"
 	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
+	metadatav1 "github.com/alesplll/opens3-rebac/shared/pkg/go/metadata/v1"
 )
 
 type serviceProvider struct {
@@ -171,7 +171,6 @@ func (s *serviceProvider) ObjectService(ctx context.Context) service.ObjectServi
 		s.objectService = objectSvc.NewService(
 			s.ObjectRepository(ctx),
 			s.TxManager(ctx),
-			s.ObjectDeletedProducer(ctx),
 			s.PGClient(ctx),
 			s.SaramaClient(ctx),
 		)

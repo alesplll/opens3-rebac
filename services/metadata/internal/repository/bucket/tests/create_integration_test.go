@@ -7,7 +7,7 @@ import (
 )
 
 func (s *BucketRepositorySuite) TestCreate_CreatesBucket() {
-	bucket, err := s.repo.Create(s.Context(), s.bucketName("active"), s.ownerID("active"))
+	bucket, err := s.repo.Create(s.Context(), s.bucketName("active"), s.ownerID("active"), false)
 
 	s.Require().NoError(err)
 	s.Require().NotNil(bucket)
@@ -20,7 +20,7 @@ func (s *BucketRepositorySuite) TestCreate_CreatesBucket() {
 func (s *BucketRepositorySuite) TestCreate_ReturnsBucketAlreadyExistsWhenNameIsTaken() {
 	s.mustRecreateBucket(s.bucketID("existing"), s.bucketName("existing"), s.ownerID("existing"))
 
-	bucket, err := s.repo.Create(s.Context(), s.bucketName("existing"), s.ownerID("other"))
+	bucket, err := s.repo.Create(s.Context(), s.bucketName("existing"), s.ownerID("other"), false)
 
 	s.Require().Nil(bucket)
 	s.Require().ErrorIs(err, domainerrors.ErrBucketAlreadyExists)
