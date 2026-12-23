@@ -6,8 +6,8 @@ import (
 
 	"github.com/Masterminds/squirrel"
 	sq "github.com/Masterminds/squirrel"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
-	domainerrors "github.com/alesplll/opens3-rebac/services/users/internal/errors/domain_errors"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
+	domainerrors "github.com/alesplll/grask/services/users/internal/errors/domain_errors"
 )
 
 func (r *repo) UpdatePassword(ctx context.Context, id string, hashedPassword string) error {

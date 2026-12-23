@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/handler/httpapi"
+	"github.com/alesplll/grask/services/gateway/internal/handler/httpapi"
 )
 
 func TestSwaggerEndpoints(t *testing.T) {

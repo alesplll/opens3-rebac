@@ -3,7 +3,7 @@ package grpc
 import (
 	"context"
 
-	"github.com/alesplll/opens3-rebac/services/auth/internal/model"
+	"github.com/alesplll/grask/services/auth/internal/model"
 )
 
 type UserClient interface {

@@ -3,8 +3,8 @@ package user
 import (
 	"context"
 
-	desc "github.com/alesplll/opens3-rebac/shared/pkg/go/user/v1"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/contextx/ipctx"
+	desc "github.com/alesplll/grask/shared/pkg/go/user/v1"
+	"github.com/alesplll/grask/shared/pkg/go-kit/contextx/ipctx"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 

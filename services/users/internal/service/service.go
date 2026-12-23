@@ -3,7 +3,7 @@ package service
 import (
 	"context"
 
-	"github.com/alesplll/opens3-rebac/services/users/internal/model"
+	"github.com/alesplll/grask/services/users/internal/model"
 )
 
 type UserService interface {

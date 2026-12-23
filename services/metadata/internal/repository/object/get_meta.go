@@ -4,11 +4,11 @@ import (
 	"context"
 	"errors"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/metadata/internal/errors/domain_errors"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/repository/object/converter"
-	repoModel "github.com/alesplll/opens3-rebac/services/metadata/internal/repository/object/model"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
+	domainerrors "github.com/alesplll/grask/services/metadata/internal/errors/domain_errors"
+	"github.com/alesplll/grask/services/metadata/internal/model"
+	"github.com/alesplll/grask/services/metadata/internal/repository/object/converter"
+	repoModel "github.com/alesplll/grask/services/metadata/internal/repository/object/model"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	"github.com/jackc/pgx/v4"
 )
 

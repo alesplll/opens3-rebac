@@ -3,7 +3,7 @@ package tests
 import (
 	"testing"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys/validate"
+	"github.com/alesplll/grask/shared/pkg/go-kit/sys/validate"
 	"github.com/stretchr/testify/require"
 )
 

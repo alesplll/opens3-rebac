@@ -5,10 +5,10 @@ import (
 	"errors"
 	"time"
 
-	contracts "github.com/alesplll/opens3-rebac/services/gateway/internal/client"
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/model"
+	contracts "github.com/alesplll/grask/services/gateway/internal/client"
+	"github.com/alesplll/grask/services/gateway/internal/model"
 
-	metadatav1 "github.com/alesplll/opens3-rebac/shared/pkg/go/metadata/v1"
+	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 )
 
 type client struct {

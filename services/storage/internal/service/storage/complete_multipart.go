@@ -3,10 +3,10 @@ package storage
 import (
 	"context"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/storage/internal/errors/domain_errors"
-	"github.com/alesplll/opens3-rebac/services/storage/internal/model"
-	"github.com/alesplll/opens3-rebac/services/storage/internal/observability"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
+	domainerrors "github.com/alesplll/grask/services/storage/internal/errors/domain_errors"
+	"github.com/alesplll/grask/services/storage/internal/model"
+	"github.com/alesplll/grask/services/storage/internal/observability"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	"go.uber.org/zap"
 )
 

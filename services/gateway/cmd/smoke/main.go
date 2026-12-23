@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	metadatav1 "github.com/alesplll/opens3-rebac/shared/pkg/go/metadata/v1"
+	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/services/auth/internal/client/cache"
-	"github.com/alesplll/opens3-rebac/services/auth/internal/config"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
+	"github.com/alesplll/grask/services/auth/internal/client/cache"
+	"github.com/alesplll/grask/services/auth/internal/config"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	"github.com/gomodule/redigo/redis"
 	"go.uber.org/zap"
 )

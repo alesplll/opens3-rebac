@@ -3,7 +3,7 @@
 package tests
 
 import (
-	domainerrors "github.com/alesplll/opens3-rebac/services/metadata/internal/errors/domain_errors"
+	domainerrors "github.com/alesplll/grask/services/metadata/internal/errors/domain_errors"
 )
 
 func (s *BucketRepositorySuite) TestGet_ReturnsBucketByName() {

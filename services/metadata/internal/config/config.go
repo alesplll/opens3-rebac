@@ -3,7 +3,7 @@ package config
 import (
 	"os"
 
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/config/env"
+	"github.com/alesplll/grask/services/metadata/internal/config/env"
 	"github.com/joho/godotenv"
 )
 

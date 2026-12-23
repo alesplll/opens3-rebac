@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/testkit"
-	metadatav1 "github.com/alesplll/opens3-rebac/shared/pkg/go/metadata/v1"
+	"github.com/alesplll/grask/services/gateway/internal/testkit"
+	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

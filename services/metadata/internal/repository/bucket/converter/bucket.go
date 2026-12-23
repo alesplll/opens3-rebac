@@ -1,8 +1,8 @@
 package converter
 
 import (
-	domainModel "github.com/alesplll/opens3-rebac/services/metadata/internal/model"
-	repoModel "github.com/alesplll/opens3-rebac/services/metadata/internal/repository/bucket/model"
+	domainModel "github.com/alesplll/grask/services/metadata/internal/model"
+	repoModel "github.com/alesplll/grask/services/metadata/internal/repository/bucket/model"
 )
 
 func FromRepoToDomain(b *repoModel.Bucket) *domainModel.Bucket {

@@ -57,7 +57,7 @@ pkg/mocks/                   generated mocks для тестов
 
 ## API
 
-[Контракт AuthV1](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/shared/api/auth/v1/auth.proto) определяет шесть RPC.
+[Контракт AuthV1](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/shared/api/auth/v1/auth.proto) определяет шесть RPC.
 
 | RPC | Результат |
 |---|---|
@@ -110,13 +110,13 @@ UUID находится в `user_id`, а не в `sub`. Refresh и access token 
 Поле `sid` содержит SHA-256 от текущего `jti`. Команда `HEXPIREAT` задаёт срок
 жизни поля по `exp` токена (по умолчанию один час). JWT в Redis не записывается.
 
-[Lua-скрипт](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/repository/auth/session.lua) атомарно сверяет и заменяет идентификатор. Повторное предъявление
+[Lua-скрипт](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/repository/auth/session.lua) атомарно сверяет и заменяет идентификатор. Повторное предъявление
 старого подписанного и ещё не истёкшего JWT в любом обмене отзывает всю семью.
 При двух одновременных ротациях успешна максимум одна, а повтор аннулирует
 и выданного преемника. Сериализуйте обновление на клиенте. После потери ответа
 на ротацию безопаснее выполнить вход заново. Другие входы сохраняются.
 
-[Оба обмена](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/service/auth/session.go) проверяют наличие пользователя через `Users.Get`. При `NotFound`
+[Оба обмена](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/service/auth/session.go) проверяют наличие пользователя через `Users.Get`. При `NotFound`
 Auth удаляет все его сессии. Отдельного признака блокировки в Users пока нет.
 Если такой статус появится, он должен приводить к тому же отзыву и запрещать
 новый вход. Ошибка связи с Users не удаляет сессии. При недоступности Users
@@ -144,32 +144,32 @@ Default ниже относится к коду, а не к development `.env`.
 
 | Переменная | Default / требование | Раздел конфигурации |
 |---|---|---|
-| `GRPC_HOST` | задать явно | [grpc.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/grpc.go) |
-| `GRPC_PORT` | задать явно | [grpc.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/grpc.go) |
-| `REFRESH_TOKEN_SECRET` | задать явно | [jwt.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/jwt.go) |
-| `ACCESS_TOKEN_SECRET` | задать явно | [jwt.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/jwt.go) |
-| `REFRESH_TOKEN_TTL` | `1h` | [jwt.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/jwt.go) |
-| `ACCESS_TOKEN_TTL` | `15m` | [jwt.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/jwt.go) |
-| `LOGGER_LEVEL` | задать явно | [logger.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/logger.go) |
-| `LOGGER_AS_JSON` | задать явно | [logger.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/logger.go) |
-| `LOGGER_ENABLE_OLTP` | задать явно | [logger.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/logger.go) |
-| `OTEL_SERVICE_NAME` | задать явно | [logger.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/logger.go) |
-| `OTEL_EXPORTER_OTLP_ENDPOINT` | задать явно | [logger.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/logger.go) |
-| `OTEL_ENVIRONMENT` | задать явно | [logger.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/logger.go) |
-| `OTEL_SERVICE_VERSION` | задать явно | [metrics.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/metrics.go) |
-| `OTEL_METRICS_PUSH_TIMEOUT` | задать явно | [metrics.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/metrics.go) |
-| `RATE_LIMITER_LIMIT` | `100` | [rate_limiter.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/rate_limiter.go) |
-| `RATE_LIMITER_PERIOD` | `1s` | [rate_limiter.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/rate_limiter.go) |
-| `CACHE_HOST` | задать явно | [redis.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/redis.go) |
-| `INTERNAL_CACHE_PORT` | задать явно | [redis.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/redis.go) |
-| `EXTERNAL_CACHE_PORT` | задать явно | [redis.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/redis.go) |
-| `CACHE_MAX_IDLE` | `10` | [redis.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/redis.go) |
-| `CACHE_CONNECTION_TIMEOUT` | `5s` | [redis.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/redis.go) |
-| `CACHE_IDLE_TIMEOUT` | `240s` | [redis.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/redis.go) |
-| `SECURITY_MAX_LOGIN_ATTEMPTS` | `5` | [security.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/security.go) |
-| `SECURITY_LOGIN_ATTEMPTS_WINDOW` | `15m` | [security.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/security.go) |
-| `USER_SERVER_GRPC_HOST` | задать явно | [user_grpc.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/user_grpc.go) |
-| `USER_SERVER_GRPC_PORT` | задать явно | [user_grpc.go](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/user_grpc.go) |
+| `GRPC_HOST` | задать явно | [grpc.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/grpc.go) |
+| `GRPC_PORT` | задать явно | [grpc.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/grpc.go) |
+| `REFRESH_TOKEN_SECRET` | задать явно | [jwt.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/jwt.go) |
+| `ACCESS_TOKEN_SECRET` | задать явно | [jwt.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/jwt.go) |
+| `REFRESH_TOKEN_TTL` | `1h` | [jwt.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/jwt.go) |
+| `ACCESS_TOKEN_TTL` | `15m` | [jwt.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/jwt.go) |
+| `LOGGER_LEVEL` | задать явно | [logger.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/logger.go) |
+| `LOGGER_AS_JSON` | задать явно | [logger.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/logger.go) |
+| `LOGGER_ENABLE_OLTP` | задать явно | [logger.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/logger.go) |
+| `OTEL_SERVICE_NAME` | задать явно | [logger.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/logger.go) |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | задать явно | [logger.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/logger.go) |
+| `OTEL_ENVIRONMENT` | задать явно | [logger.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/logger.go) |
+| `OTEL_SERVICE_VERSION` | задать явно | [metrics.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/metrics.go) |
+| `OTEL_METRICS_PUSH_TIMEOUT` | задать явно | [metrics.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/metrics.go) |
+| `RATE_LIMITER_LIMIT` | `100` | [rate_limiter.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/rate_limiter.go) |
+| `RATE_LIMITER_PERIOD` | `1s` | [rate_limiter.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/rate_limiter.go) |
+| `CACHE_HOST` | задать явно | [redis.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/redis.go) |
+| `INTERNAL_CACHE_PORT` | задать явно | [redis.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/redis.go) |
+| `EXTERNAL_CACHE_PORT` | задать явно | [redis.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/redis.go) |
+| `CACHE_MAX_IDLE` | `10` | [redis.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/redis.go) |
+| `CACHE_CONNECTION_TIMEOUT` | `5s` | [redis.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/redis.go) |
+| `CACHE_IDLE_TIMEOUT` | `240s` | [redis.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/redis.go) |
+| `SECURITY_MAX_LOGIN_ATTEMPTS` | `5` | [security.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/security.go) |
+| `SECURITY_LOGIN_ATTEMPTS_WINDOW` | `15m` | [security.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/security.go) |
+| `USER_SERVER_GRPC_HOST` | задать явно | [user_grpc.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/user_grpc.go) |
+| `USER_SERVER_GRPC_PORT` | задать явно | [user_grpc.go](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/config/env/user_grpc.go) |
 
 Основные значения находятся в `services/auth/.env`:
 
@@ -281,7 +281,7 @@ cd services/auth
 go test ./...
 ```
 
-Для [интеграционных тестов](https://github.com/alesplll/opens3-rebac/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/service/auth/tests/session_integration_test.go) задайте адрес отдельного Redis 7.4+.
+Для [интеграционных тестов](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/services/auth/internal/service/auth/tests/session_integration_test.go) задайте адрес отдельного Redis 7.4+.
 Без `AUTH_TEST_REDIS_ADDR` эти тесты пропускаются. В CI сценарии запускаются
 с детектором гонок. Из каталога `services/auth` выполните
 

@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/metric"
+	"github.com/alesplll/grask/shared/pkg/go-kit/metric"
 	"google.golang.org/grpc"
 )
 

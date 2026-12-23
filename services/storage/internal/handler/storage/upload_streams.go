@@ -3,7 +3,7 @@ package storage
 import (
 	"io"
 
-	desc "github.com/alesplll/opens3-rebac/shared/pkg/go/storage/v1"
+	desc "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

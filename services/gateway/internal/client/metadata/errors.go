@@ -3,7 +3,7 @@ package metadata
 import (
 	"fmt"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/gateway/internal/errors/domain_errors"
+	domainerrors "github.com/alesplll/grask/services/gateway/internal/errors/domain_errors"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )

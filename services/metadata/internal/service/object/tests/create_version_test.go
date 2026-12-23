@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	objectService "github.com/alesplll/opens3-rebac/services/metadata/internal/service/object"
-	"github.com/alesplll/opens3-rebac/services/metadata/pkg/mocks"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
+	objectService "github.com/alesplll/grask/services/metadata/internal/service/object"
+	"github.com/alesplll/grask/services/metadata/pkg/mocks"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 )

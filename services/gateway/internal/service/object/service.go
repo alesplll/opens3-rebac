@@ -1,8 +1,8 @@
 package object
 
 import (
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/client"
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/service"
+	"github.com/alesplll/grask/services/gateway/internal/client"
+	"github.com/alesplll/grask/services/gateway/internal/service"
 )
 
 type objectService struct {

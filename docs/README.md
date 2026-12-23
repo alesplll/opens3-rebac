@@ -1,4 +1,4 @@
-# Документация OpenS3-ReBAC
+# Документация Grask
 
 ## С чего начать
 
@@ -51,5 +51,5 @@ API → данные/сценарии → конфигурация → запу�
   что осталось после первого исправления и что восстановлено.
 - [Wiki audit от 2 апреля](wiki-audit-2026-04-02.md): исторический снимок.
 - [План Users unit tests](users-service-unit-test-plan.md): датированный scope.
-- [Опубликованная Wiki](https://github.com/alesplll/opens3-rebac/wiki): отдельный
+- [Опубликованная Wiki](https://github.com/alesplll/grask/wiki): отдельный
   репозиторий; её публикация не обновляется автоматически изменением `docs/`.

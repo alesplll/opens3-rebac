@@ -4,9 +4,9 @@ import (
 	"context"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db/prettier"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/contextx/txctx"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db/prettier"
+	"github.com/alesplll/grask/shared/pkg/go-kit/contextx/txctx"
 	"github.com/georgysavva/scany/pgxscan"
 	"github.com/jackc/pgconn"
 	"github.com/jackc/pgx/v4"

@@ -1,7 +1,7 @@
 package validation
 
 import (
-	customCodes "github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys/codes"
+	customCodes "github.com/alesplll/grask/shared/pkg/go-kit/sys/codes"
 	grpcCodes "google.golang.org/grpc/codes"
 )
 

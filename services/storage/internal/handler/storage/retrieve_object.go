@@ -4,8 +4,8 @@ import (
 	"errors"
 	"io"
 
-	"github.com/alesplll/opens3-rebac/services/storage/internal/observability"
-	desc "github.com/alesplll/opens3-rebac/shared/pkg/go/storage/v1"
+	"github.com/alesplll/grask/services/storage/internal/observability"
+	desc "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 )
 
 func (h *handler) RetrieveObject(req *desc.RetrieveObjectRequest, stream desc.DataStorageService_RetrieveObjectServer) error {

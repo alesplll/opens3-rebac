@@ -6,7 +6,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/alesplll/opens3-rebac/e2e/suite/config/env"
+	"github.com/alesplll/grask/e2e/suite/config/env"
 	"github.com/joho/godotenv"
 )
 

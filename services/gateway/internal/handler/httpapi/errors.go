@@ -4,8 +4,8 @@ import (
 	"errors"
 	"net/http"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/gateway/internal/errors/domain_errors"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
+	domainerrors "github.com/alesplll/grask/services/gateway/internal/errors/domain_errors"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
 	"google.golang.org/grpc/codes"

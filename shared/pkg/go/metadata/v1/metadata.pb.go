@@ -1495,7 +1495,7 @@ const file_metadata_proto_rawDesc = "" +
 	"\rGetObjectMeta\x12(.opens3.metadata.v1.GetObjectMetaRequest\x1a).opens3.metadata.v1.GetObjectMetaResponse\x12m\n" +
 	"\x10DeleteObjectMeta\x12+.opens3.metadata.v1.DeleteObjectMetaRequest\x1a,.opens3.metadata.v1.DeleteObjectMetaResponse\x12^\n" +
 	"\vListObjects\x12&.opens3.metadata.v1.ListObjectsRequest\x1a'.opens3.metadata.v1.ListObjectsResponse\x12^\n" +
-	"\vHealthCheck\x12&.opens3.metadata.v1.HealthCheckRequest\x1a'.opens3.metadata.v1.HealthCheckResponseBGZEgithub.com/alesplll/opens3-rebac/shared/pkg/go/metadata/v1;metadatav1b\x06proto3"
+	"\vHealthCheck\x12&.opens3.metadata.v1.HealthCheckRequest\x1a'.opens3.metadata.v1.HealthCheckResponseB@Z>github.com/alesplll/grask/shared/pkg/go/metadata/v1;metadatav1b\x06proto3"
 
 var (
 	file_metadata_proto_rawDescOnce sync.Once

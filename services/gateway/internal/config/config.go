@@ -4,7 +4,7 @@ import (
 	"errors"
 	"os"
 
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/config/env"
+	"github.com/alesplll/grask/services/gateway/internal/config/env"
 	"github.com/joho/godotenv"
 )
 

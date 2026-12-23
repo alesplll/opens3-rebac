@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/alesplll/opens3-rebac/services/storage/internal/app"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
+	"github.com/alesplll/grask/services/storage/internal/app"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	"go.uber.org/zap"
 )
 

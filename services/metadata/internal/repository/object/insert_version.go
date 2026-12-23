@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
+	"github.com/alesplll/grask/services/metadata/internal/model"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 )
 
 // InsertVersion adds a new version record for an existing object.

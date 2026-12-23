@@ -4,10 +4,10 @@ import (
 	"context"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/repository/object/converter"
-	repoModel "github.com/alesplll/opens3-rebac/services/metadata/internal/repository/object/model"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
+	"github.com/alesplll/grask/services/metadata/internal/model"
+	"github.com/alesplll/grask/services/metadata/internal/repository/object/converter"
+	repoModel "github.com/alesplll/grask/services/metadata/internal/repository/object/model"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 )
 
 const defaultMaxKeys = 1000

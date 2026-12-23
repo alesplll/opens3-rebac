@@ -4,7 +4,7 @@ import (
 	"context"
 	"io"
 
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/model"
+	"github.com/alesplll/grask/services/gateway/internal/model"
 )
 
 type MetadataClient interface {

@@ -2,9 +2,9 @@ package object
 
 import (
 	"github.com/IBM/sarama"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/repository"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/service"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
+	"github.com/alesplll/grask/services/metadata/internal/repository"
+	"github.com/alesplll/grask/services/metadata/internal/service"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 )
 
 type objectService struct {

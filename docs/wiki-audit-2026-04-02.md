@@ -1,4 +1,4 @@
-# Аудит `opens3-rebac.wiki`
+# Аудит `grask.wiki`
 
 > **Архивный аудит на 2026-04-02.** Он сохраняется как история обнаружений и не
 > описывает текущий checkout. Например, Metadata теперь реализован на Go, а часть
@@ -9,7 +9,7 @@
 
 ## Контекст
 
-Проведён аудит страниц в `opens3-rebac.wiki` с проверкой утверждений против текущего состояния репозитория:
+Проведён аудит страниц в `grask.wiki` с проверкой утверждений против текущего состояния репозитория:
 
 - структуры каталогов и сервисов
 - `docker-compose.yml`
@@ -34,10 +34,10 @@
 
 В нескольких местах вики описывает систему как уже состоящую из четырёх рабочих сервисов со сквозным S3 flow:
 
-- `opens3-rebac.wiki/Home.md`
-- `opens3-rebac.wiki/Architecture.md`
-- `opens3-rebac.wiki/Services-—-Gateway.md`
-- `opens3-rebac.wiki/Services-—-Metadata.md`
+- `grask.wiki/Home.md`
+- `grask.wiki/Architecture.md`
+- `grask.wiki/Services-—-Gateway.md`
+- `grask.wiki/Services-—-Metadata.md`
 
 Но текущее состояние репозитория другое:
 
@@ -70,9 +70,9 @@
 
 В вики есть утверждение, что права на `bucket` автоматически наследуются объектам через `PARENT_OF`. На этом завязаны:
 
-- `opens3-rebac.wiki/Services-—-AuthZ.md`
-- `opens3-rebac.wiki/Services-—-Gateway.md`
-- `opens3-rebac.wiki/Services-—-Utils-—-Kafka.md`
+- `grask.wiki/Services-—-AuthZ.md`
+- `grask.wiki/Services-—-Gateway.md`
+- `grask.wiki/Services-—-Utils-—-Kafka.md`
 
 Но текущая реализация `services/authz/internal/neo4j/store.py` делает `check()` только по:
 
@@ -268,7 +268,7 @@ Storage README прямо говорит, что Kafka-интеграция по
 
 Лучше всего текущему состоянию соответствует:
 
-- `opens3-rebac.wiki/Roadmap.md`
+- `grask.wiki/Roadmap.md`
 
 Почему:
 

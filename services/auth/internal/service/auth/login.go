@@ -3,14 +3,14 @@ package auth
 import (
 	"context"
 
-	"github.com/alesplll/opens3-rebac/services/auth/internal/config"
-	domainerrors "github.com/alesplll/opens3-rebac/services/auth/internal/errors/domain"
-	"github.com/alesplll/opens3-rebac/services/auth/internal/model"
-	conditions "github.com/alesplll/opens3-rebac/services/auth/internal/validator"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/contextx/claimsctx"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys/validate"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/tracing"
+	"github.com/alesplll/grask/services/auth/internal/config"
+	domainerrors "github.com/alesplll/grask/services/auth/internal/errors/domain"
+	"github.com/alesplll/grask/services/auth/internal/model"
+	conditions "github.com/alesplll/grask/services/auth/internal/validator"
+	"github.com/alesplll/grask/shared/pkg/go-kit/contextx/claimsctx"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
+	"github.com/alesplll/grask/shared/pkg/go-kit/sys/validate"
+	"github.com/alesplll/grask/shared/pkg/go-kit/tracing"
 	"go.opentelemetry.io/otel/attribute"
 	"go.uber.org/zap"
 )

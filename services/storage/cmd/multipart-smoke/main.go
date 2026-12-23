@@ -10,7 +10,7 @@ import (
 	"os"
 	"time"
 
-	desc "github.com/alesplll/opens3-rebac/shared/pkg/go/storage/v1"
+	desc "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )

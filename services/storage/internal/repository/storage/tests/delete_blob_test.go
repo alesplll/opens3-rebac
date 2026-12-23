@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	storageRepo "github.com/alesplll/opens3-rebac/services/storage/internal/repository/storage"
+	storageRepo "github.com/alesplll/grask/services/storage/internal/repository/storage"
 	"github.com/stretchr/testify/require"
 )
 

@@ -3,13 +3,13 @@ package app
 import (
 	"context"
 
-	"github.com/alesplll/opens3-rebac/services/storage/internal/config"
-	storageHandler "github.com/alesplll/opens3-rebac/services/storage/internal/handler/storage"
-	"github.com/alesplll/opens3-rebac/services/storage/internal/repository"
-	storageRepository "github.com/alesplll/opens3-rebac/services/storage/internal/repository/storage"
-	"github.com/alesplll/opens3-rebac/services/storage/internal/service"
-	storageService "github.com/alesplll/opens3-rebac/services/storage/internal/service/storage"
-	desc "github.com/alesplll/opens3-rebac/shared/pkg/go/storage/v1"
+	"github.com/alesplll/grask/services/storage/internal/config"
+	storageHandler "github.com/alesplll/grask/services/storage/internal/handler/storage"
+	"github.com/alesplll/grask/services/storage/internal/repository"
+	storageRepository "github.com/alesplll/grask/services/storage/internal/repository/storage"
+	"github.com/alesplll/grask/services/storage/internal/service"
+	storageService "github.com/alesplll/grask/services/storage/internal/service/storage"
+	desc "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 )
 
 type serviceProvider struct {

@@ -7,7 +7,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/alesplll/opens3-rebac/services/auth/internal/config/env"
+	"github.com/alesplll/grask/services/auth/internal/config/env"
 )
 
 func TestNewJWTConfig_TokenTTL(t *testing.T) {

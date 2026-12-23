@@ -1,4 +1,4 @@
-module github.com/alesplll/opens3-rebac/e2e
+module github.com/alesplll/grask/e2e
 
 go 1.24.1
 

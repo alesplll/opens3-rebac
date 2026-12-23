@@ -6,8 +6,8 @@ import (
 	_ "embed"
 	"fmt"
 
-	"github.com/alesplll/opens3-rebac/services/auth/internal/model"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
+	"github.com/alesplll/grask/services/auth/internal/model"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 )
 
 //go:embed session.lua

@@ -3,7 +3,7 @@ package txctx
 import (
 	"context"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/contextx"
+	"github.com/alesplll/grask/shared/pkg/go-kit/contextx"
 	"github.com/jackc/pgx/v4"
 )
 

@@ -28,7 +28,7 @@ Storage отвечает за байты, Metadata — за объектные �
 порядком версий, согласованным membership, выбором самой новой версии и обработкой
 конкурентных записей.
 
-В OpenS3 проще опираться на authoritative pointer в Metadata: после `W` durable
+В Grask проще опираться на authoritative pointer в Metadata: после `W` durable
 записей Metadata фиксирует конкретную committed version и список подтвердивших
 holders. Чтение обращается только к ним и при ошибке пробует следующую реплику.
 

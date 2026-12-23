@@ -1,10 +1,10 @@
-module github.com/alesplll/opens3-rebac/services/users
+module github.com/alesplll/grask/services/users
 
 go 1.24.1
 
 require (
 	github.com/Masterminds/squirrel v1.5.4
-	github.com/alesplll/opens3-rebac/shared v0.0.0-20260401221801-a711779ac92c
+	github.com/alesplll/grask/shared v0.0.0
 	github.com/brianvoe/gofakeit v3.18.0+incompatible
 	github.com/caarlos0/env/v11 v11.3.1
 	github.com/gojuno/minimock/v3 v3.4.7
@@ -62,3 +62,5 @@ require (
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20251022142026-3a174f9686a8 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
+
+replace github.com/alesplll/grask/shared => ../../shared

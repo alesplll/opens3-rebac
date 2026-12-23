@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/gateway/internal/errors/domain_errors"
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/handler/httpapi"
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/model"
-	"github.com/alesplll/opens3-rebac/services/gateway/pkg/mocks"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
+	domainerrors "github.com/alesplll/grask/services/gateway/internal/errors/domain_errors"
+	"github.com/alesplll/grask/services/gateway/internal/handler/httpapi"
+	"github.com/alesplll/grask/services/gateway/internal/model"
+	"github.com/alesplll/grask/services/gateway/pkg/mocks"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 )

@@ -7,7 +7,7 @@ import (
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/kafka"
+	"github.com/alesplll/grask/shared/pkg/go-kit/kafka"
 )
 
 type Logger interface {

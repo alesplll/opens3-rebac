@@ -3,8 +3,8 @@ package user
 import (
 	"context"
 
-	conventer "github.com/alesplll/opens3-rebac/services/users/internal/conventer/user"
-	desc "github.com/alesplll/opens3-rebac/shared/pkg/go/user/v1"
+	conventer "github.com/alesplll/grask/services/users/internal/conventer/user"
+	desc "github.com/alesplll/grask/shared/pkg/go/user/v1"
 )
 
 func (h *handler) Create(ctx context.Context, req *desc.CreateRequest) (*desc.CreateResponse, error) {

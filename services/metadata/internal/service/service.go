@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
+	"github.com/alesplll/grask/services/metadata/internal/model"
 )
 
 type BucketService interface {

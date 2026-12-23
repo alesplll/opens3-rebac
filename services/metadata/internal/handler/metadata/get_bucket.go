@@ -3,7 +3,7 @@ package metadata
 import (
 	"context"
 
-	metadatav1 "github.com/alesplll/opens3-rebac/shared/pkg/go/metadata/v1"
+	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 )
 
 func (h *handler) GetBucket(ctx context.Context, req *metadatav1.GetBucketRequest) (*metadatav1.GetBucketResponse, error) {

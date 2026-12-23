@@ -2,7 +2,7 @@
 
 package mocks
 
-//go:generate minimock -i github.com/alesplll/opens3-rebac/services/metadata/internal/service.ObjectService -o object_service_minimock.go -n ObjectServiceMock -p mocks
+//go:generate minimock -i github.com/alesplll/grask/services/metadata/internal/service.ObjectService -o object_service_minimock.go -n ObjectServiceMock -p mocks
 
 import (
 	"context"
@@ -11,7 +11,7 @@ import (
 	"time"
 	mm_time "time"
 
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
+	"github.com/alesplll/grask/services/metadata/internal/model"
 	"github.com/gojuno/minimock/v3"
 )
 

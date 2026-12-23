@@ -1,5 +1,5 @@
 {
-  "title": "Opens3 \u2014 Quota",
+  "title": "Grask \u2014 Quota",
   "uid": "opens3-quota",
   "description": "gRPC metrics and Redis flush health for the Quota Service.",
   "tags": [

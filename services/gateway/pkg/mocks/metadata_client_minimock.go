@@ -8,7 +8,7 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/model"
+	"github.com/alesplll/grask/services/gateway/internal/model"
 	"github.com/gojuno/minimock/v3"
 )
 

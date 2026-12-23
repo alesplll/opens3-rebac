@@ -5,10 +5,10 @@ import (
 	"errors"
 	"io"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/gateway/internal/errors/domain_errors"
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/model"
+	domainerrors "github.com/alesplll/grask/services/gateway/internal/errors/domain_errors"
+	"github.com/alesplll/grask/services/gateway/internal/model"
 
-	storagev1 "github.com/alesplll/opens3-rebac/shared/pkg/go/storage/v1"
+	storagev1 "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 )
 
 const uploadChunkSize = 64 * 1024

@@ -3,11 +3,11 @@ package tests
 import (
 	"context"
 	"errors"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
+	"github.com/alesplll/grask/services/metadata/internal/model"
 	"testing"
 
-	"github.com/alesplll/opens3-rebac/services/metadata/pkg/mocks"
-	metadatav1 "github.com/alesplll/opens3-rebac/shared/pkg/go/metadata/v1"
+	"github.com/alesplll/grask/services/metadata/pkg/mocks"
+	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 )

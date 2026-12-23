@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/storage/internal/errors/domain_errors"
+	domainerrors "github.com/alesplll/grask/services/storage/internal/errors/domain_errors"
 )
 
 type writeResult struct {

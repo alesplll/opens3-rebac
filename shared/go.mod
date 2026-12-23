@@ -1,4 +1,4 @@
-module github.com/alesplll/opens3-rebac/shared
+module github.com/alesplll/grask/shared
 
 go 1.24.1
 

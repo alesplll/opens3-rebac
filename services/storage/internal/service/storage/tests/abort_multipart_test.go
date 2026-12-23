@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/alesplll/opens3-rebac/services/storage/internal/repository"
-	storageService "github.com/alesplll/opens3-rebac/services/storage/internal/service/storage"
-	"github.com/alesplll/opens3-rebac/services/storage/pkg/mocks"
+	"github.com/alesplll/grask/services/storage/internal/repository"
+	storageService "github.com/alesplll/grask/services/storage/internal/service/storage"
+	"github.com/alesplll/grask/services/storage/pkg/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 )

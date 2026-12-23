@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/metadata/internal/errors/domain_errors"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
-	object "github.com/alesplll/opens3-rebac/services/metadata/internal/service/object"
-	"github.com/alesplll/opens3-rebac/services/metadata/pkg/mocks"
+	domainerrors "github.com/alesplll/grask/services/metadata/internal/errors/domain_errors"
+	"github.com/alesplll/grask/services/metadata/internal/model"
+	object "github.com/alesplll/grask/services/metadata/internal/service/object"
+	"github.com/alesplll/grask/services/metadata/pkg/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 )

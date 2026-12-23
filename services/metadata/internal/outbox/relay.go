@@ -6,9 +6,9 @@ import (
 	"errors"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/kafka"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/logger"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
+	"github.com/alesplll/grask/shared/pkg/go-kit/kafka"
+	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	"github.com/jackc/pgx/v4"
 	"go.uber.org/zap"
 )

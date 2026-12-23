@@ -3,7 +3,7 @@ package ratelimiter
 import (
 	"context"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/ratelimiter"
+	"github.com/alesplll/grask/shared/pkg/go-kit/ratelimiter"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"

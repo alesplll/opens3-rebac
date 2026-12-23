@@ -5,11 +5,11 @@ import (
 	"errors"
 
 	sq "github.com/Masterminds/squirrel"
-	domainerrors "github.com/alesplll/opens3-rebac/services/metadata/internal/errors/domain_errors"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/model"
-	"github.com/alesplll/opens3-rebac/services/metadata/internal/repository/bucket/converter"
-	repoModel "github.com/alesplll/opens3-rebac/services/metadata/internal/repository/bucket/model"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
+	domainerrors "github.com/alesplll/grask/services/metadata/internal/errors/domain_errors"
+	"github.com/alesplll/grask/services/metadata/internal/model"
+	"github.com/alesplll/grask/services/metadata/internal/repository/bucket/converter"
+	repoModel "github.com/alesplll/grask/services/metadata/internal/repository/bucket/model"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	"github.com/jackc/pgconn"
 )
 

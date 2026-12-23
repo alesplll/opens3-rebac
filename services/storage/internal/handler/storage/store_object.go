@@ -1,7 +1,7 @@
 package storage
 
 import (
-	desc "github.com/alesplll/opens3-rebac/shared/pkg/go/storage/v1"
+	desc "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 )
 
 func (h *handler) StoreObject(stream desc.DataStorageService_StoreObjectServer) error {

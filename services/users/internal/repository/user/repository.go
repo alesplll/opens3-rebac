@@ -1,8 +1,8 @@
 package user
 
 import (
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/client/db"
-	"github.com/alesplll/opens3-rebac/services/users/internal/repository"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
+	"github.com/alesplll/grask/services/users/internal/repository"
 )
 
 const (

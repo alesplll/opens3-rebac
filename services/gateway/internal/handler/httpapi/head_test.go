@@ -5,9 +5,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/handler/httpapi"
-	"github.com/alesplll/opens3-rebac/services/gateway/internal/model"
-	"github.com/alesplll/opens3-rebac/services/gateway/pkg/mocks"
+	"github.com/alesplll/grask/services/gateway/internal/handler/httpapi"
+	"github.com/alesplll/grask/services/gateway/internal/model"
+	"github.com/alesplll/grask/services/gateway/pkg/mocks"
 	"github.com/gojuno/minimock/v3"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"

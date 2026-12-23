@@ -1,9 +1,9 @@
-module github.com/alesplll/opens3-rebac/services/gateway
+module github.com/alesplll/grask/services/gateway
 
 go 1.24.1
 
 require (
-	github.com/alesplll/opens3-rebac/shared v0.0.0-20260401221801-a711779ac92c
+	github.com/alesplll/grask/shared v0.0.0
 	github.com/caarlos0/env/v11 v11.3.1
 	github.com/gojuno/minimock/v3 v3.4.7
 	github.com/google/uuid v1.6.0
@@ -57,4 +57,6 @@ require (
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
 
-replace github.com/alesplll/opens3-rebac/shared => ../../shared
+replace github.com/alesplll/grask/shared => ../../shared
+
+replace github.com/alesplll/grask/shared => ../../shared

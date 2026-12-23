@@ -47,7 +47,7 @@ primary/replica и Redis master/replica/Sentinel также разносятся
 
 Stateful dependencies можно поднять проверенными charts/operators либо вынести в
 managed services. Выбор зависит от учебной цели: изучение эксплуатации кластера
-или проверка поведения самих OpenS3 services.
+или проверка поведения сервисов Grask.
 
 ## Probes
 

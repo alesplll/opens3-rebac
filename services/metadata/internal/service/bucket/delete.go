@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/metadata/internal/errors/domain_errors"
+	domainerrors "github.com/alesplll/grask/services/metadata/internal/errors/domain_errors"
 )
 
 type bucketDeletedEvent struct {

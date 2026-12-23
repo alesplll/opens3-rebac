@@ -5,7 +5,7 @@
   <img src="https://img.shields.io/badge/gRPC-Protobuf-00C7B7?logo=google-cloud&logoColor=white" alt="gRPC and Protobuf" />
 </p>
 
-<h1 align="center">OpenS3-ReBAC</h1>
+<h1 align="center">Grask</h1>
 
 <p align="center">
   Учебный монорепозиторий сервисов для объектного хранилища с ReBAC-авторизацией.
@@ -170,7 +170,7 @@ end-to-end flow, сохранив сильную read-after-write видимос
 - [Metadata](services/metadata/README.md)
 - [Storage](services/storage/README.md)
 - [Quota](services/quota/README.md)
-- [GitHub Wiki](https://github.com/alesplll/opens3-rebac/wiki)
+- [GitHub Wiki](https://github.com/alesplll/grask/wiki)
 
 ## Разработка и вклад
 

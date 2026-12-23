@@ -4,11 +4,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/alesplll/opens3-rebac/services/auth/internal/model"
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/tokens"
+	"github.com/alesplll/grask/services/auth/internal/model"
+	"github.com/alesplll/grask/shared/pkg/go-kit/tokens"
 	"github.com/golang-jwt/jwt/v5"
 
-	"github.com/alesplll/opens3-rebac/shared/pkg/go-kit/sys/validate"
+	"github.com/alesplll/grask/shared/pkg/go-kit/sys/validate"
 	"github.com/stretchr/testify/require"
 )
 

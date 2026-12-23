@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"syscall"
 
-	domainerrors "github.com/alesplll/opens3-rebac/services/storage/internal/errors/domain_errors"
-	"github.com/alesplll/opens3-rebac/services/storage/internal/model"
+	domainerrors "github.com/alesplll/grask/services/storage/internal/errors/domain_errors"
+	"github.com/alesplll/grask/services/storage/internal/model"
 )
 
 func (r *repo) StoreBlob(ctx context.Context, blobID string, reader io.Reader) (*model.BlobMeta, error) {
