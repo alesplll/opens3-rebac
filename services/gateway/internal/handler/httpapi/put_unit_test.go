@@ -66,7 +66,7 @@ func TestPutObject(t *testing.T) {
 			name:       "service error is mapped",
 			args:       args{"/objects/bucket/key", "", 4},
 			wantStatus: http.StatusNotFound,
-			wantBody:   "bucket not found\n",
+			wantBody:   `<Error><Code>NoSuchBucket</Code><Message>Not Found</Message><RequestId></RequestId></Error>`,
 			wantCalls:  1,
 			buildMock: func(mc *minimock.Controller, r *http.Request) *mocks.ObjectServiceMock {
 				objects := mocks.NewObjectServiceMock(mc)

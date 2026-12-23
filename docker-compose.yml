@@ -404,8 +404,13 @@ services:
       dockerfile: services/gateway/Dockerfile
     ports:
       - "127.0.0.1:8080:8080"
+    env_file:
+      - path: .gateway.env
+        required: false
     environment:
       GATEWAY_HTTP_ADDR: ":8080"
+      GATEWAY_MAX_OBJECT_BYTES: "${GATEWAY_MAX_OBJECT_BYTES:-5368709120}"
+      AUTHZ_GRPC_ADDR: "authz:50051"
       METADATA_GRPC_ADDR: "metadata:50052"
       METADATA_RPC_TIMEOUT: "${METADATA_RPC_TIMEOUT:-5s}"
       STORAGE_GRPC_ADDR: "storage:50053"
@@ -423,6 +428,8 @@ services:
       - opens3-network
     restart: unless-stopped
     depends_on:
+      authz:
+        condition: service_healthy
       metadata:
         condition: service_healthy
       storage:

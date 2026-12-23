@@ -3,6 +3,7 @@
 **/.cache
 .DS_Store
 **/.DS_Store
+.gateway.env
 *.log
 
 # Host build outputs and Python environments

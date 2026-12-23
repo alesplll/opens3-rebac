@@ -13,7 +13,7 @@ import (
 
 // GetObject godoc
 // @Summary Read the current object version
-// @Description Development-only API. Streams object bytes; range is not supported.
+// @Description SigV4 required. Streams object bytes; range is not supported.
 // @Tags objects
 // @Produce octet-stream
 // @Param bucket path string true "Bucket name"
@@ -25,6 +25,8 @@ import (
 // @Failure 502 {string} string
 // @Failure 503 {string} string
 // @Failure 504 {string} string
+// @Failure 403
+// @Router /{bucket}/{key} [get]
 // @Router /objects/{bucket}/{key} [get]
 func (h *Handler) GetObject(w http.ResponseWriter, r *http.Request) {
 	bucket, key, ok := objectPath(r.URL.Path)
@@ -42,6 +44,10 @@ func (h *Handler) GetObject(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer result.Body.Close()
+	if result.Size > h.limit {
+		fail(w, r, 413, "EntityTooLarge")
+		return
+	}
 	if result.Size < 0 {
 		writeServiceError(w, r, errors.New("invalid object size"))
 		return
@@ -108,6 +114,7 @@ func writeHeaders(w http.ResponseWriter, contentType string, size int64, etag, v
 	w.Header().Set("Content-Length", strconv.FormatInt(size, 10))
 	w.Header().Set("ETag", strconv.Quote(etag))
 	w.Header().Set("X-Object-Version-Id", version)
+	w.Header().Set("X-Amz-Version-Id", version)
 
 }
 
@@ -119,6 +126,8 @@ func writeHeaders(w http.ResponseWriter, contentType string, size int64, etag, v
 // @Param versionId query string false "Version UUID"
 // @Success 200
 // @Failure 404
+// @Failure 403
+// @Router /{bucket}/{key} [head]
 // @Router /objects/{bucket}/{key} [head]
 func (h *Handler) HeadObject(w http.ResponseWriter, r *http.Request) {
 	bucket, key, ok := objectPath(r.URL.Path)
@@ -135,6 +144,11 @@ func (h *Handler) HeadObject(w http.ResponseWriter, r *http.Request) {
 		writeObjectError(w, r, err)
 		return
 	}
+	if meta.Size > h.limit {
+		fail(w, r, 413, "EntityTooLarge")
+		return
+	}
+	w.Header().Set("X-Grask-Object-Id", meta.ObjectID)
 	writeHeaders(w, meta.ContentType, meta.Size, meta.ETag, meta.VersionID)
 	w.WriteHeader(http.StatusOK)
 }

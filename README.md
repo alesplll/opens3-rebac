@@ -17,10 +17,14 @@
 получить метаданные и удалить объект. В бакетах с версионированием обычное удаление
 скрывает ключ и сохраняет историю. Бакеты создаются через gRPC API Metadata.
 
-Grask находится в разработке. Auth управляет сессиями, AuthZ проверяет права по графу
-отношений, а Quota учитывает расход ресурсов. Подключение этих проверок к Gateway
-ещё в работе. До их подключения используйте Gateway только на локальном интерфейсе.
-Для стандартных клиентов AWS CLI и boto3 требуется поддержка SigV4.
+**Проверено с boto3 1.45.7** на локальном стеке Grask. В существующем бакете работают
+`put_object`, `head_object`, `get_object` и `delete_object`. Клиент использует SigV4,
+регион `us-east-1`, path-style и SHA-256 тела. [Настройки и пример](services/gateway/README.md#примеры-использования)
+показывают, как воспроизвести проверку. Полная совместимость с S3 не проверялась.
+
+Gateway проверяет подпись локального ключа и права читателя через AuthZ.
+Создание ключей через Auth и проверка квот в Gateway ещё в работе.
+Используйте сервисы только в доверенной сети.
 
 | Сервис | Реализация | Порт на хосте | Основные зависимости |
 |---|---|---:|---|
@@ -30,16 +34,17 @@ Grask находится в разработке. Auth управляет сес
 | Storage | Go | 50053 | локальная файловая система |
 | Users | Go | 50054 | PostgreSQL |
 | Quota | Rust | 50055 | Redis |
-| [Gateway](services/gateway/README.md) | Go, HTTP API | 8080 (localhost) | Metadata, Storage |
+| [Gateway](services/gateway/README.md) | Go, HTTP API | 8080 (localhost) | Metadata, Storage, AuthZ |
 
 Storage хранит неизменяемые файлы и поддерживает обычную и составную загрузку через
 внутренний gRPC API. Metadata связывает ключи и версии объектов с файлами в Storage.
 
 ## Быстрый старт
 
-Нужны Docker и Docker Compose plugin. Из корня репозитория:
+Нужны Docker, Compose plugin 2.24+, Make и Python 3. Из корня репозитория:
 
 ```bash
+make gateway-keys  # локальные ключи в `.gateway.env`
 docker compose --profile services up --build -d
 docker compose ps
 ```
@@ -113,7 +118,7 @@ Storage записывает blob во временный файл, синхро
 
 ### Gateway
 
-Gateway принимает PUT, GET, HEAD и DELETE по `/objects/{bucket}/{key}`. Для проверки процесса служит `GET /healthz`.
+Gateway принимает PUT, GET, HEAD и DELETE по `/{bucket}/{key}`. `GET /healthz` проверяет процесс, `GET /readyz` проверяет ключи и зависимости.
 Он вызывает Storage и Metadata последовательно и возвращает успех записи только
 после регистрации текущей версии. Подробнее: [Gateway README](services/gateway/README.md).
 

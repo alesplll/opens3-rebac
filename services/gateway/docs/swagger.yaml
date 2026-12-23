@@ -1,12 +1,12 @@
 basePath: /
 info:
   contact: {}
-  description: Development object PUT/GET/HEAD/DELETE without authentication, authorization,
-    quota or S3 compatibility. Do not expose publicly.
-  title: OpenS3 Gateway (development API)
+  description: Object PUT/GET/HEAD/DELETE with S3 SigV4 headers (us-east-1). Swagger
+    UI does not sign requests.
+  title: Grask Gateway
   version: 0.1.0
 paths:
-  /objects/{bucket}/{key}:
+  /{bucket}/{key}:
     delete:
       parameters:
       - description: Bucket name
@@ -28,6 +28,8 @@ paths:
           description: No Content
         "400":
           description: Bad Request
+        "403":
+          description: Forbidden
         "404":
           description: Not Found
         "409":
@@ -36,7 +38,7 @@ paths:
       tags:
       - objects
     get:
-      description: Development-only API. Streams object bytes; range is not supported.
+      description: SigV4 required. Streams object bytes; range is not supported.
       parameters:
       - description: Bucket name
         in: path
@@ -63,6 +65,8 @@ paths:
           description: Bad Request
           schema:
             type: string
+        "403":
+          description: Forbidden
         "404":
           description: Not Found
           schema:
@@ -101,6 +105,8 @@ paths:
       responses:
         "200":
           description: OK
+        "403":
+          description: Forbidden
         "404":
           description: Not Found
       summary: Read object metadata without fetching the blob
@@ -109,9 +115,8 @@ paths:
     put:
       consumes:
       - application/octet-stream
-      description: Development-only API. No authentication, authorization or quota
-        enforcement. A failed response after Storage may have an unknown Metadata
-        outcome; do not retry blindly.
+      description: Requires administrator SigV4 credentials. A failed response after
+        Storage may have an unknown Metadata outcome; do not retry blindly.
       parameters:
       - description: Bucket name
         in: path
@@ -140,6 +145,172 @@ paths:
           description: Bad Request
           schema:
             type: string
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+          schema:
+            type: string
+        "502":
+          description: Bad Gateway
+          schema:
+            type: string
+        "503":
+          description: Service Unavailable
+          schema:
+            type: string
+        "504":
+          description: Gateway Timeout
+          schema:
+            type: string
+        "507":
+          description: Insufficient Storage
+          schema:
+            type: string
+      summary: Store an object in an existing bucket
+      tags:
+      - objects
+  /objects/{bucket}/{key}:
+    delete:
+      parameters:
+      - description: Bucket name
+        in: path
+        name: bucket
+        required: true
+        type: string
+      - description: Object key
+        in: path
+        name: key
+        required: true
+        type: string
+      - description: Version UUID
+        in: query
+        name: versionId
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+        "409":
+          description: Conflict
+      summary: Delete an object or permanently remove a selected version
+      tags:
+      - objects
+    get:
+      description: SigV4 required. Streams object bytes; range is not supported.
+      parameters:
+      - description: Bucket name
+        in: path
+        name: bucket
+        required: true
+        type: string
+      - description: Object key (may contain slashes)
+        in: path
+        name: key
+        required: true
+        type: string
+      - description: Version UUID
+        in: query
+        name: versionId
+        type: string
+      produces:
+      - application/octet-stream
+      responses:
+        "200":
+          description: OK
+          schema:
+            type: file
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+          schema:
+            type: string
+        "502":
+          description: Bad Gateway
+          schema:
+            type: string
+        "503":
+          description: Service Unavailable
+          schema:
+            type: string
+        "504":
+          description: Gateway Timeout
+          schema:
+            type: string
+      summary: Read the current object version
+      tags:
+      - objects
+    head:
+      parameters:
+      - description: Bucket name
+        in: path
+        name: bucket
+        required: true
+        type: string
+      - description: Object key
+        in: path
+        name: key
+        required: true
+        type: string
+      - description: Version UUID
+        in: query
+        name: versionId
+        type: string
+      responses:
+        "200":
+          description: OK
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+      summary: Read object metadata without fetching the blob
+      tags:
+      - objects
+    put:
+      consumes:
+      - application/octet-stream
+      description: Requires administrator SigV4 credentials. A failed response after
+        Storage may have an unknown Metadata outcome; do not retry blindly.
+      parameters:
+      - description: Bucket name
+        in: path
+        name: bucket
+        required: true
+        type: string
+      - description: Object key (may contain slashes)
+        in: path
+        name: key
+        required: true
+        type: string
+      - description: Raw object bytes
+        in: body
+        name: body
+        required: true
+        schema:
+          type: string
+      - description: MIME type
+        in: header
+        name: Content-Type
+        type: string
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: Bad Request
+          schema:
+            type: string
+        "403":
+          description: Forbidden
         "404":
           description: Not Found
           schema:

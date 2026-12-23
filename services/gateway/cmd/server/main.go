@@ -14,9 +14,9 @@ import (
 	"go.uber.org/zap"
 )
 
-// @title OpenS3 Gateway (development API)
+// @title Grask Gateway
 // @version 0.1.0
-// @description Development object PUT/GET/HEAD/DELETE without authentication, authorization, quota or S3 compatibility. Do not expose publicly.
+// @description Object PUT/GET/HEAD/DELETE with S3 SigV4 headers (us-east-1). Swagger UI does not sign requests.
 // @BasePath /
 // @schemes http
 

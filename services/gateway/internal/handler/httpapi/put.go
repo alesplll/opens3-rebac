@@ -7,7 +7,7 @@ import (
 
 // PutObject godoc
 // @Summary Store an object in an existing bucket
-// @Description Development-only API. No authentication, authorization or quota enforcement. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.
+// @Description Requires administrator SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.
 // @Tags objects
 // @Accept octet-stream
 // @Param bucket path string true "Bucket name"
@@ -21,6 +21,8 @@ import (
 // @Failure 503 {string} string
 // @Failure 504 {string} string
 // @Failure 507 {string} string
+// @Failure 403
+// @Router /{bucket}/{key} [put]
 // @Router /objects/{bucket}/{key} [put]
 func (h *Handler) PutObject(w http.ResponseWriter, r *http.Request) {
 	bucket, key, ok := objectPath(r.URL.Path)
@@ -44,5 +46,6 @@ func (h *Handler) PutObject(w http.ResponseWriter, r *http.Request) {
 	}
 	w.Header().Set("ETag", strconv.Quote(result.ETag))
 	w.Header().Set("X-Object-Version-Id", result.VersionID)
+	w.Header().Set("X-Amz-Version-Id", result.VersionID)
 	w.WriteHeader(http.StatusOK)
 }

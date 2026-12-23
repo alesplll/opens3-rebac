@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	domainerrors "github.com/alesplll/grask/services/gateway/internal/errors/domain_errors"
+	"github.com/alesplll/grask/services/gateway/internal/sigv4"
 	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	"go.opentelemetry.io/otel/trace"
 	"go.uber.org/zap"
@@ -16,9 +17,9 @@ import (
 const statusClientClosedRequest = 499
 
 func writeServiceError(w http.ResponseWriter, r *http.Request, err error) {
-	code, body := classifyServiceError(err)
+	code, problem := classifyServiceError(err)
 	if r.Context().Err() != nil {
-		code, body = statusClientClosedRequest, "client closed request"
+		code, problem = statusClientClosedRequest, "RequestTimeout"
 	}
 	if code >= http.StatusInternalServerError {
 		logger.Error(r.Context(), "request failed",
@@ -29,34 +30,37 @@ func writeServiceError(w http.ResponseWriter, r *http.Request, err error) {
 		)
 		trace.SpanFromContext(r.Context()).RecordError(err)
 	}
-	http.Error(w, body, code)
+	fail(w, r, code, problem)
 }
 
 func classifyServiceError(err error) (int, string) {
+	var tooLarge *http.MaxBytesError
 	switch {
+	case errors.As(err, &tooLarge):
+		return 413, "EntityTooLarge"
+	case errors.Is(err, sigv4.ErrDigest):
+		return 400, "XAmzContentSHA256Mismatch"
 	case errors.Is(err, domainerrors.ErrBucketNotFound):
-		return http.StatusNotFound, "bucket not found"
+		return 404, "NoSuchBucket"
 	case errors.Is(err, domainerrors.ErrBodyRead):
-		return http.StatusBadRequest, "could not read request body"
-	case errors.Is(err, domainerrors.ErrEmptyStorageStream):
-		return http.StatusBadGateway, err.Error()
+		return 400, "InvalidRequest"
 	case errors.Is(err, domainerrors.ErrInsufficientStorage):
-		return http.StatusInsufficientStorage, http.StatusText(http.StatusInsufficientStorage)
+		return 507, "InternalError"
 	case errors.Is(err, domainerrors.ErrMetadataOverloaded):
-		return http.StatusServiceUnavailable, http.StatusText(http.StatusServiceUnavailable)
+		return 503, "ServiceUnavailable"
 	case errors.Is(err, domainerrors.ErrBlobMissing):
-		return http.StatusBadGateway, http.StatusText(http.StatusBadGateway)
+		return 502, "InternalError"
 	}
-	code := http.StatusBadGateway
 	switch status.Code(err) {
 	case codes.InvalidArgument:
-		code = http.StatusBadRequest
+		return 400, "InvalidRequest"
 	case codes.NotFound:
-		code = http.StatusNotFound
+		return 404, "NoSuchBucket"
 	case codes.Unavailable:
-		code = http.StatusServiceUnavailable
+		return 503, "ServiceUnavailable"
 	case codes.DeadlineExceeded:
-		code = http.StatusGatewayTimeout
+		return 504, "ServiceUnavailable"
+	default:
+		return 502, "InternalError"
 	}
-	return code, http.StatusText(code)
 }

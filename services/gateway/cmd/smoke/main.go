@@ -13,8 +13,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/alesplll/grask/services/gateway/internal/sigv4"
 	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 	"github.com/google/uuid"
+	"github.com/joho/godotenv"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -35,6 +37,23 @@ func main() {
 }
 
 func run(ctx context.Context, gateway, metadata string) error {
+	if err := godotenv.Load(".gateway.env"); err != nil && !os.IsNotExist(err) {
+		return fmt.Errorf("load .gateway.env: check file permissions and dotenv syntax")
+	}
+	keys, err := sigv4.ParseKeys(os.Getenv("GATEWAY_KEYS"))
+	if err != nil {
+		return err
+	}
+	var key sigv4.Key
+	for _, candidate := range keys {
+		if candidate.Admin && (key.ID == "" || candidate.ID < key.ID) {
+			key = candidate
+		}
+	}
+	if key.ID == "" {
+		return fmt.Errorf("GATEWAY_KEYS must include an admin key for the smoke test")
+	}
+
 	conn, err := grpc.NewClient(metadata, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return err
@@ -48,7 +67,7 @@ func run(ctx context.Context, gateway, metadata string) error {
 	for {
 		probeCtx, cancel := context.WithTimeout(ctx, time.Second)
 		_, metaErr := client.HeadBucket(probeCtx, &metadatav1.HeadBucketRequest{BucketName: bucket})
-		req, err := http.NewRequestWithContext(probeCtx, http.MethodGet, gateway+"/healthz", nil)
+		req, err := http.NewRequestWithContext(probeCtx, http.MethodGet, gateway+"/readyz", nil)
 		if err != nil {
 			cancel()
 			return err
@@ -68,7 +87,7 @@ func run(ctx context.Context, gateway, metadata string) error {
 		case <-time.After(250 * time.Millisecond):
 		}
 	}
-	if _, err := client.CreateBucket(ctx, &metadatav1.CreateBucketRequest{Name: bucket, OwnerId: uuid.NewString()}); err != nil {
+	if _, err := client.CreateBucket(ctx, &metadatav1.CreateBucketRequest{Name: bucket, OwnerId: key.User}); err != nil {
 		return fmt.Errorf("create smoke bucket: %w", err)
 	}
 	fmt.Println("Smoke bucket:", bucket)
@@ -84,30 +103,33 @@ func run(ctx context.Context, gateway, metadata string) error {
 		{"chunked", 256*1024 + 13, 19, true},
 		{"nested/binary", 128*1024 + 1, 31, false},
 	} {
-		if err := roundTrip(ctx, httpClient, gateway+"/objects/"+bucket+"/"+tc.key, tc.size, tc.seed, tc.chunked); err != nil {
+		if err := roundTrip(ctx, httpClient, key, gateway+"/"+bucket+"/"+tc.key, tc.size, tc.seed, tc.chunked); err != nil {
 			return fmt.Errorf("%s (%d bytes): %w", tc.key, tc.size, err)
 		}
 		fmt.Printf("PASS %s: %d bytes, chunked=%v\n", tc.key, tc.size, tc.chunked)
 	}
-	if err := checkDelete(ctx, httpClient, gateway+"/objects/"+bucket+"/nested/binary", false); err != nil {
+	if err := checkDelete(ctx, httpClient, key, gateway+"/"+bucket+"/nested/binary", false); err != nil {
 		return err
 	}
 	bucket += "-versioned"
-	if _, err := client.CreateBucket(ctx, &metadatav1.CreateBucketRequest{Name: bucket, OwnerId: uuid.NewString(), VersioningEnabled: true}); err != nil {
+	if _, err := client.CreateBucket(ctx, &metadatav1.CreateBucketRequest{Name: bucket, OwnerId: key.User, VersioningEnabled: true}); err != nil {
 		return err
 	}
-	url := gateway + "/objects/" + bucket + "/history"
-	if err := roundTrip(ctx, httpClient, url, 1024, 23, false); err != nil {
+	url := gateway + "/" + bucket + "/history"
+	if err := roundTrip(ctx, httpClient, key, url, 1024, 23, false); err != nil {
 		return err
 	}
-	return checkDelete(ctx, httpClient, url, true)
+	return checkDelete(ctx, httpClient, key, url, true)
 }
 
 // Deliberately issue the next read without retries, sleeps or a GC barrier.
-func checkDelete(ctx context.Context, client *http.Client, url string, versioned bool) error {
+func checkDelete(ctx context.Context, client *http.Client, key sigv4.Key, url string, versioned bool) error {
 	check := func(method, suffix string, want int, code string) (http.Header, error) {
 		req, err := http.NewRequestWithContext(ctx, method, url+suffix, nil)
 		if err != nil {
+			return nil, err
+		}
+		if err := key.Sign(req, sigv4.EmptyHash, time.Now()); err != nil {
 			return nil, err
 		}
 		res, err := client.Do(req)
@@ -159,7 +181,7 @@ func checkDelete(ctx context.Context, client *http.Client, url string, versioned
 	return nil
 }
 
-func roundTrip(ctx context.Context, client *http.Client, url string, size int64, seed byte, chunked bool) error {
+func roundTrip(ctx context.Context, client *http.Client, key sigv4.Key, url string, size int64, seed byte, chunked bool) error {
 	expected, expectedMD5 := sha256.New(), md5.New()
 	if _, err := io.Copy(io.MultiWriter(expected, expectedMD5), &payload{remaining: size, seed: seed}); err != nil {
 		return err
@@ -176,6 +198,10 @@ func roundTrip(ctx context.Context, client *http.Client, url string, size int64,
 		req.Body = http.NoBody
 	}
 	req.Header.Set("Content-Type", "application/octet-stream")
+	digest := fmt.Sprintf("%x", expected.Sum(nil))
+	if err := key.Sign(req, digest, time.Now()); err != nil {
+		return err
+	}
 	response, err := client.Do(req)
 	if err != nil {
 		return err
@@ -197,6 +223,9 @@ func roundTrip(ctx context.Context, client *http.Client, url string, size int64,
 	if err != nil {
 		return err
 	}
+	if err := key.Sign(get, sigv4.EmptyHash, time.Now()); err != nil {
+		return err
+	}
 	response, err = client.Do(get)
 	if err != nil {
 		return err
@@ -213,7 +242,7 @@ func roundTrip(ctx context.Context, client *http.Client, url string, size int64,
 	if err != nil {
 		return fmt.Errorf("read GET: %w", err)
 	}
-	if n != size || fmt.Sprintf("%x", actual.Sum(nil)) != fmt.Sprintf("%x", expected.Sum(nil)) {
+	if n != size || fmt.Sprintf("%x", actual.Sum(nil)) != digest {
 		return fmt.Errorf("GET bytes mismatch")
 	}
 	return nil

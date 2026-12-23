@@ -3,7 +3,9 @@ package app
 import (
 	"context"
 	"flag"
+	"fmt"
 	"net"
+	"os"
 	"sync"
 	"syscall"
 	"time"
@@ -80,6 +82,9 @@ func (a *App) initConfig(_ context.Context) error {
 		return err
 	}
 
+	if err := os.MkdirAll(config.AppConfig().Storage.DataDir(), 0o755); err != nil {
+		return fmt.Errorf("initialize storage data directory: %w", err)
+	}
 	return nil
 }
 

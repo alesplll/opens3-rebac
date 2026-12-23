@@ -4,6 +4,7 @@ go 1.24.1
 
 require (
 	github.com/alesplll/grask/shared v0.0.0
+	github.com/aws/aws-sdk-go-v2 v1.36.3
 	github.com/caarlos0/env/v11 v11.3.1
 	github.com/gojuno/minimock/v3 v3.4.7
 	github.com/google/uuid v1.6.0
@@ -20,6 +21,7 @@ require (
 
 require (
 	github.com/KyleBanks/depth v1.2.1 // indirect
+	github.com/aws/smithy-go v1.22.2 // indirect
 	github.com/cenkalti/backoff/v5 v5.0.3 // indirect
 	github.com/davecgh/go-spew v1.1.1 // indirect
 	github.com/go-logr/logr v1.4.3 // indirect
@@ -56,7 +58,5 @@ require (
 	gopkg.in/yaml.v2 v2.4.0 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )
-
-replace github.com/alesplll/grask/shared => ../../shared
 
 replace github.com/alesplll/grask/shared => ../../shared

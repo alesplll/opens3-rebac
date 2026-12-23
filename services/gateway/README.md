@@ -14,9 +14,10 @@ UI, нормализованные HTTP-метрики и трассировка
 ```text
 HTTP client → Gateway → Metadata gRPC (bucket и версии)
                       → Storage gRPC (байты blob)
+                      → AuthZ gRPC (проверка чтения и управление правами)
 ```
 
-Для работы с объектами нужны доступные Metadata и один Storage node. Kafka и
+Для работы с объектами нужны Metadata, один Storage и AuthZ. Kafka и
 PostgreSQL остаются зависимостями Metadata, но Gateway к ним напрямую не
 подключается. Внутренние gRPC-соединения в Docker Compose используют plaintext.
 
@@ -25,6 +26,7 @@ PostgreSQL остаются зависимостями Metadata, но Gateway к
 ```text
 cmd/server/                 запуск процесса, выбор файла настроек и обработка сигналов
 cmd/smoke/                  проверка живого HTTP → Metadata/Storage контура
+internal/sigv4/             проверка подписи AWS SDK for Go v2 и SHA-256 потока
 internal/config/env/        загрузка настроек по компонентам из окружения
 internal/app/               загрузка настроек, сборка зависимостей и жизненный цикл HTTP-сервера
 internal/client/            адаптеры Metadata и Storage, streaming и trace propagation
@@ -49,19 +51,43 @@ docs/                       сгенерированная Swagger/OpenAPI 2.0 �
 
 | Метод и путь | Результат |
 |---|---|
-| `PUT /objects/{bucket}/{key}` | сохранить тело и зарегистрировать текущую версию; `200`, `ETag`, `X-Object-Version-Id` |
-| `GET /objects/{bucket}/{key}` | вернуть байты текущей или выбранной версии, `Content-Type`, `Content-Length`, `ETag` |
-| `HEAD /objects/{bucket}/{key}` | заголовки без чтения blob из Storage |
-| `DELETE /objects/{bucket}/{key}` | `204` после фиксации в Metadata |
+| `PUT /{bucket}/{key}` | сохранить тело и зарегистрировать текущую версию; `200`, `ETag`, `X-Object-Version-Id` |
+| `GET /{bucket}/{key}` | вернуть байты текущей или выбранной версии, `Content-Type`, `Content-Length`, `ETag` |
+| `HEAD /{bucket}/{key}` | заголовки без чтения blob из Storage |
+| `DELETE /{bucket}/{key}` | `204` после фиксации в Metadata |
 | `GET /healthz` | `200 ok` при работающем HTTP-процессе |
 | `GET /swagger/index.html` | Swagger UI для HTTP API |
 | `GET /swagger/doc.json` | Swagger/OpenAPI 2.0 схема |
+| `GET /readyz` | 200 при наличии ключей и успешных HealthCheck Metadata, Storage и AuthZ, иначе 503 |
+| `PUT /_grask/grants/{objectUUID}/{userUUID}` | выдать прямое право READ, 204 |
+| `DELETE /_grask/grants/{objectUUID}/{userUUID}` | удалить прямую связь HAS_PERMISSION, 204 |
 
-`key` может содержать `/`. Пустые bucket/key не принимаются. HTTP Range, multipart и S3 authentication пока отсутствуют.
-Объекты доступны только под `/objects/`; прежний путь `/{bucket}/{key}` больше
-не поддерживается. `/swagger/` и `/healthz` относятся к процессу Gateway.
-Bucket `swagger` доступен как `/objects/swagger/{key}`. Health
-проверяет сам процесс, а не готовность Metadata и Storage.
+### Подпись и права
+
+Клиент подписывает запрос в заголовке `Authorization` по AWS SigV4, сервис `s3`,
+регион `us-east-1`. Подпись включает `host`, `x-amz-date`, `x-amz-content-sha256`,
+остальные передаваемые `x-amz-*` и `Content-Type` при наличии. Допуск часов ±15 минут.
+Gateway сверяет SHA-256 в конце потока до завершения записи в Storage.
+Пустые запросы подписываются с SHA-256 пустой строки. Swagger UI подписи не создаёт.
+
+| Операция | Условие доступа |
+|---|---|
+| GET и HEAD текущего объекта | Администратор или `Check(user:<UUID>, READ, object:<UUID из Metadata>)`. Gateway читает именно проверенную версию |
+| GET и HEAD с `versionId` | Только администратор |
+| PUT нового ключа или перезапись | Только администратор установки для всех бакетов |
+| DELETE текущего объекта или версии | Только администратор установки |
+| Выдача и отзыв доступа | Только администратор. Подписанный запрос без тела, UUID объекта из `X-Grask-Object-Id` ответа HEAD, UUID пользователя из конфигурации |
+
+Обычный ключ сам по себе прав не даёт. При недоступности AuthZ проверка чтения
+завершается с 503. Отзыв прямого права не отменяет доступ через группу.
+Путь `/{bucket}/{key}` допускает вложенные ключи до 1024 байт UTF-8. Префиксы
+`/objects/`, `/swagger/` и `/_grask/` зарезервированы. Для таких имён бакетов
+используйте подписанный маршрут `/objects/{bucket}/{key}`.
+
+Ошибки возвращают XML `Error` с `Code`, `Message` и `RequestId`. HEAD возвращает
+только заголовки. Идентификатор запроса доступен в `X-Amz-Request-Id` и `X-Request-Id`.
+Примеры кодов — 403 `AccessDenied`, 404 `NoSuchKey` или `NoSuchVersion`,
+400 `XAmzContentSHA256Mismatch`, 413 `EntityTooLarge`.
 
 ## Данные и основные сценарии
 
@@ -101,6 +127,9 @@ GET, HEAD и DELETE принимают `?versionId=<UUID>`. DELETE с этим �
 
 | Переменная | Локальное значение по умолчанию | Compose |
 |---|---|---|
+| `GATEWAY_KEYS` | JSON-массив ключей | из `.gateway.env` |
+| `AUTHZ_GRPC_ADDR` | `localhost:50051` | `authz:50051` |
+| `GATEWAY_MAX_OBJECT_BYTES` | `5368709120` (5 GiB) | 1–5368709120 байт на PUT, GET и HEAD |
 | `GATEWAY_HTTP_ADDR` | `127.0.0.1:8080` | `:8080` |
 | `METADATA_GRPC_ADDR` | `localhost:50052` | `metadata:50052` |
 | `METADATA_RPC_TIMEOUT` | `5s` | `${METADATA_RPC_TIMEOUT:-5s}` |
@@ -132,8 +161,12 @@ Logger, tracing и metrics загружаются отдельными конф�
 те же общие `OTEL_*` значения для имени сервиса и адреса коллектора;
 `OTEL_ENABLED` по-прежнему одновременно включает tracing и metrics.
 
-Compose публикует HTTP-порт только на `127.0.0.1:8080`, поскольку в этом срезе
-пока нет клиентской аутентификации и авторизации.
+`make gateway-keys` создаёт в корне `.gateway.env` с правами 0600, ключами
+администратора и читателя. Повторный запуск сохраняет файл. Каждый элемент
+`GATEWAY_KEYS` содержит уникальный `id`, уникальный `secret` от 32 байт,
+`user` (UUID) и `admin` (bool). Для ротации обновите файл и пересоздайте
+контейнер Gateway. Храните файл и полный вывод `docker compose config` в секрете.
+Без ключей объектные запросы закрыты. Порт HTTP привязан к `127.0.0.1:8080`.
 
 Размер чанка чтения настраивает Storage, а Gateway использует то же значение для
 своего gRPC receive limit с небольшим запасом под protobuf envelope. В Compose
@@ -146,16 +179,16 @@ Compose публикует HTTP-порт только на `127.0.0.1:8080`, п�
 
 ```bash
 make up-gateway
-docker compose --profile services ps gateway metadata storage
+docker compose --profile services ps gateway metadata storage authz
 ```
 
-Команда поднимает Gateway, Metadata, Storage, оба обработчика удаления,
+Команда поднимает Gateway, AuthZ, Metadata, Storage, оба обработчика удаления,
 `authz-invalidator` и их зависимости. Kafka запускается после проверки готовности ZooKeeper. Bucket должен быть создан заранее через Metadata. Для запуска вне
-Docker поднимите Metadata и Storage, затем:
+Docker поднимите Metadata, Storage и AuthZ, затем:
 
 ```bash
-cd services/gateway
-go run ./cmd/server
+make gateway-keys
+go run ./services/gateway/cmd/server -config-path .gateway.env
 ```
 
 ## Примеры использования
@@ -167,15 +200,39 @@ grpcurl -plaintext -d '{"name":"gateway-demo","owner_id":"11111111-1111-4111-811
   localhost:50052 opens3.metadata.v1.MetadataService/CreateBucket
 ```
 
-После этого:
+Проверено с **boto3 1.45.7** и локальными ключами из `make gateway-keys`.
+Выполните из корня репозитория в виртуальном окружении Python.
 
 ```bash
-printf 'hello' | curl -i -X PUT -H 'Content-Type: text/plain' --data-binary @- \
-  http://127.0.0.1:8080/objects/gateway-demo/example.txt
-curl -i http://127.0.0.1:8080/objects/gateway-demo/example.txt
-curl -i http://127.0.0.1:8080/healthz
-# Swagger UI: http://127.0.0.1:8080/swagger/index.html
+python -m pip install boto3==1.45.7
+python - <<'PYTHON'
+import json
+from pathlib import Path
+import boto3
+from botocore.config import Config
+
+keys = json.loads(Path(".gateway.env").read_text().split("=", 1)[1].strip().strip("'"))
+admin = next(k for k in keys if k["admin"])
+s3 = boto3.client(
+    "s3", endpoint_url="http://127.0.0.1:8080", region_name="us-east-1",
+    aws_access_key_id=admin["id"], aws_secret_access_key=admin["secret"],
+    config=Config(signature_version="s3v4", proxies={}, retries={"max_attempts": 0},
+                  s3={"addressing_style": "path", "payload_signing_enabled": True},
+                  request_checksum_calculation="when_required",
+                  response_checksum_validation="when_required"),
+)
+obj = dict(Bucket="gateway-demo", Key="example.txt")
+s3.put_object(**obj, Body=b"hello")
+print(s3.head_object(**obj)["ContentLength"])
+print(s3.get_object(**obj)["Body"].read())
+s3.delete_object(**obj)
+PYTHON
 ```
+
+Для повторения проверки двух пользователей запустите `make smoke-gateway` и
+передайте имя из строки `Smoke bucket` в `python services/gateway/tests/s3.py <имя-бакета>`.
+Тест использует стандартную пару локальных ключей, проверяет подмену тела,
+выдачу и отзыв права READ. Управление правами через `/_grask/` использует botocore.
 
 ## Наблюдаемость и диагностика
 
@@ -241,9 +298,12 @@ go run ./services/gateway/cmd/smoke -gateway http://127.0.0.1:8080 -metadata 127
 
 ## Ограничения и дальнейшие работы
 
-Этот локальный HTTP endpoint пока не проверяет пользователя и права, не
-резервирует Quota, не поддерживает S3 SigV4 и не обещает атомарность Storage с
-Metadata. Следующий шаг для жизненного цикла версии: `operation_id`, создание
+Проверены одиночные операции с объектами. Virtual-host style, presigned URL,
+`UNSIGNED-PAYLOAD`, `aws-chunked`, дополнительные контрольные суммы S3, Range,
+multipart и HTTP API бакетов пока не поддерживаются. Для обычного HTTP chunked
+нужен заранее вычисленный SHA-256. Ключи локальные, без интеграции с Auth/Users.
+Gateway пока не резервирует Quota и не гарантирует атомарность Storage с Metadata.
+Следующий шаг для жизненного цикла версии: `operation_id`, создание
 pending-версии и отдельная фиксация в Metadata. После этого можно добавить
 восстановление зависших операций.
 
