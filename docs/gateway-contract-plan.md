@@ -1,9 +1,9 @@
 # Gateway: проект политики доступа и событий
 
-Политика доступа и событий предложена 11 сентября 2026 года. Текущие операции
-описаны в [README Gateway](../services/gateway/README.md). Интеграция с Auth,
-AuthZ и Quota находится в планах. Для решения D12 нужно согласовать идентификаторы
-ресурсов и правила проверки доступа.
+В #51 выбран SigV4. [Действующая таблица операций Gateway](../services/gateway/README.md#подпись-и-права)
+описывает локальные ключи, проверку READ по UUID поколения и права администратора.
+Ниже приведён проект расширения политики от 11 сентября 2026 года. Сведения о
+событиях отражают состояние на ту дату, до реализации очистки в #56.
 
 ## Границы ответственности
 
@@ -16,8 +16,7 @@ AuthZ и Quota находится в планах. Для решения D12 н�
 - Storage фиксирует байты, Metadata — видимую версию; общий success barrier
   проходит после обоих шагов.
 
-Bearer JWT сам по себе не реализует внешний SigV4-контракт. Выбор собственного
-HTTP API либо S3 authentication должен быть отдельным решением Gateway.
+Для интеграции с Auth нужно связать ключи SigV4 с подтверждённым UUID пользователя.
 
 ## Предлагаемый mapping операций
 
@@ -26,13 +25,13 @@ HTTP API либо S3 authentication должен быть отдельным р�
 
 | Операция | Ресурс | Предлагаемая проверка | Дополнительное условие |
 |---|---|---|---|
-| GetObject / HeadObject | `object:<bucket>/<key>` | READ | читать конкретную committed version |
+| GetObject / HeadObject | `object:<metadata_object_uuid>` | READ | читать конкретную committed version |
 | ListObjects / HeadBucket | `bucket:<name>` | READ | не подменять object-проверкой |
 | Новый PutObject | `bucket:<name>` | CREATE | ресурс нового object ещё не существует |
-| Overwrite | `object:<bucket>/<key>` | WRITE | смена current pointer после Storage commit |
+| Overwrite | `object:<metadata_object_uuid>` | WRITE | смена current pointer после Storage commit |
 | CreateBucket | ещё нет bucket | authenticated account policy | reserve bucket quota; без Check на вымышленном ресурсе |
 | ListBuckets | учётная запись | authenticated identity | owner_id из identity, не произвольный request |
-| DeleteObject | `object:<bucket>/<key>` | DELETE | отдельно выбрать unversioned/delete marker/permanent version delete |
+| DeleteObject | `object:<metadata_object_uuid>` | DELETE | отдельно выбрать unversioned/delete marker/permanent version delete |
 | DeleteBucket | `bucket:<name>` | ADMIN | lifecycle emptiness и запрет гонки с новыми записями |
 | Initiate multipart | bucket при новом key, object при overwrite | CREATE / WRITE соответственно | durable связь upload с key и initiator |
 | UploadPart / Complete | ресурс, сохранённый в upload intent | повторная CREATE / WRITE по типу загрузки | проверить initiator и допустимое состояние upload |
@@ -99,13 +98,13 @@ bucket/key/owner без durable intent. Delete marker не является ко
 
 ## Ошибки внешнего API
 
-Единого готового HTTP mapping пока нет. Gateway должен учитывать операцию и
+Для новых операций Gateway должен учитывать операцию и
 domain error, а не механически переводить любой gRPC код в один HTTP статус:
 missing bucket, missing key, invalid range, quota denial и временная недоступность
 зависимости имеют разный смысл. `507/QuotaExceeded` может быть расширением проекта,
 но его нельзя объявлять универсальным S3-контрактом.
 
-Для будущих S3 XML errors отдельно фиксируются Code, Message, Resource и RequestId;
+Gateway возвращает XML с Code, Message и RequestId.
 примеры внутренних gRPC errors находятся в README сервисов. `UNAVAILABLE` не
 доказывает, что мутация не произошла, и не делает её повтор безопасным.
 
