@@ -3,6 +3,7 @@ package model
 import "io"
 
 type ObjectMeta struct {
+	ObjectID    string
 	BlobID      string
 	VersionID   string
 	Size        int64

@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"io"
@@ -23,17 +24,17 @@ func TestWriteServiceError(t *testing.T) {
 		err        error
 		canceled   bool
 		wantStatus int
-		wantBody   string
+		wantCode   string
 	}
 	tests := []testCase{
-		{name: "missing bucket", err: fmt.Errorf("wrapped: %w", domainerrors.ErrBucketNotFound), wantStatus: http.StatusNotFound, wantBody: "bucket not found\n"},
-		{name: "body read", err: &domainerrors.BodyReadError{Err: io.ErrUnexpectedEOF}, wantStatus: http.StatusBadRequest, wantBody: "could not read request body\n"},
-		{name: "empty stream", err: domainerrors.ErrEmptyStorageStream, wantStatus: http.StatusBadGateway, wantBody: "storage returned an empty stream\n"},
-		{name: "client gone", err: status.Error(codes.Canceled, "x"), canceled: true, wantStatus: 499, wantBody: "client closed request\n"},
-		{name: "non grpc error", err: errors.New("private detail"), wantStatus: http.StatusBadGateway, wantBody: "Bad Gateway\n"},
-		{name: "insufficient storage", err: fmt.Errorf("%w: %w", domainerrors.ErrInsufficientStorage, status.Error(codes.ResourceExhausted, "x")), wantStatus: http.StatusInsufficientStorage, wantBody: "Insufficient Storage\n"},
-		{name: "metadata overloaded", err: fmt.Errorf("%w: %w", domainerrors.ErrMetadataOverloaded, status.Error(codes.ResourceExhausted, "x")), wantStatus: http.StatusServiceUnavailable, wantBody: "Service Unavailable\n"},
-		{name: "blob missing", err: fmt.Errorf("%w: %w", domainerrors.ErrBlobMissing, status.Error(codes.NotFound, "x")), wantStatus: http.StatusBadGateway, wantBody: "Bad Gateway\n"},
+		{name: "missing bucket", err: fmt.Errorf("wrapped: %w", domainerrors.ErrBucketNotFound), wantStatus: http.StatusNotFound, wantCode: "NoSuchBucket"},
+		{name: "body read", err: &domainerrors.BodyReadError{Err: io.ErrUnexpectedEOF}, wantStatus: http.StatusBadRequest, wantCode: "InvalidRequest"},
+		{name: "empty stream", err: domainerrors.ErrEmptyStorageStream, wantStatus: http.StatusBadGateway, wantCode: "InternalError"},
+		{name: "client gone", err: status.Error(codes.Canceled, "x"), canceled: true, wantStatus: 499, wantCode: "RequestTimeout"},
+		{name: "non grpc error", err: errors.New("private detail"), wantStatus: http.StatusBadGateway, wantCode: "InternalError"},
+		{name: "insufficient storage", err: fmt.Errorf("%w: %w", domainerrors.ErrInsufficientStorage, status.Error(codes.ResourceExhausted, "x")), wantStatus: http.StatusInsufficientStorage, wantCode: "InternalError"},
+		{name: "metadata overloaded", err: fmt.Errorf("%w: %w", domainerrors.ErrMetadataOverloaded, status.Error(codes.ResourceExhausted, "x")), wantStatus: http.StatusServiceUnavailable, wantCode: "ServiceUnavailable"},
+		{name: "blob missing", err: fmt.Errorf("%w: %w", domainerrors.ErrBlobMissing, status.Error(codes.NotFound, "x")), wantStatus: http.StatusBadGateway, wantCode: "InternalError"},
 	}
 	for _, tc := range []struct {
 		code   codes.Code
@@ -56,8 +57,17 @@ func TestWriteServiceError(t *testing.T) {
 		{codes.Internal, http.StatusBadGateway},
 		{codes.DataLoss, http.StatusBadGateway},
 	} {
+		problem := "InternalError"
+		switch tc.status {
+		case 404:
+			problem = "NoSuchBucket"
+		case 400:
+			problem = "InvalidRequest"
+		case 503, 504:
+			problem = "ServiceUnavailable"
+		}
 		tests = append(tests, testCase{
-			name: tc.code.String(), err: status.Error(tc.code, "private detail"), wantStatus: tc.status, wantBody: http.StatusText(tc.status) + "\n",
+			name: tc.code.String(), err: status.Error(tc.code, "private detail"), wantStatus: tc.status, wantCode: problem,
 		})
 	}
 	for _, tt := range tests {
@@ -71,7 +81,10 @@ func TestWriteServiceError(t *testing.T) {
 			}
 			writeServiceError(response, request, tt.err)
 			require.Equal(t, tt.wantStatus, response.Code)
-			require.Equal(t, tt.wantBody, response.Body.String())
+			var result errorResponse
+			require.NoError(t, xml.Unmarshal(response.Body.Bytes(), &result))
+			require.Equal(t, tt.wantCode, result.Code)
+			require.NotContains(t, result.Message, "private detail")
 		})
 	}
 }

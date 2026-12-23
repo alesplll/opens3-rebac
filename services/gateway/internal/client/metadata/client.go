@@ -55,6 +55,7 @@ func (c *client) GetObject(ctx context.Context, bucket, key, version string) (mo
 		return model.ObjectMeta{}, mapError(err)
 	}
 	return model.ObjectMeta{
+		ObjectID:    response.GetObjectId(),
 		BlobID:      response.GetBlobId(),
 		VersionID:   response.GetVersionId(),
 		Size:        response.GetSizeBytes(),

@@ -18,7 +18,7 @@ func versionParam(w http.ResponseWriter, r *http.Request) (string, bool) {
 	invalidVersion := present && (len(versions) != 1 || len(versions[0]) != 36 || uuid.Validate(versions[0]) != nil)
 	unknownDeleteParam := r.Method == http.MethodDelete && len(q) > 0 && (!present || len(q) != 1)
 	if err != nil || invalidVersion || unknownDeleteParam {
-		http.Error(w, "invalid versionId", http.StatusBadRequest)
+		fail(w, r, 400, "InvalidArgument")
 		return "", false
 	}
 	return q.Get("versionId"), true
@@ -37,11 +37,11 @@ func writeObjectError(w http.ResponseWriter, r *http.Request, err error) {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
-		http.Error(w, code, http.StatusNotFound)
+		fail(w, r, 404, code)
 		return
 	}
 	if status.Code(err) == codes.FailedPrecondition && r.Method == http.MethodDelete {
-		http.Error(w, "object busy", http.StatusConflict)
+		fail(w, r, 409, "OperationAborted")
 		return
 	}
 	writeServiceError(w, r, err)
@@ -57,6 +57,8 @@ func writeObjectError(w http.ResponseWriter, r *http.Request, err error) {
 // @Failure 400
 // @Failure 404
 // @Failure 409
+// @Failure 403
+// @Router /{bucket}/{key} [delete]
 // @Router /objects/{bucket}/{key} [delete]
 func (h *Handler) DeleteObject(w http.ResponseWriter, r *http.Request) {
 	bucket, key, ok := objectPath(r.URL.Path)
@@ -75,6 +77,7 @@ func (h *Handler) DeleteObject(w http.ResponseWriter, r *http.Request) {
 	}
 	if result.VersionID != "" {
 		w.Header().Set("X-Object-Version-Id", result.VersionID)
+		w.Header().Set("X-Amz-Version-Id", result.VersionID)
 	}
 	if result.DeleteMarker {
 		w.Header().Set("X-Amz-Delete-Marker", "true")

@@ -12,12 +12,13 @@ import (
 
 type Handler struct {
 	objects service.ObjectService
+	limit   int64
 	swagger http.Handler
 }
 
-func NewHandler(objects service.ObjectService) http.Handler {
+func newHandler(objects service.ObjectService, limit int64) http.Handler {
 	return &Handler{
-		objects: objects,
+		objects: objects, limit: limit,
 		swagger: httpSwagger.Handler(httpSwagger.URL("/swagger/doc.json")),
 	}
 }

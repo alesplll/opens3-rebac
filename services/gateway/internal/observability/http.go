@@ -71,12 +71,18 @@ func methodLabel(method string) string {
 
 func routeName(path string) string {
 	switch {
+	case path == "/readyz":
+		return "/readyz"
+	case strings.HasPrefix(path, "/_grask/"):
+		return "/_grask/*"
 	case path == "/healthz":
 		return "/healthz"
 	case strings.HasPrefix(path, "/swagger/"):
 		return "/swagger/*"
 	case strings.HasPrefix(path, "/objects/") && strings.Contains(strings.TrimPrefix(path, "/objects/"), "/"):
 		return "/objects/{bucket}/{key}"
+	case strings.Count(path, "/") >= 2:
+		return "/{bucket}/{key}"
 	default:
 		return "unmatched"
 	}

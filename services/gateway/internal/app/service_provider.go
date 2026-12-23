@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"net/http"
@@ -14,6 +15,7 @@ import (
 	"github.com/alesplll/grask/services/gateway/internal/service"
 	objectservice "github.com/alesplll/grask/services/gateway/internal/service/object"
 	"github.com/alesplll/grask/shared/pkg/go-kit/tracing"
+	authzv1 "github.com/alesplll/grask/shared/pkg/go/authz/v1"
 	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 	storagev1 "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 	"google.golang.org/grpc"
@@ -23,6 +25,7 @@ import (
 type serviceProvider struct {
 	config *config.Config
 
+	authzConn      *grpc.ClientConn
 	metadataConn   *grpc.ClientConn
 	storageConn    *grpc.ClientConn
 	metadataClient client.MetadataClient
@@ -97,7 +100,28 @@ func (s *serviceProvider) ObjectHandler() (http.Handler, error) {
 		if err != nil {
 			return nil, err
 		}
-		s.objectHandler = httpapi.NewHandler(objects)
+		conn, err := grpc.NewClient(s.config.AuthZAddress, grpc.WithTransportCredentials(insecure.NewCredentials()),
+			grpc.WithUnaryInterceptor(tracing.UnaryClientInterceptor("gateway.authz")))
+		if err != nil {
+			return nil, fmt.Errorf("create AuthZ client: %w", err)
+		}
+		s.authzConn = conn
+		permissions := authzv1.NewPermissionServiceClient(conn)
+		metadata := metadatav1.NewMetadataServiceClient(s.metadataConn)
+		storage := storagev1.NewDataStorageServiceClient(s.storageConn)
+		ready := func(ctx context.Context) bool {
+			m, err := metadata.HealthCheck(ctx, &metadatav1.HealthCheckRequest{})
+			if err != nil || m.GetStatus() != metadatav1.HealthCheckResponse_SERVING {
+				return false
+			}
+			st, err := storage.HealthCheck(ctx, &storagev1.HealthCheckRequest{})
+			if err != nil || st.GetStatus() != storagev1.HealthCheckResponse_SERVING {
+				return false
+			}
+			a, err := permissions.HealthCheck(ctx, &authzv1.HealthCheckRequest{})
+			return err == nil && a.GetStatus() == authzv1.HealthCheckResponse_SERVING
+		}
+		s.objectHandler = httpapi.NewGateway(objects, s.config.Keys, permissions, ready, s.config.MaxObjectBytes)
 	}
 	return s.objectHandler, nil
 }
@@ -105,6 +129,9 @@ func (s *serviceProvider) ObjectHandler() (http.Handler, error) {
 func (s *serviceProvider) Close() error {
 	s.closeOnce.Do(func() {
 		var errs []error
+		if s.authzConn != nil {
+			errs = append(errs, s.authzConn.Close())
+		}
 		if s.storageConn != nil {
 			if err := s.storageConn.Close(); err != nil {
 				errs = append(errs, fmt.Errorf("close Storage client: %w", err))

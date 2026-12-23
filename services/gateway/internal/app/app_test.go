@@ -2,6 +2,9 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -10,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alesplll/grask/services/gateway/internal/sigv4"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/connectivity"
 )
@@ -65,12 +69,20 @@ func TestConfiguredClientsAreReused(t *testing.T) {
 }
 
 func TestUnavailableMetadataDoesNotReturnHTTPSuccess(t *testing.T) {
-	a := newTestApp(t, nil)
+	key := sigv4.Key{ID: "test", Secret: strings.Repeat("x", 32), Admin: true, User: "88fee56a-11de-4e31-b528-2ac5d13c8603"}
+	raw, err := json.Marshal([]sigv4.Key{key})
+	require.NoError(t, err)
+	a := newTestApp(t, map[string]string{"GATEWAY_KEYS": string(raw)})
 	for _, method := range []string{http.MethodPut, http.MethodGet} {
 		t.Run(method, func(t *testing.T) {
 			ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 			defer cancel()
-			req := httptest.NewRequest(method, "/objects/fixture/key", strings.NewReader("data")).WithContext(ctx)
+			data := ""
+			if method == http.MethodPut {
+				data = "data"
+			}
+			req := httptest.NewRequest(method, "/fixture/key", strings.NewReader(data)).WithContext(ctx)
+			require.NoError(t, key.Sign(req, fmt.Sprintf("%x", sha256.Sum256([]byte(data))), time.Now()))
 			response := httptest.NewRecorder()
 			a.httpServer.Handler.ServeHTTP(response, req)
 			require.Equal(t, http.StatusServiceUnavailable, response.Code)

@@ -2,12 +2,16 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/alesplll/grask/services/gateway/internal/sigv4"
 	"github.com/alesplll/grask/services/gateway/internal/testkit"
 	"github.com/stretchr/testify/require"
 )
@@ -32,7 +36,11 @@ func TestMetadataTimeoutThroughHTTP(t *testing.T) {
 				return ctx.Err()
 			}
 			address := upstream.ListenTCP(t)
+			key := sigv4.Key{ID: "test", Secret: strings.Repeat("x", 32), Admin: true, User: "88fee56a-11de-4e31-b528-2ac5d13c8603"}
+			raw, err := json.Marshal([]sigv4.Key{key})
+			require.NoError(t, err)
 			a := newTestApp(t, map[string]string{
+				"GATEWAY_KEYS":         string(raw),
 				"METADATA_GRPC_ADDR":   address,
 				"STORAGE_GRPC_ADDR":    address,
 				"METADATA_RPC_TIMEOUT": "200ms",
@@ -42,8 +50,13 @@ func TestMetadataTimeoutThroughHTTP(t *testing.T) {
 			client := server.Client()
 			client.Timeout = 3 * time.Second
 
-			request, err := http.NewRequest(tt.method, server.URL+"/objects/"+testkit.Bucket+"/key", strings.NewReader("data"))
+			data := ""
+			if tt.method == http.MethodPut {
+				data = "data"
+			}
+			request, err := http.NewRequest(tt.method, server.URL+"/objects/"+testkit.Bucket+"/key", strings.NewReader(data))
 			require.NoError(t, err)
+			require.NoError(t, key.Sign(request, fmt.Sprintf("%x", sha256.Sum256([]byte(data))), time.Now()))
 			start := time.Now()
 			response, err := client.Do(request)
 			require.NoError(t, err)

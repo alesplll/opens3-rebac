@@ -95,6 +95,7 @@ func TestParseKeys(t *testing.T) {
 		{name: "valid key", raw: "[" + entry + "]", valid: true},
 		{name: "invalid JSON", raw: "["},
 		{name: "duplicate ID", raw: "[" + entry + "," + entry + "]"},
+		{name: "duplicate secret", raw: "[" + entry + "," + strings.Replace(entry, "example", "other", 1) + "]"},
 		{name: "invalid ID", raw: "[" + strings.Replace(entry, "example", "bad/id", 1) + "]"},
 		{name: "short secret", raw: "[" + strings.Replace(entry, vectorSecret, "short", 1) + "]"},
 		{name: "invalid user", raw: "[" + strings.Replace(entry, vectorUser, "invalid", 1) + "]"},

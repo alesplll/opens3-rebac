@@ -43,11 +43,13 @@ func ParseKeys(raw string) (Keys, error) {
 		return nil, invalid
 	}
 	keys := Keys{}
+	secrets := map[string]bool{}
 	for _, k := range entries {
 		id, err := uuid.Parse(k.User)
-		if !idPattern.MatchString(k.ID) || len(k.Secret) < 32 || err != nil || id == uuid.Nil || id.String() != k.User || keys[k.ID].ID != "" {
+		if secrets[k.Secret] || !idPattern.MatchString(k.ID) || len(k.Secret) < 32 || err != nil || id == uuid.Nil || id.String() != k.User || keys[k.ID].ID != "" {
 			return nil, invalid
 		}
+		secrets[k.Secret] = true
 		keys[k.ID] = k
 	}
 	return keys, nil

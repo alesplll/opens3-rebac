@@ -108,6 +108,7 @@ func (a *App) initHTTPServer() error {
 	a.httpServer = &http.Server{
 		Handler:           observed,
 		ReadHeaderTimeout: 5 * time.Second,
+		MaxHeaderBytes:    32 << 10,
 		IdleTimeout:       60 * time.Second,
 	}
 	return nil

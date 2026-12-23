@@ -81,7 +81,7 @@ func TestGetObject(t *testing.T) {
 			wantCalls:  1,
 			args:       args{"/objects/bucket/key"},
 			wantStatus: http.StatusNotFound,
-			wantBody:   "NoSuchKey\n",
+			wantBody:   `<Error><Code>NoSuchKey</Code><Message>Not Found</Message><RequestId></RequestId></Error>`,
 			buildMock: func(mc *minimock.Controller, r *http.Request, _ *trackedBody) *mocks.ObjectServiceMock {
 				objects := mocks.NewObjectServiceMock(mc)
 				objects.GetMock.Expect(r.Context(), "bucket", "key", "").Return(model.GetResult{}, status.Error(codes.NotFound, "private detail"))
