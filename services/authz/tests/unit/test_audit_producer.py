@@ -1,54 +1,46 @@
-"""Unit tests for the audit event payload, with Kafka replaced by a recorder."""
+"""Broker acknowledgements control outbox deletion."""
 import json
-from pathlib import Path
-import sys
+from unittest.mock import MagicMock
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+import pytest
 
-from internal.types import Tuple
 from internal.repositories.kafka.producer import AuditProducer
+from internal.repositories.cache.invalidation_consumer import CacheInvalidationConsumer
 
 
-class _FakeKafkaProducer:
-    """Records payloads instead of sending them to a broker."""
-
-    def __init__(self):
-        self.payloads = []
-
-    def produce(self, topic, value, callback=None):
-        self.payloads.append(json.loads(value.decode("utf-8")))
-
-    def poll(self, _timeout):
-        return 0
-
-
-def _producer_with(kafka):
-    """Wire an AuditProducer to a fake; __init__ would build a real one."""
+def test_acknowledge_only_confirmed_events_and_preserve_graph_time():
     producer = AuditProducer.__new__(AuditProducer)
-    producer.producer = kafka
+    producer.producer = MagicMock()
     producer.topic = "auth-changes"
-    return producer
+    worker = CacheInvalidationConsumer.__new__(CacheInvalidationConsumer)
+    worker.producer = producer
+    worker.store = MagicMock()
+    change = dict(event_type="tuple_removed", timestamp=1789317191374,
+                  subject="user:alex", relation="HAS_PERMISSION", object="doc:1", previous="v1")
+    worker.store.pending_events.return_value = [dict(change, event_id=i) for i in ("a", "b")]
+
+    def flush(timeout):
+        first, second = producer.producer.produce.call_args_list
+        second.kwargs["callback"]("offline", None)
+        first.kwargs["callback"](None, MagicMock())
+
+    producer.producer.flush.side_effect = flush
+    with pytest.raises(RuntimeError, match="acknowledge"):
+        worker.relay()
+    worker.store.acknowledge.assert_called_once_with(["a"])
+    event = json.loads(producer.producer.produce.call_args_list[0].kwargs["value"])
+    assert event["timestamp"] == change["timestamp"]
+    assert event["event_id"] == "a"
+    assert event["tuple"]["actor"] is None
+    assert event["previous"] == "v1"
 
 
-class TestTupleEventTime:
-    def test_uses_the_time_the_database_recorded(self):
-        kafka = _FakeKafkaProducer()
-        producer = _producer_with(kafka)
-
-        producer.send_tuple_event(
-            Tuple("user:alex", "MEMBER_OF", "group:devops"),
-            "tuple_written",
-            1789317191374,
-        )
-
-        assert kafka.payloads[0]["timestamp"] == 1789317191374
-
-    def test_falls_back_to_the_local_clock_when_no_time_is_given(self):
-        kafka = _FakeKafkaProducer()
-        producer = _producer_with(kafka)
-
-        producer.send_tuple_event(Tuple("user:alex", "MEMBER_OF", "group:devops"))
-
-        assert kafka.payloads[0]["timestamp"] > 0
+def test_duplicate_and_reordered_events_only_discard_retired_generations():
+    worker = CacheInvalidationConsumer.__new__(CacheInvalidationConsumer)
+    worker.redis_cache = MagicMock()
+    for previous in ("v2", "v1", "v2", None):
+        worker._handle_event(dict(event_type="tuple_written", previous=previous,
+                                  tuple={"object": "doc:1"}))
+    assert [c.args for c in worker.redis_cache.discard.call_args_list] == [
+        ("doc:1", "v2"), ("doc:1", "v1"), ("doc:1", "v2"),
+    ]

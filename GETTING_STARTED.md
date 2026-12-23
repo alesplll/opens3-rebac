@@ -27,7 +27,7 @@ docker compose ps
 Профиль `services` запускает:
 
 - одноразовые `migrator-users` и `migrator-metadata`;
-- `users`, `auth`, `authz`, `metadata`, `storage`, `quota`, `gateway`;
+- `users`, `auth`, `authz`, `authz-invalidator`, `metadata`, `storage`, `quota`, `gateway`;
 - PostgreSQL для Users и Metadata, Redis, Neo4j, ZooKeeper и Kafka.
 
 Для минимального стенда с одним Storage node и Gateway используйте

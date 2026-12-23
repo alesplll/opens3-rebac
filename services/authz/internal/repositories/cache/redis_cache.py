@@ -1,5 +1,7 @@
 from typing import Optional
 import logging
+import json
+from internal.types import DecisionVersion
 import redis
 from internal.repositories.cache.interfaces import DecisionCache
 
@@ -14,26 +16,29 @@ class RedisDecisionCache(DecisionCache):
         self._prefix = prefix
         logger.info(f"Connected to Redis: {host}:{port}, db {db}")
 
-    def _make_key(self, subject: str, action: str, object_: str) -> str:
-        """Build cache key for decision."""
-        return f"{self._prefix}:{subject}:{action}:{object_}"
+    def _key(self, resource: str, epoch: str) -> str:
+        return f"{self._prefix}:v2:{epoch}:{resource}"
 
-    def get(self, subject: str, action: str, object_: str) -> Optional[bool]:
-        """Return cached decision or None if missing."""
-        key = self._make_key(subject, action, object_)
-        value = self._client.get(key)
-        if value is None:
-            logger.debug(f"Decision cache MISS for key={key}")
-            return None
-        logger.debug(f"Decision cache HIT for key={key}: {value}")
-        return value == "1"
+    @staticmethod
+    def _field(subject: str, action: str, version: DecisionVersion) -> str:
+        return json.dumps([subject, action, version.membership])
 
-    def set(self, subject: str, action: str, object_: str, allowed: bool, ttl_seconds: int) -> None:
-        """Store decision with TTL."""
-        key = self._make_key(subject, action, object_)
-        value = "1" if allowed else "0"
-        self._client.set(name=key, value=value, ex=ttl_seconds)
-        logger.debug(f"Decision cached key={key} value={value} ttl={ttl_seconds}s")
+    def get(self, subject: str, action: str, object_: str, version: DecisionVersion) -> Optional[bool]:
+        value = self._client.hget(self._key(object_, version.resource),
+                                  self._field(subject, action, version))
+        return None if value is None else value == "1"
+
+    def set(self, subject: str, action: str, object_: str, allowed: bool,
+            version: DecisionVersion, ttl_seconds: int) -> None:
+        key = self._key(object_, version.resource)
+        # One absolute deadline for the hash. Later writes cannot extend it.
+        with self._client.pipeline(transaction=True) as pipe:
+            pipe.hset(key, self._field(subject, action, version), int(allowed))
+            pipe.execute_command("EXPIRE", key, ttl_seconds, "NX")
+            pipe.execute()
+
+    def discard(self, resource: str, previous: str) -> None:
+        self._client.unlink(self._key(resource, previous))
 
     def health(self) -> None:
         """Raise if Redis is unreachable."""

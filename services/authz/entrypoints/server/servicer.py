@@ -3,6 +3,7 @@ import grpc
 from shared.pkg.py.authz.v1 import authz_pb2, authz_pb2_grpc
 from shared.pkg.py_kit import logger
 from internal.container import Container
+from internal.permission.service import AuthorizationStateChanged
 from internal.types import Tuple
 
 _ACTION_TO_STR = {
@@ -43,7 +44,10 @@ class PermissionServiceServicer(authz_pb2_grpc.PermissionServiceServicer):
             context.abort(grpc.StatusCode.INVALID_ARGUMENT, "action is required")
 
         logger.debug({}, "Check RPC", subject=request.subject, action=action, object=request.object)
-        allowed, reason = self._rebac.check(request.subject, action, request.object)
+        try:
+            allowed, reason = self._rebac.check(request.subject, action, request.object)
+        except AuthorizationStateChanged as exc:
+            context.abort(grpc.StatusCode.UNAVAILABLE, str(exc))
         logger.info({}, "Check RPC done", subject=request.subject, action=action, object=request.object, allowed=allowed)
         return authz_pb2.CheckResponse(allowed=allowed, reason=reason)
 
