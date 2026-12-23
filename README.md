@@ -56,8 +56,8 @@ make up-e2e
 make test-metadata-integration
 make test-metadata-integration-local
 make up-observability
-make down
-make down-volumes  # удаляет локальные данные volumes
+make down          # остановить все профили текущего Compose-проекта
+make down-volumes  # также удалить его тома с локальными данными
 make generate
 ```
 

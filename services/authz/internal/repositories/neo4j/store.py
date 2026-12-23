@@ -24,15 +24,18 @@ class Neo4jStore:
 
     def __init__(self, uri: str, user: str, password: str):
         self.driver = GraphDatabase.driver(uri, auth=(user, password))
-        # Unique ids also make the two version lookups index seeks.
+        # The server and both workers can race on a fresh database. Managed
+        # transactions retry transient schema deadlocks within the driver limit.
         with self.driver.session() as session:
             for label in NodeLabel:
-                session.run(f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:`{label.value}`) "
-                            "REQUIRE n.id IS UNIQUE").consume()
-            session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (n:AuthzLock) "
-                        "REQUIRE n.name IS UNIQUE").consume()
-            session.run("CREATE CONSTRAINT IF NOT EXISTS FOR (n:AuthzOutbox) "
-                        "REQUIRE n.event_id IS UNIQUE").consume()
+                session.execute_write(self._ensure_unique, label.value, "id")
+            session.execute_write(self._ensure_unique, "AuthzLock", "name")
+            session.execute_write(self._ensure_unique, "AuthzOutbox", "event_id")
+
+    @staticmethod
+    def _ensure_unique(tx, label: str, field: str) -> None:
+        tx.run(f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:`{label}`) "
+               f"REQUIRE n.{field} IS UNIQUE").consume()
 
     def version(self, subject: str, object: str) -> DecisionVersion:
         query = """
