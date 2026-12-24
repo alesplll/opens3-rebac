@@ -1,6 +1,6 @@
 //! Redis repository integration tests.
 //!
-//! Requires a running Redis instance. Skipped automatically if Redis is not available.
+//! Requires a running Redis instance when ignored tests are enabled.
 //! Runs against DB 15 to avoid touching production/dev data.
 //!
 //! Run manually:
@@ -16,9 +16,11 @@ use quota_service::{
 
 const TEST_DB: &str = "redis://localhost:6379/15";
 
-async fn connect() -> Option<RedisRepository> {
+async fn connect() -> RedisRepository {
     let url = std::env::var("TEST_REDIS_URL").unwrap_or_else(|_| TEST_DB.to_string());
-    RedisRepository::connect(&url, 2).await.ok()
+    RedisRepository::connect(&url, 2)
+        .await
+        .expect("Redis must be reachable for integration tests")
 }
 
 // ── flush_usage / load_all_usage ──────────────────────────────────────────────
@@ -26,10 +28,7 @@ async fn connect() -> Option<RedisRepository> {
 #[tokio::test]
 #[ignore = "requires Redis"]
 async fn flush_and_reload_usage_roundtrip() {
-    let Some(repo) = connect().await else {
-        eprintln!("skipping: Redis not available");
-        return;
-    };
+    let repo = connect().await;
 
     let subject = "test:flush_usage_roundtrip";
     let entry = UsageEntry {
@@ -58,9 +57,7 @@ async fn flush_and_reload_usage_roundtrip() {
 #[tokio::test]
 #[ignore = "requires Redis"]
 async fn flush_usage_overwrites_existing_entry() {
-    let Some(repo) = connect().await else {
-        return;
-    };
+    let repo = connect().await;
 
     let subject = "test:flush_overwrite";
 
@@ -97,9 +94,7 @@ async fn flush_usage_overwrites_existing_entry() {
 #[tokio::test]
 #[ignore = "requires Redis"]
 async fn flush_and_get_limit_roundtrip() {
-    let Some(repo) = connect().await else {
-        return;
-    };
+    let repo = connect().await;
 
     let subject = "test:flush_limit_roundtrip";
     let limit = QuotaEntry {
@@ -125,9 +120,7 @@ async fn flush_and_get_limit_roundtrip() {
 #[tokio::test]
 #[ignore = "requires Redis"]
 async fn get_limit_returns_none_for_unknown_subject() {
-    let Some(repo) = connect().await else {
-        return;
-    };
+    let repo = connect().await;
     let got = repo
         .get_limit("test:definitely_does_not_exist_xyz123")
         .await
@@ -140,9 +133,7 @@ async fn get_limit_returns_none_for_unknown_subject() {
 #[tokio::test]
 #[ignore = "requires Redis"]
 async fn delete_subject_removes_usage_and_limit() {
-    let Some(repo) = connect().await else {
-        return;
-    };
+    let repo = connect().await;
 
     let subject = "test:delete_subject";
 
@@ -179,8 +170,6 @@ async fn delete_subject_removes_usage_and_limit() {
 #[tokio::test]
 #[ignore = "requires Redis"]
 async fn health_check_ok_when_redis_available() {
-    let Some(repo) = connect().await else {
-        return;
-    };
+    let repo = connect().await;
     assert!(repo.health().await.is_ok());
 }
