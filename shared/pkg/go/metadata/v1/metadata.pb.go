@@ -1156,7 +1156,10 @@ type ListObjectsRequest struct {
 	// Пустая строка — запрос первой страницы.
 	ContinuationToken string `protobuf:"bytes,3,opt,name=continuation_token,json=continuationToken,proto3" json:"continuation_token,omitempty"`
 	// Максимальное количество объектов в ответе. По умолчанию и максимум: 1000.
-	MaxKeys       int32 `protobuf:"varint,4,opt,name=max_keys,json=maxKeys,proto3" json:"max_keys,omitempty"`
+	MaxKeys int32 `protobuf:"varint,4,opt,name=max_keys,json=maxKeys,proto3" json:"max_keys,omitempty"`
+	// Gateway передаёт оба UUID для проверки вместе с выборкой в одном снимке.
+	OwnerId       string `protobuf:"bytes,5,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	BucketId      string `protobuf:"bytes,6,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1219,13 +1222,29 @@ func (x *ListObjectsRequest) GetMaxKeys() int32 {
 	return 0
 }
 
+func (x *ListObjectsRequest) GetOwnerId() string {
+	if x != nil {
+		return x.OwnerId
+	}
+	return ""
+}
+
+func (x *ListObjectsRequest) GetBucketId() string {
+	if x != nil {
+		return x.BucketId
+	}
+	return ""
+}
+
 type ListObjectsResponse struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Objects []*ObjectInfo          `protobuf:"bytes,1,rep,name=objects,proto3" json:"objects,omitempty"`
 	// Токен для следующей страницы. Пустая строка — данных больше нет.
 	NextContinuationToken string `protobuf:"bytes,2,opt,name=next_continuation_token,json=nextContinuationToken,proto3" json:"next_continuation_token,omitempty"`
 	// true, если есть ещё объекты после текущей страницы.
-	IsTruncated   bool `protobuf:"varint,3,opt,name=is_truncated,json=isTruncated,proto3" json:"is_truncated,omitempty"`
+	IsTruncated bool `protobuf:"varint,3,opt,name=is_truncated,json=isTruncated,proto3" json:"is_truncated,omitempty"`
+	// Подтверждение проверки поколения бакета. Для старых внутренних вызовов пусто.
+	BucketId      string `protobuf:"bytes,4,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1279,6 +1298,13 @@ func (x *ListObjectsResponse) GetIsTruncated() bool {
 		return x.IsTruncated
 	}
 	return false
+}
+
+func (x *ListObjectsResponse) GetBucketId() string {
+	if x != nil {
+		return x.BucketId
+	}
+	return ""
 }
 
 type HealthCheckRequest struct {
@@ -1465,17 +1491,20 @@ const file_metadata_proto_rawDesc = "" +
 	"\rdelete_marker\x18\x05 \x01(\bR\fdeleteMarker\x12\x1b\n" +
 	"\tobject_id\x18\x01 \x01(\tR\bobjectId\x12\x17\n" +
 	"\ablob_id\x18\x02 \x01(\tR\x06blobId\x12\x18\n" +
-	"\asuccess\x18\x03 \x01(\bR\asuccess\"\x97\x01\n" +
+	"\asuccess\x18\x03 \x01(\bR\asuccess\"\xcf\x01\n" +
 	"\x12ListObjectsRequest\x12\x1f\n" +
 	"\vbucket_name\x18\x01 \x01(\tR\n" +
 	"bucketName\x12\x16\n" +
 	"\x06prefix\x18\x02 \x01(\tR\x06prefix\x12-\n" +
 	"\x12continuation_token\x18\x03 \x01(\tR\x11continuationToken\x12\x19\n" +
-	"\bmax_keys\x18\x04 \x01(\x05R\amaxKeys\"\xaa\x01\n" +
+	"\bmax_keys\x18\x04 \x01(\x05R\amaxKeys\x12\x19\n" +
+	"\bowner_id\x18\x05 \x01(\tR\aownerId\x12\x1b\n" +
+	"\tbucket_id\x18\x06 \x01(\tR\bbucketId\"\xc7\x01\n" +
 	"\x13ListObjectsResponse\x128\n" +
 	"\aobjects\x18\x01 \x03(\v2\x1e.opens3.metadata.v1.ObjectInfoR\aobjects\x126\n" +
 	"\x17next_continuation_token\x18\x02 \x01(\tR\x15nextContinuationToken\x12!\n" +
-	"\fis_truncated\x18\x03 \x01(\bR\visTruncated\".\n" +
+	"\fis_truncated\x18\x03 \x01(\bR\visTruncated\x12\x1b\n" +
+	"\tbucket_id\x18\x04 \x01(\tR\bbucketId\".\n" +
 	"\x12HealthCheckRequest\x12\x18\n" +
 	"\aservice\x18\x01 \x01(\tR\aservice\"\xa0\x01\n" +
 	"\x13HealthCheckResponse\x12M\n" +

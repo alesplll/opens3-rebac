@@ -201,6 +201,9 @@ message ListObjectsRequest {
   string continuation_token = 3;
   // Максимальное количество объектов в ответе. По умолчанию и максимум: 1000.
   int32  max_keys           = 4;
+  // Gateway передаёт оба UUID для проверки вместе с выборкой в одном снимке.
+  string owner_id = 5;
+  string bucket_id = 6;
 }
 
 message ListObjectsResponse {
@@ -209,6 +212,8 @@ message ListObjectsResponse {
   string              next_continuation_token = 2;
   // true, если есть ещё объекты после текущей страницы.
   bool                is_truncated           = 3;
+  // Подтверждение проверки поколения бакета. Для старых внутренних вызовов пусто.
+  string bucket_id = 4;
 }
 
 // ─── HealthCheck ──────────────────────────────────────────────────────────────
