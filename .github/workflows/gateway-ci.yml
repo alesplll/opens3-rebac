@@ -46,9 +46,10 @@ jobs:
       - name: Verify SigV4 and ReBAC with boto3
         run: |
           python3 -m venv "$RUNNER_TEMP/sdk"
-          "$RUNNER_TEMP/sdk/bin/pip" install boto3==1.45.7
+          "$RUNNER_TEMP/sdk/bin/pip" install boto3==1.45.7 grpcio==1.80.0 protobuf==6.33.6
           bucket=$(awk '/^Smoke bucket:/ {print $3}' "$RUNNER_TEMP/gateway-smoke.log")
           "$RUNNER_TEMP/sdk/bin/python" services/gateway/tests/s3.py "$bucket"
+          PYTHONPATH=. "$RUNNER_TEMP/sdk/bin/python" services/gateway/tests/identity.py "$bucket"
       - name: Logs on failure
         if: failure()
         run: docker compose --profile services logs --no-color --tail 150
