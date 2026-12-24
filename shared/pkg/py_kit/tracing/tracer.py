@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import logging
 from contextlib import contextmanager
-from typing import Generator, Optional
+from typing import Generator, Optional, Protocol
 
 log = logging.getLogger(__name__)
 
@@ -37,7 +37,7 @@ _service_name: str = ""
 _provider = None  # TracerProvider reference for shutdown
 
 
-class TracingConfig:
+class TracingConfig(Protocol):
     """Protocol — implement this in your service config."""
     def collector_endpoint(self) -> str: ...
     def service_name(self) -> str: ...

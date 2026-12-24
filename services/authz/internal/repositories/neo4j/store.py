@@ -1,4 +1,5 @@
 """Neo4j GraphStore implementation with transitive ReBAC and HAS_PERMISSION levels."""
+
 from neo4j import GraphDatabase
 from typing import List, Optional
 from internal.types import DecisionVersion, Tuple
@@ -34,8 +35,10 @@ class Neo4jStore:
 
     @staticmethod
     def _ensure_unique(tx, label: str, field: str) -> None:
-        tx.run(f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:`{label}`) "
-               f"REQUIRE n.{field} IS UNIQUE").consume()
+        tx.run(
+            f"CREATE CONSTRAINT IF NOT EXISTS FOR (n:`{label}`) "
+            f"REQUIRE n.{field} IS UNIQUE"
+        ).consume()
 
     def version(self, subject: str, object: str) -> DecisionVersion:
         query = """
@@ -49,7 +52,10 @@ class Neo4jStore:
             return DecisionVersion(row["membership"], row["resource"])
 
     def write_tuple(self, tuple_: Tuple) -> Optional[int]:
-        if tuple_.relation == RelationType.HAS_PERMISSION and not is_valid_permission_level(tuple_.level):
+        if (
+            tuple_.relation == RelationType.HAS_PERMISSION
+            and not is_valid_permission_level(tuple_.level)
+        ):
             return None
         return self._mutate(tuple_, delete=False)
 
@@ -59,8 +65,12 @@ class Neo4jStore:
     def _mutate(self, tuple_: Tuple, *, delete: bool) -> Optional[int]:
         """Change the edge, affected versions and durable event in one statement."""
         relation = RelationType(tuple_.relation)
-        subject = f"(subject:`{infer_node_label(tuple_.subject).value}` {{id: $subject_id}})"
-        target = f"(object:`{infer_node_label(tuple_.object).value}` {{id: $object_id}})"
+        subject = (
+            f"(subject:`{infer_node_label(tuple_.subject).value}` {{id: $subject_id}})"
+        )
+        target = (
+            f"(object:`{infer_node_label(tuple_.object).value}` {{id: $object_id}})"
+        )
         edge = f"-[r:`{relation.value}`]->"
         query = ""
         if relation == RelationType.MEMBER_OF:
@@ -106,11 +116,17 @@ class Neo4jStore:
         RETURN e.timestamp AS recorded_at
         """
         with self.driver.session() as session:
-            return _recorded_at(session.run(
-                query, subject_id=tuple_.subject, object_id=tuple_.object,
-                relation=relation.value, level=tuple_.level, actor=tuple_.actor,
-                event_type="tuple_removed" if delete else "tuple_written",
-            ).single())
+            return _recorded_at(
+                session.run(
+                    query,
+                    subject_id=tuple_.subject,
+                    object_id=tuple_.object,
+                    relation=relation.value,
+                    level=tuple_.level,
+                    actor=tuple_.actor,
+                    event_type="tuple_removed" if delete else "tuple_written",
+                ).single()
+            )
 
     def retire_object(self, generation: str) -> int:
         """Remove grants for one immutable Metadata object ID and retire cached decisions."""
@@ -128,17 +144,24 @@ class Neo4jStore:
         RETURN count(*) AS removed
         """
         with self.driver.session() as session:
-            return session.run(query, resource=f"object:{generation}").single(strict=True)["removed"]
+            return session.run(query, resource=f"object:{generation}").single(
+                strict=True
+            )["removed"]
 
     def pending_events(self) -> list[dict]:
         with self.driver.session() as session:
-            return [dict(row["e"]) for row in session.run(
-                "MATCH (e:AuthzOutbox) RETURN e ORDER BY e.timestamp LIMIT 100"
-            )]
+            return [
+                dict(row["e"])
+                for row in session.run(
+                    "MATCH (e:AuthzOutbox) RETURN e ORDER BY e.timestamp LIMIT 100"
+                )
+            ]
 
     def acknowledge(self, ids: list[str]) -> None:
         with self.driver.session() as session:
-            session.run("MATCH (e:AuthzOutbox) WHERE e.event_id IN $ids DELETE e", ids=ids).consume()
+            session.run(
+                "MATCH (e:AuthzOutbox) WHERE e.event_id IN $ids DELETE e", ids=ids
+            ).consume()
 
     def read_tuples(self, subject: str) -> List[Tuple]:
         """Read all outgoing relationships for subject; include level for HAS_PERMISSION."""
@@ -172,11 +195,14 @@ class Neo4jStore:
         labels = (infer_node_label(subject).value, infer_node_label(object).value)
         allowed_levels = ALLOWED_LEVELS_PER_ACTION.get(action)
         if allowed_levels:
-            query = """
+            query = (
+                """
             MATCH (subj:`%s` {id: $subject})-[:MEMBER_OF*0..]->(x)-[p:HAS_PERMISSION]->(res:`%s` {id: $object})
             WHERE p.level IN $allowed_levels
             RETURN count(p) > 0 AS authorized
-            """ % labels
+            """
+                % labels
+            )
             with self.driver.session() as session:
                 r = session.run(
                     query,
@@ -195,11 +221,14 @@ class Neo4jStore:
             logger.warn({}, "Unknown action", action=action)
             return False
 
-        query = """
+        query = (
+            """
         MATCH (subject:`%s` {id: $subject})-[rel]->(target:`%s` {id: $object})
         WHERE type(rel) IN $allowed_rels
         RETURN count(rel) > 0 AS authorized
-        """ % labels
+        """
+            % labels
+        )
         with self.driver.session() as session:
             r = session.run(
                 query,

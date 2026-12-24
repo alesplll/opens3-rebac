@@ -1,4 +1,5 @@
 """Run one independent Kafka consumer group per cleanup target."""
+
 import argparse
 import logging
 import os
@@ -22,7 +23,9 @@ def delete_blob(storage, event: Deletion):
     from shared.pkg.py.storage.v1.storage_pb2 import DeleteObjectRequest
 
     if event.blob_id is not None:
-        result = storage.DeleteObject(DeleteObjectRequest(blob_id=event.blob_id), timeout=10)
+        result = storage.DeleteObject(
+            DeleteObjectRequest(blob_id=event.blob_id), timeout=10
+        )
         if not result.success:
             raise RuntimeError("Storage did not confirm blob deletion")
 
@@ -41,15 +44,27 @@ def main():
     if target == "storage":
         from shared.pkg.py.storage.v1.storage_pb2_grpc import DataStorageServiceStub
 
-        with grpc.insecure_channel(os.getenv("STORAGE_GRPC_ADDR", "localhost:50053")) as channel:
+        with grpc.insecure_channel(
+            os.getenv("STORAGE_GRPC_ADDR", "localhost:50053")
+        ) as channel:
             storage = DataStorageServiceStub(channel)
-            consume(cfg.kafka_bootstrap(), topic, target, lambda event: delete_blob(storage, event))
+            consume(
+                cfg.kafka_bootstrap(),
+                topic,
+                target,
+                lambda event: delete_blob(storage, event),
+            )
     else:
         logger.init(cfg)
         logging.getLogger("neo4j").setLevel(logging.WARNING)
         store = Neo4jStore(cfg.neo4j_uri(), cfg.neo4j_user(), cfg.neo4j_password())
         try:
-            consume(cfg.kafka_bootstrap(), topic, target, lambda event: remove_grants(store, event))
+            consume(
+                cfg.kafka_bootstrap(),
+                topic,
+                target,
+                lambda event: remove_grants(store, event),
+            )
         finally:
             store.close()
 

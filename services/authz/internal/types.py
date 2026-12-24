@@ -1,6 +1,7 @@
 """Shared ReBAC types"""
+
 from dataclasses import dataclass
-from typing import List, Dict, Optional
+from typing import Optional
 import logging
 
 logger = logging.getLogger(__name__)
@@ -9,10 +10,13 @@ logger = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class Tuple:
     """Atomic relationship tuple: (subject, relation, object) with optional level for HAS_PERMISSION."""
+
     subject: str
     relation: str
     object: str
-    level: Optional[str] = None  # For HAS_PERMISSION: "read" | "write" | "create" | "delete" | "admin"
+    level: Optional[str] = (
+        None  # For HAS_PERMISSION: "read" | "write" | "create" | "delete" | "admin"
+    )
     # Who performed the change, taken from the caller's access token.
     # None means unknown, which is a distinct state from "nobody".
     actor: Optional[str] = None

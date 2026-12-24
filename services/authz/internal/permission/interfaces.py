@@ -1,4 +1,5 @@
 """Permission service interfaces."""
+
 from typing import List, Optional, Protocol
 from internal.types import DecisionVersion, Tuple
 

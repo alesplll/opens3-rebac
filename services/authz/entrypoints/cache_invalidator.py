@@ -1,4 +1,5 @@
 """Standalone AuthZ outbox relay and Kafka invalidator."""
+
 import logging
 import sys
 from pathlib import Path
@@ -24,8 +25,10 @@ def main():
     store = Neo4jStore(cfg.neo4j_uri(), cfg.neo4j_user(), cfg.neo4j_password())
     try:
         CacheInvalidationConsumer(
-            cfg.kafka_bootstrap(), RedisDecisionCache(cfg.redis_host(), cfg.redis_port()),
-            store, AuditProducer(cfg.kafka_bootstrap()),
+            cfg.kafka_bootstrap(),
+            RedisDecisionCache(cfg.redis_host(), cfg.redis_port()),
+            store,
+            AuditProducer(cfg.kafka_bootstrap()),
         ).run()
     finally:
         store.close()

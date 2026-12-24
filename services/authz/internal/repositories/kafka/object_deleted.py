@@ -1,4 +1,5 @@
 """Read immutable GC commands. Neither consumer resolves a mutable bucket/key."""
+
 import json
 import logging
 from dataclasses import dataclass
@@ -11,7 +12,7 @@ from internal.repositories.kafka.topics import ensure_topic
 log = logging.getLogger(__name__)
 
 
-def canonical_id(value: str) -> str:
+def canonical_id(value: object) -> str:
     if not isinstance(value, str) or str(UUID(value)) != value:
         raise ValueError("expected canonical UUID")
     return value
@@ -31,7 +32,10 @@ class Deletion:
             raise ValueError("invalid deletion")
         canonical_id(data.get("event_id"))
         generation = canonical_id(data.get("generation"))
-        if generation != data.get("object_id") or type(data.get("retire_object")) is not bool:
+        if (
+            generation != data.get("object_id")
+            or type(data.get("retire_object")) is not bool
+        ):
             raise ValueError("invalid generation or retirement flag")
         if "version_id" not in data or "blob_id" not in data:
             raise ValueError("incomplete cleanup command")
@@ -51,7 +55,9 @@ def process(consumer, message, handler):
         command = Deletion.parse(message.value() or b"")
     except ValueError:
         # Legacy events lack a generation and cannot authorize destructive cleanup.
-        log.warning("Ignoring unsafe deletion at %s:%s", message.partition(), message.offset())
+        log.warning(
+            "Ignoring unsafe deletion at %s:%s", message.partition(), message.offset()
+        )
     else:
         handler(command)
         log.info("Processed deletion at %s:%s", message.partition(), message.offset())
@@ -63,13 +69,15 @@ def process(consumer, message, handler):
 
 def consume(servers: str, topic: str, target: str, handler) -> None:
     ensure_topic(servers, topic)
-    consumer = Consumer({
-        "bootstrap.servers": servers,
-        "group.id": f"object-cleanup-{target}-v1",
-        "auto.offset.reset": "earliest",
-        "enable.auto.commit": False,
-        "enable.auto.offset.store": False,
-    })
+    consumer = Consumer(
+        {
+            "bootstrap.servers": servers,
+            "group.id": f"object-cleanup-{target}-v1",
+            "auto.offset.reset": "earliest",
+            "enable.auto.commit": False,
+            "enable.auto.offset.store": False,
+        }
+    )
     consumer.subscribe([topic])
     try:
         while True:

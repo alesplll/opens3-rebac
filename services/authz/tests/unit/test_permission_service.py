@@ -1,13 +1,8 @@
 """Unit tests for PermissionService with mocked store and cache."""
+
 from unittest.mock import MagicMock
-from pathlib import Path
-import sys
 
 import pytest
-
-REPO_ROOT = Path(__file__).resolve().parents[4]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
 
 from internal.types import Tuple
 from internal.permission.service import PermissionService
@@ -27,8 +22,17 @@ class TestPermissionServiceCheck:
         assert allowed is True
         assert reason == "graph lookup: path found"
         store.check.assert_called_once_with("user:alice", "read", "doc:1")
-        cache.get.assert_called_once_with("user:alice", "read", "doc:1", store.version.return_value)
-        cache.set.assert_called_once_with("user:alice", "read", "doc:1", True, store.version.return_value, ttl_seconds=30)
+        cache.get.assert_called_once_with(
+            "user:alice", "read", "doc:1", store.version.return_value
+        )
+        cache.set.assert_called_once_with(
+            "user:alice",
+            "read",
+            "doc:1",
+            True,
+            store.version.return_value,
+            ttl_seconds=30,
+        )
 
     def test_check_sends_audit_event_on_allow(self):
         store = MagicMock()
@@ -41,7 +45,9 @@ class TestPermissionServiceCheck:
         allowed, _ = svc.check("user:alice", "read", "doc:1")
 
         assert allowed is True
-        audit.send_decision_event.assert_called_once_with("user:alice", "read", "doc:1", True)
+        audit.send_decision_event.assert_called_once_with(
+            "user:alice", "read", "doc:1", True
+        )
 
     def test_check_sends_audit_event_on_deny(self):
         store = MagicMock()
@@ -54,7 +60,9 @@ class TestPermissionServiceCheck:
         allowed, _ = svc.check("user:bob", "write", "doc:2")
 
         assert allowed is False
-        audit.send_decision_event.assert_called_once_with("user:bob", "write", "doc:2", False)
+        audit.send_decision_event.assert_called_once_with(
+            "user:bob", "write", "doc:2", False
+        )
 
     def test_check_sends_audit_event_on_cache_hit(self):
         store = MagicMock()
@@ -68,7 +76,9 @@ class TestPermissionServiceCheck:
         assert allowed is True
         assert reason == "cache hit: granted"
         store.check.assert_not_called()
-        audit.send_decision_event.assert_called_once_with("user:alice", "read", "doc:1", True)
+        audit.send_decision_event.assert_called_once_with(
+            "user:alice", "read", "doc:1", True
+        )
 
     def test_returns_cached_result_without_calling_store(self):
         store = MagicMock()
@@ -132,7 +142,9 @@ class TestPermissionServiceReadTuples:
             Tuple("user:alice", "MEMBER_OF", "group:dev", level=None),
         ]
 
-        svc = PermissionService(store=store, cache=MagicMock(), audit_producer=MagicMock())
+        svc = PermissionService(
+            store=store, cache=MagicMock(), audit_producer=MagicMock()
+        )
         result = svc.read_tuples("user:alice")
 
         assert len(result) == 1
@@ -147,8 +159,11 @@ class TestPermissionServiceServicerHealthCheck:
         """Create servicer with mocked dependencies via a fake container."""
         from entrypoints.server.servicer import PermissionServiceServicer
         from internal.permission.service import PermissionService
+
         container = MagicMock()
-        container.rebac = PermissionService(store=neo4j_mock, cache=redis_mock, audit_producer=MagicMock())
+        container.rebac = PermissionService(
+            store=neo4j_mock, cache=redis_mock, audit_producer=MagicMock()
+        )
         return PermissionServiceServicer(container)
 
     def test_returns_serving_when_all_healthy(self):
@@ -251,7 +266,9 @@ def test_unstable_check_maps_to_unavailable():
     container, context = MagicMock(), MagicMock()
     container.rebac.check.side_effect = AuthorizationStateChanged("retry")
     context.abort.side_effect = grpc.RpcError()
-    request = authz_pb2.CheckRequest(subject="user:a", action=authz_pb2.ACTION_READ, object="doc:1")
+    request = authz_pb2.CheckRequest(
+        subject="user:a", action=authz_pb2.ACTION_READ, object="doc:1"
+    )
     with pytest.raises(grpc.RpcError):
         PermissionServiceServicer(container).Check(request, context)
     context.abort.assert_called_once_with(grpc.StatusCode.UNAVAILABLE, "retry")

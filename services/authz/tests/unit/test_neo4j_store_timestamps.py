@@ -1,11 +1,6 @@
 """Unit tests for where graph timestamps come from: the database, not the service."""
-import re
-from pathlib import Path
-import sys
 
-REPO_ROOT = Path(__file__).resolve().parents[4]
-if str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+import re
 
 from internal.types import Tuple
 from internal.repositories.neo4j.schema import RelationType
@@ -63,7 +58,12 @@ class TestGraphTimestampsComeFromTheDatabase:
         store = _store_with(driver)
 
         store.write_tuple(
-            Tuple("user:alex", RelationType.HAS_PERMISSION.value, "bucket:photos", level="admin")
+            Tuple(
+                "user:alex",
+                RelationType.HAS_PERMISSION.value,
+                "bucket:photos",
+                level="admin",
+            )
         )
 
         query, params = driver.statements[0]
@@ -74,7 +74,9 @@ class TestGraphTimestampsComeFromTheDatabase:
         driver = _FakeDriver()
         store = _store_with(driver)
 
-        store.write_tuple(Tuple("user:alex", RelationType.MEMBER_OF.value, "group:devops"))
+        store.write_tuple(
+            Tuple("user:alex", RelationType.MEMBER_OF.value, "group:devops")
+        )
 
         query, params = driver.statements[0]
         assert _timestamp_sources(query) == {"timestamp()"}
