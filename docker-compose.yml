@@ -192,7 +192,7 @@ services:
       context: .
       dockerfile: services/users/Dockerfile
     ports:
-      - "50054:50054"
+      - "127.0.0.1:50054:50054"
     env_file:
       - services/users/.env
     networks:
@@ -216,9 +216,11 @@ services:
       context: .
       dockerfile: services/auth/Dockerfile
     ports:
-      - "50050:50050"
+      - "127.0.0.1:50050:50050"
     env_file:
       - services/auth/.env
+      - path: .auth.local.env
+        required: false
     networks:
       - opens3-network
     restart: unless-stopped
@@ -410,6 +412,7 @@ services:
     environment:
       GATEWAY_HTTP_ADDR: ":8080"
       GATEWAY_MAX_OBJECT_BYTES: "${GATEWAY_MAX_OBJECT_BYTES:-5368709120}"
+      AUTH_GRPC_ADDR: "auth:50050"
       AUTHZ_GRPC_ADDR: "authz:50051"
       METADATA_GRPC_ADDR: "metadata:50052"
       METADATA_RPC_TIMEOUT: "${METADATA_RPC_TIMEOUT:-5s}"
@@ -428,6 +431,8 @@ services:
       - opens3-network
     restart: unless-stopped
     depends_on:
+      auth:
+        condition: service_healthy
       authz:
         condition: service_healthy
       metadata:

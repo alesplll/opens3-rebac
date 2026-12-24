@@ -4,6 +4,7 @@
 .DS_Store
 **/.DS_Store
 .gateway.env
+.auth.local.env
 *.log
 
 # Host build outputs and Python environments

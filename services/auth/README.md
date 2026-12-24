@@ -195,7 +195,7 @@ SECURITY_LOGIN_ATTEMPTS_WINDOW=30s
 Для локального запуска Gateway команды `make gateway-keys` и `make up-gateway`
 генерируют секреты JWT в корневом файле `.auth.local.env`. Compose использует
 их для подстановки `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET` в контейнер
-Auth. Значения из development `.env` предназначены только для локального запуска.
+Auth. Без секретов сервис не запустится. Удаление файла и повторная генерация изменят ключи подписи и сделают старые JWT недействительными.
 
 Полный набор и значения по умолчанию смотрите в `internal/config` и
 `services/auth/.env`; README перечисляет только параметры основного flow.
@@ -207,8 +207,12 @@ Auth. Значения из development `.env` предназначены тол
 Из корня репозитория:
 
 ```bash
+make gateway-keys
 docker compose --profile services up --build -d redis users
 docker compose --profile services stop auth
+set -a
+. ./.auth.local.env
+set +a
 cd services/auth
 CACHE_HOST=localhost USER_SERVER_GRPC_HOST=localhost OTEL_EXPORTER_OTLP_ENDPOINT=localhost:4317 go run ./cmd/server
 ```
@@ -222,6 +226,7 @@ Go 1.24.1 читает сервисный `.env` относительно тек
 Из корня репозитория:
 
 ```bash
+make gateway-keys
 docker compose --profile services up --build -d users auth
 docker compose logs -f auth
 grpcurl -plaintext localhost:50050 grpc.health.v1.Health/Check
