@@ -67,6 +67,10 @@ var authPattern = regexp.MustCompile(`^AWS4-HMAC-SHA256 Credential=([A-Za-z0-9_-
 // The SDK canonicalizes the escaped S3 path, query and scope. Check the header
 // list too: the signer must not silently skip a header claimed by the caller.
 func (keys Keys) Authenticate(r *http.Request, now time.Time) (Key, string) {
+	return authenticate(r, now, func(id string) (Key, bool) { k, ok := keys[id]; return k, ok })
+}
+
+func authenticate(r *http.Request, now time.Time, lookup func(string) (Key, bool)) (Key, string) {
 	if len(r.Header.Values("Authorization")) != 1 {
 		return Key{}, "AccessDenied"
 	}
@@ -74,7 +78,7 @@ func (keys Keys) Authenticate(r *http.Request, now time.Time) (Key, string) {
 	if match == nil || match[3] != Region {
 		return Key{}, "AuthorizationHeaderMalformed"
 	}
-	k, ok := keys[match[1]]
+	k, ok := lookup(match[1])
 	if !ok {
 		return Key{}, "InvalidAccessKeyId"
 	}

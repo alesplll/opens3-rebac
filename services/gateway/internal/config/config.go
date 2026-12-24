@@ -12,6 +12,7 @@ import (
 
 type Config struct {
 	Keys           sigv4.Keys
+	AuthAddress    string
 	AuthZAddress   string
 	MaxObjectBytes int64
 	HTTP           HTTPConfig
@@ -52,6 +53,7 @@ func Load(path ...string) (*Config, error) {
 		return nil, err
 	}
 	var gateway struct {
+		AuthAddress    string `env:"AUTH_GRPC_ADDR" envDefault:"localhost:50050"`
 		AuthZAddress   string `env:"AUTHZ_GRPC_ADDR" envDefault:"localhost:50051"`
 		MaxObjectBytes int64  `env:"GATEWAY_MAX_OBJECT_BYTES" envDefault:"5368709120"`
 	}
@@ -66,7 +68,7 @@ func Load(path ...string) (*Config, error) {
 		return nil, err
 	}
 	return &Config{
-		Keys: keys, AuthZAddress: gateway.AuthZAddress, MaxObjectBytes: gateway.MaxObjectBytes,
+		Keys: keys, AuthAddress: gateway.AuthAddress, AuthZAddress: gateway.AuthZAddress, MaxObjectBytes: gateway.MaxObjectBytes,
 		HTTP:     httpConfig,
 		Metadata: metadataConfig,
 		Storage:  storageConfig,

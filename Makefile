@@ -176,10 +176,10 @@ test-metadata-integration-local: up-e2e
 
 # Operator credentials are generated once and never printed.
 .PHONY: gateway-keys
-gateway-keys: .gateway.env
+gateway-keys: .gateway.env .auth.local.env
 
-.gateway.env:
-	$(PYTHON) services/gateway/local_keys.py
+.gateway.env .auth.local.env:
+	$(PYTHON) services/gateway/local_keys.py $@
 
 up-services: gateway-keys
 	docker compose --profile services up -d

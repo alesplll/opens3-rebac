@@ -11,6 +11,7 @@ import (
 
 	"github.com/alesplll/grask/services/gateway/internal/service"
 	"github.com/alesplll/grask/services/gateway/internal/sigv4"
+	authv1 "github.com/alesplll/grask/shared/pkg/go/auth/v1"
 	authz "github.com/alesplll/grask/shared/pkg/go/authz/v1"
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
@@ -18,6 +19,8 @@ import (
 )
 
 type Gateway struct {
+	auth        authv1.AuthV1Client
+	sessions    *sigv4.Sessions
 	objects     service.ObjectService
 	routes      http.Handler
 	keys        sigv4.Keys
@@ -26,8 +29,8 @@ type Gateway struct {
 	limit       int64
 }
 
-func NewGateway(objects service.ObjectService, keys sigv4.Keys, permissions authz.PermissionServiceClient, ready func(context.Context) bool, limit int64) http.Handler {
-	return &Gateway{objects: objects, routes: newHandler(objects, limit), keys: keys, permissions: permissions, ready: ready, limit: limit}
+func NewGateway(objects service.ObjectService, keys sigv4.Keys, auth authv1.AuthV1Client, permissions authz.PermissionServiceClient, ready func(context.Context) bool, limit int64) http.Handler {
+	return &Gateway{auth: auth, sessions: sigv4.NewSessions(), objects: objects, routes: newHandler(objects, limit), keys: keys, permissions: permissions, ready: ready, limit: limit}
 }
 
 type errorResponse struct {
@@ -68,7 +71,11 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(200)
 		return
 	}
-	key, problem := g.keys.Authenticate(r, time.Now())
+	if r.URL.Path == "/_grask/credentials" {
+		g.credentials(w, r)
+		return
+	}
+	key, problem := g.sessions.Authenticate(r, g.keys, time.Now())
 	if problem != "" {
 		code := 403
 		if problem == "InvalidRequest" || problem == "InvalidArgument" || problem == "AuthorizationHeaderMalformed" {

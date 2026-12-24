@@ -24,6 +24,7 @@ const (
 	AuthV1_GetRefreshToken_FullMethodName = "/auth_v1.AuthV1/GetRefreshToken"
 	AuthV1_GetAccessToken_FullMethodName  = "/auth_v1.AuthV1/GetAccessToken"
 	AuthV1_ValidateToken_FullMethodName   = "/auth_v1.AuthV1/ValidateToken"
+	AuthV1_GetIdentity_FullMethodName     = "/auth_v1.AuthV1/GetIdentity"
 	AuthV1_Logout_FullMethodName          = "/auth_v1.AuthV1/Logout"
 	AuthV1_RevokeAll_FullMethodName       = "/auth_v1.AuthV1/RevokeAll"
 )
@@ -36,6 +37,8 @@ type AuthV1Client interface {
 	GetRefreshToken(ctx context.Context, in *GetRefreshTokenRequest, opts ...grpc.CallOption) (*GetRefreshTokenResponse, error)
 	GetAccessToken(ctx context.Context, in *GetAccessTokenRequest, opts ...grpc.CallOption) (*GetAccessTokenResponse, error)
 	ValidateToken(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// Verifies the access token in Bearer authorization metadata and returns its identity.
+	GetIdentity(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*GetIdentityResponse, error)
 	// A current refresh token authorizes revocation for its own account only.
 	Logout(ctx context.Context, in *RevokeSessionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	RevokeAll(ctx context.Context, in *RevokeSessionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
@@ -89,6 +92,16 @@ func (c *authV1Client) ValidateToken(ctx context.Context, in *emptypb.Empty, opt
 	return out, nil
 }
 
+func (c *authV1Client) GetIdentity(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*GetIdentityResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetIdentityResponse)
+	err := c.cc.Invoke(ctx, AuthV1_GetIdentity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *authV1Client) Logout(ctx context.Context, in *RevokeSessionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -117,6 +130,8 @@ type AuthV1Server interface {
 	GetRefreshToken(context.Context, *GetRefreshTokenRequest) (*GetRefreshTokenResponse, error)
 	GetAccessToken(context.Context, *GetAccessTokenRequest) (*GetAccessTokenResponse, error)
 	ValidateToken(context.Context, *emptypb.Empty) (*emptypb.Empty, error)
+	// Verifies the access token in Bearer authorization metadata and returns its identity.
+	GetIdentity(context.Context, *emptypb.Empty) (*GetIdentityResponse, error)
 	// A current refresh token authorizes revocation for its own account only.
 	Logout(context.Context, *RevokeSessionRequest) (*emptypb.Empty, error)
 	RevokeAll(context.Context, *RevokeSessionRequest) (*emptypb.Empty, error)
@@ -141,6 +156,9 @@ func (UnimplementedAuthV1Server) GetAccessToken(context.Context, *GetAccessToken
 }
 func (UnimplementedAuthV1Server) ValidateToken(context.Context, *emptypb.Empty) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method ValidateToken not implemented")
+}
+func (UnimplementedAuthV1Server) GetIdentity(context.Context, *emptypb.Empty) (*GetIdentityResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetIdentity not implemented")
 }
 func (UnimplementedAuthV1Server) Logout(context.Context, *RevokeSessionRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method Logout not implemented")
@@ -241,6 +259,24 @@ func _AuthV1_ValidateToken_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AuthV1_GetIdentity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(emptypb.Empty)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AuthV1Server).GetIdentity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AuthV1_GetIdentity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AuthV1Server).GetIdentity(ctx, req.(*emptypb.Empty))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _AuthV1_Logout_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(RevokeSessionRequest)
 	if err := dec(in); err != nil {
@@ -299,6 +335,10 @@ var AuthV1_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ValidateToken",
 			Handler:    _AuthV1_ValidateToken_Handler,
+		},
+		{
+			MethodName: "GetIdentity",
+			Handler:    _AuthV1_GetIdentity_Handler,
 		},
 		{
 			MethodName: "Logout",

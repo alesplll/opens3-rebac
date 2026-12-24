@@ -15,6 +15,7 @@ UI, нормализованные HTTP-метрики и трассировка
 HTTP client → Gateway → Metadata gRPC (bucket и версии)
                       → Storage gRPC (байты blob)
                       → AuthZ gRPC (проверка чтения и управление правами)
+                      → Auth.GetIdentity (выпуск и отзыв временных ключей)
 ```
 
 Для работы с объектами нужны Metadata, один Storage и AuthZ. Kafka и
@@ -58,6 +59,8 @@ docs/                       сгенерированная Swagger/OpenAPI 2.0 �
 | `GET /healthz` | `200 ok` при работающем HTTP-процессе |
 | `GET /swagger/index.html` | Swagger UI для HTTP API |
 | `GET /swagger/doc.json` | Swagger/OpenAPI 2.0 схема |
+| `POST /_grask/credentials` | 200 и временная пара ключей по access JWT |
+| `DELETE /_grask/credentials` | 204, отзыв временного ключа текущего пользователя |
 | `GET /readyz` | 200 при наличии ключей и успешных HealthCheck Metadata, Storage и AuthZ, иначе 503 |
 | `PUT /_grask/grants/{objectUUID}/{userUUID}` | выдать прямое право READ, 204 |
 | `DELETE /_grask/grants/{objectUUID}/{userUUID}` | удалить прямую связь HAS_PERMISSION, 204 |
@@ -128,6 +131,7 @@ GET, HEAD и DELETE принимают `?versionId=<UUID>`. DELETE с этим �
 | Переменная | Локальное значение по умолчанию | Compose |
 |---|---|---|
 | `GATEWAY_KEYS` | JSON-массив ключей | из `.gateway.env` |
+| `AUTH_GRPC_ADDR` | `localhost:50050` | `auth:50050` |
 | `AUTHZ_GRPC_ADDR` | `localhost:50051` | `authz:50051` |
 | `GATEWAY_MAX_OBJECT_BYTES` | `5368709120` (5 GiB) | 1–5368709120 байт на PUT, GET и HEAD |
 | `GATEWAY_HTTP_ADDR` | `127.0.0.1:8080` | `:8080` |
@@ -179,12 +183,12 @@ Logger, tracing и metrics загружаются отдельными конф�
 
 ```bash
 make up-gateway
-docker compose --profile services ps gateway metadata storage authz
+docker compose --profile services ps gateway metadata storage authz auth users
 ```
 
-Команда поднимает Gateway, AuthZ, Metadata, Storage, оба обработчика удаления,
+Команда поднимает Gateway, Auth, Users, AuthZ, Metadata, Storage, оба обработчика удаления,
 `authz-invalidator` и их зависимости. Kafka запускается после проверки готовности ZooKeeper. Bucket должен быть создан заранее через Metadata. Для запуска вне
-Docker поднимите Metadata, Storage и AuthZ, затем:
+Docker поднимите Metadata, Storage и AuthZ. Для обмена JWT запустите также Auth с Redis и Users. Затем выполните команды из корня проекта.
 
 ```bash
 make gateway-keys
@@ -192,6 +196,49 @@ go run ./services/gateway/cmd/server -config-path .gateway.env
 ```
 
 ## Примеры использования
+
+### Временные ключи пользователя
+
+Запустите `make up-gateway`. В отдельном окружении Python из корня репозитория
+установите зависимости. Первую команду клиента выполняет оператор на хосте
+с доступом к внутреннему порту Users. Вторую выполняет пользователь.
+Клиент запрашивает пароль через getpass, обновляет сессию, получает ключ,
+показывает UUID и срок действия, затем отзывает ключ и завершает сессию.
+
+```bash
+python -m pip install grpcio==1.80.0 protobuf==6.33.6 boto3==1.45.7
+python -m examples.grask_session create-user reader@example.com --name Reader
+python -m examples.grask_session session reader@example.com
+```
+
+Для своего приложения используйте [клиент](../../examples/grask_session.py).
+После `Session.login` вызовите `credentials(session.access_token())` и передайте
+поля `id` и `secret` в boto3, как в примере ниже. Права чтения выдаёт администратор
+на UUID пользователя. Повторный POST заменяет текущую пару для всего аккаунта.
+Gateway хранит до 4096 активных пар в памяти одной реплики. При перезапуске
+временные ключи исчезают. Статические ключи из `.gateway.env` действуют отдельно.
+
+POST и DELETE принимают только `Authorization: Bearer <access JWT>` без тела
+и параметров. Gateway вызывает `Auth.GetIdentity` с таймаутом 3 секунды.
+Поля `user` и `expires_at` (Unix, секунды) берутся из ответа Auth. Ключ всегда
+имеет `admin=false`. Неверный JWT даёт 401, недоступность Auth даёт 503.
+`/readyz` проверяет зависимости объектных операций. Сбой Auth блокирует
+обмен и отзыв через JWT, ранее выданные пары продолжают работать до истечения.
+
+По умолчанию access JWT действует 15 минут, refresh JWT — час. Logout в Auth
+отзывает refresh-сессию. Уже выданный access JWT действителен до своего срока
+и позволяет повторно получить ключ. `Session.logout()` сначала запрашивает отзыв
+ключа у Gateway и даже при ошибке вызывает Logout в Auth. Для удалённой работы
+нужны защищённые каналы, пример использует loopback без TLS.
+
+Чтобы проверить доступ через ReBAC, выполните `make smoke-gateway` и подставьте
+имя из строки `Smoke bucket` в команду ниже. Тест создаёт отдельную учётную запись.
+
+```bash
+PYTHONPATH=. python services/gateway/tests/identity.py <имя-бакета>
+```
+
+### Статический ключ администратора
 
 Создайте тестовый bucket через существующий Metadata RPC (нужен `grpcurl`):
 
@@ -294,14 +341,14 @@ go run ./services/gateway/cmd/smoke -gateway http://127.0.0.1:8080 -metadata 127
 хуками: `FailStore`, `FailRetrieve`, `FailMetadata(err, ops...)`, `OnMetadata`,
 `BeforeCommit`, `BeforeNextChunk`. Новый сценарий добавляйте строкой в существующую
 таблицу, а не новым фейком. Всё это дополняет smoke с настоящими сервисами.
-Изменение protobuf для этого первого среза не требуется.
+Для обмена JWT обновите Auth и сгенерированный клиент с RPC `GetIdentity` до запуска Gateway.
 
 ## Ограничения и дальнейшие работы
 
 Проверены одиночные операции с объектами. Virtual-host style, presigned URL,
 `UNSIGNED-PAYLOAD`, `aws-chunked`, дополнительные контрольные суммы S3, Range,
 multipart и HTTP API бакетов пока не поддерживаются. Для обычного HTTP chunked
-нужен заранее вычисленный SHA-256. Ключи локальные, без интеграции с Auth/Users.
+нужен заранее вычисленный SHA-256. Временные ключи рассчитаны на одну реплику Gateway.
 Gateway пока не резервирует Quota и не гарантирует атомарность Storage с Metadata.
 Следующий шаг для жизненного цикла версии: `operation_id`, создание
 pending-версии и отдельная фиксация в Metadata. После этого можно добавить

@@ -57,14 +57,15 @@ pkg/mocks/                   generated mocks для тестов
 
 ## API
 
-[Контракт AuthV1](https://github.com/alesplll/grask/blob/9735e09ba83946387b40749c40f8ea10232df516/shared/api/auth/v1/auth.proto) определяет шесть RPC.
+[Контракт AuthV1](../../shared/api/auth/v1/auth.proto) определяет семь RPC.
 
 | RPC | Результат |
 |---|---|
 | `Login` | refresh token после успешной проверки credentials |
 | `GetRefreshToken` | атомарная замена текущего refresh token |
 | `GetAccessToken` | access token из валидного refresh token |
-| `ValidateToken` | проверка JWT из gRPC metadata |
+| `ValidateToken` | проверка access JWT из gRPC metadata |
+| `GetIdentity` | идентификатор пользователя и срок действия проверенного access JWT |
 | `Logout` | отзывает семью предъявленного активного refresh JWT |
 | `RevokeAll` | отзывает все текущие входы владельца предъявленного активного refresh JWT |
 
@@ -76,11 +77,16 @@ pkg/mocks/                   generated mocks для тестов
 ```text
 Login(email, password) → refresh token
 GetAccessToken(refresh token) → access token
-ValidateToken(access token in metadata) → пустой ответ, gRPC OK
+GetIdentity(access token in metadata) → user_id, expires_at
 ```
 
-`GetRefreshToken` принимает refresh token. `ValidateToken` читает credentials из
-gRPC metadata `authorization: Bearer <access_token>`. Ответ — `google.protobuf.Empty`: RPC проверяет токен, но не возвращает identity вызывающему.
+`GetRefreshToken` принимает refresh token. `GetIdentity` принимает пустой запрос
+и читает access token из одного значения gRPC metadata
+`authorization: Bearer <access_token>`. В ответе `user_id` содержит идентификатор
+пользователя из проверенного токена, а `expires_at` — время его истечения в
+секундах Unix. Отсутствующий, недействительный или просроченный токен,
+а также refresh token дают статус `Unauthenticated`. Успешный `ValidateToken`
+по-прежнему возвращает `google.protobuf.Empty`.
 
 ## Данные и основные сценарии
 
@@ -186,7 +192,10 @@ SECURITY_MAX_LOGIN_ATTEMPTS=6
 SECURITY_LOGIN_ATTEMPTS_WINDOW=30s
 ```
 
-Secrets из development `.env` нельзя использовать в production.
+Для локального запуска Gateway команды `make gateway-keys` и `make up-gateway`
+генерируют секреты JWT в корневом файле `.auth.local.env`. Compose использует
+их для подстановки `ACCESS_TOKEN_SECRET` и `REFRESH_TOKEN_SECRET` в контейнер
+Auth. Без секретов сервис не запустится. Удаление файла и повторная генерация изменят ключи подписи и сделают старые JWT недействительными.
 
 Полный набор и значения по умолчанию смотрите в `internal/config` и
 `services/auth/.env`; README перечисляет только параметры основного flow.
@@ -198,8 +207,12 @@ Secrets из development `.env` нельзя использовать в product
 Из корня репозитория:
 
 ```bash
+make gateway-keys
 docker compose --profile services up --build -d redis users
 docker compose --profile services stop auth
+set -a
+. ./.auth.local.env
+set +a
 cd services/auth
 CACHE_HOST=localhost USER_SERVER_GRPC_HOST=localhost OTEL_EXPORTER_OTLP_ENDPOINT=localhost:4317 go run ./cmd/server
 ```
@@ -213,6 +226,7 @@ Go 1.24.1 читает сервисный `.env` относительно тек
 Из корня репозитория:
 
 ```bash
+make gateway-keys
 docker compose --profile services up --build -d users auth
 docker compose logs -f auth
 grpcurl -plaintext localhost:50050 grpc.health.v1.Health/Check
@@ -236,10 +250,12 @@ grpcurl -plaintext -d '{"email":"docs@example.com","password":"Docs-example-123!
 grpcurl -plaintext -d '{"refresh_token":"<refreshToken>"}' \
   localhost:50050 auth_v1.AuthV1/GetAccessToken
 grpcurl -plaintext -H 'authorization: Bearer <accessToken>' -d '{}' \
-  localhost:50050 auth_v1.AuthV1/ValidateToken
+  localhost:50050 auth_v1.AuthV1/GetIdentity
 ```
 
-В последней команде подставьте полученный `accessToken`. Успех — `{}`, а не UUID.
+В последней команде подставьте полученный `accessToken`. В JSON-ответе
+`grpcurl` выводит поля `userId` и `expiresAt`, последнее в виде строки по
+правилам преобразования `int64` в JSON.
 Refresh обновляется через `auth_v1.AuthV1/GetRefreshToken` с тем же форматом request;
 для последующих запросов сохраните новый JWT и удалите предыдущий.
 
@@ -260,6 +276,8 @@ traces. Graceful shutdown останавливает gRPC server и зареги
 dependencies. Наличие instrumentation означает, что telemetry создаётся, но её
 доставка зависит от настроенного collector. При повторном предъявлении JWT
 Auth пишет предупреждение `refresh replay detected, session revoked` без токена.
+Ошибки `GetIdentity` содержат только причину отказа и не включают значение
+заголовка `authorization` или claims токена.
 В метрики попадают метод RPC, статус и длительность. Не записывайте тела
 запросов и заголовки авторизации при настройке внешнего логирования.
 

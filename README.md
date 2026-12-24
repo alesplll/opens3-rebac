@@ -22,19 +22,20 @@
 регион `us-east-1`, path-style и SHA-256 тела. [Настройки и пример](services/gateway/README.md#примеры-использования)
 показывают, как воспроизвести проверку. Полная совместимость с S3 не проверялась.
 
-Gateway проверяет подпись локального ключа и права читателя через AuthZ.
-Создание ключей через Auth и проверка квот в Gateway ещё в работе.
+Пользователь входит через Auth и [получает временные ключи SigV4](services/gateway/README.md#временные-ключи-пользователя).
+Gateway проверяет подпись и запрашивает у AuthZ права на чтение.
+Проверка квот в Gateway ещё в работе.
 Используйте сервисы только в доверенной сети.
 
 | Сервис | Реализация | Порт на хосте | Основные зависимости |
 |---|---|---:|---|
-| Auth | Go | 50050 | Users, Redis |
+| Auth | Go | 50050 (localhost) | Users, Redis |
 | AuthZ | Python | 50051 | Neo4j, Redis, Kafka |
 | Metadata | Go | 50052 | PostgreSQL, Kafka |
 | Storage | Go | 50053 | локальная файловая система |
-| Users | Go | 50054 | PostgreSQL |
+| Users | Go | 50054 (localhost) | PostgreSQL |
 | Quota | Rust | 50055 | Redis |
-| [Gateway](services/gateway/README.md) | Go, HTTP API | 8080 (localhost) | Metadata, Storage, AuthZ |
+| [Gateway](services/gateway/README.md) | Go, HTTP API | 8080 (localhost) | Metadata, Storage, AuthZ, Auth |
 
 Storage хранит неизменяемые файлы и поддерживает обычную и составную загрузку через
 внутренний gRPC API. Metadata связывает ключи и версии объектов с файлами в Storage.
@@ -44,7 +45,7 @@ Storage хранит неизменяемые файлы и поддержива
 Нужны Docker, Compose plugin 2.24+, Make и Python 3. Из корня репозитория:
 
 ```bash
-make gateway-keys  # локальные ключи в `.gateway.env`
+make gateway-keys  # локальные ключи в .gateway.env и .auth.local.env
 docker compose --profile services up --build -d
 docker compose ps
 ```

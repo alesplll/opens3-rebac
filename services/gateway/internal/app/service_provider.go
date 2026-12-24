@@ -15,6 +15,7 @@ import (
 	"github.com/alesplll/grask/services/gateway/internal/service"
 	objectservice "github.com/alesplll/grask/services/gateway/internal/service/object"
 	"github.com/alesplll/grask/shared/pkg/go-kit/tracing"
+	authv1 "github.com/alesplll/grask/shared/pkg/go/auth/v1"
 	authzv1 "github.com/alesplll/grask/shared/pkg/go/authz/v1"
 	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 	storagev1 "github.com/alesplll/grask/shared/pkg/go/storage/v1"
@@ -25,6 +26,7 @@ import (
 type serviceProvider struct {
 	config *config.Config
 
+	authConn       *grpc.ClientConn
 	authzConn      *grpc.ClientConn
 	metadataConn   *grpc.ClientConn
 	storageConn    *grpc.ClientConn
@@ -121,7 +123,13 @@ func (s *serviceProvider) ObjectHandler() (http.Handler, error) {
 			a, err := permissions.HealthCheck(ctx, &authzv1.HealthCheckRequest{})
 			return err == nil && a.GetStatus() == authzv1.HealthCheckResponse_SERVING
 		}
-		s.objectHandler = httpapi.NewGateway(objects, s.config.Keys, permissions, ready, s.config.MaxObjectBytes)
+		authConn, err := grpc.NewClient(s.config.AuthAddress, grpc.WithTransportCredentials(insecure.NewCredentials()),
+			grpc.WithUnaryInterceptor(tracing.UnaryClientInterceptor("gateway.auth")))
+		if err != nil {
+			return nil, fmt.Errorf("create Auth client: %w", err)
+		}
+		s.authConn = authConn
+		s.objectHandler = httpapi.NewGateway(objects, s.config.Keys, authv1.NewAuthV1Client(authConn), permissions, ready, s.config.MaxObjectBytes)
 	}
 	return s.objectHandler, nil
 }
@@ -129,6 +137,9 @@ func (s *serviceProvider) ObjectHandler() (http.Handler, error) {
 func (s *serviceProvider) Close() error {
 	s.closeOnce.Do(func() {
 		var errs []error
+		if s.authConn != nil {
+			errs = append(errs, s.authConn.Close())
+		}
 		if s.authzConn != nil {
 			errs = append(errs, s.authzConn.Close())
 		}
