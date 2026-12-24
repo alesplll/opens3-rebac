@@ -1,8 +1,8 @@
 package user
 
 import (
-	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	"github.com/alesplll/grask/services/users/internal/repository"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 )
 
 const (

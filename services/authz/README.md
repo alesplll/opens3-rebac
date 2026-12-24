@@ -307,22 +307,19 @@ HealthCheck проверяет Neo4j/Redis, standard health отражает lif
 
 ## Разработка и тесты
 
-Coverage (из каталога сервиса, после установки `.[test]`):
+Из каталога сервиса с Python 3.12 в активном виртуальном окружении:
 
 ```bash
+python -m pip install -c requirements-ci.txt -e ".[test,lint]"
+ruff format --check .
+ruff check .
+mypy
 python -m pytest tests/unit -v --cov=internal --cov=entrypoints --cov-report=term-missing
+python -m pytest tests/integration -v -m integration
 ```
 
-Конфигурация integration fixtures находится в [tests/integration/conftest.py](tests/integration/conftest.py).
-Недоступный Neo4j может приводить к skip: проверяйте summary тестов.
-
-### Тесты
-
-```bash
-cd services/authz
-python3 -m pytest tests/unit -v
-python3 -m pytest tests/integration -v -m integration
-```
+Интеграционные тесты завершаются ошибкой, если Neo4j недоступен.
+Параметры подключения описаны в [tests/integration/conftest.py](tests/integration/conftest.py).
 
 **Запускайте только на отдельной тестовой БД.** Тесты очищают граф целиком.
 Для тестов отзыва нужны Neo4j и Redis 7+, остановите обработчик outbox. Python-каталог `internal` является соглашением

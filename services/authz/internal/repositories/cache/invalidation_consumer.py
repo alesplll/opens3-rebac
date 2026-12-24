@@ -1,4 +1,5 @@
 """Relay committed mutations and reclaim retired resource hashes."""
+
 import json
 import logging
 import time
@@ -16,15 +17,22 @@ HEARTBEAT = Path("/tmp/authz-invalidator.ready")
 
 
 class CacheInvalidationConsumer:
-    def __init__(self, bootstrap_servers: str, redis_cache: RedisDecisionCache,
-                 store: Neo4jStore, producer: AuditProducer):
+    def __init__(
+        self,
+        bootstrap_servers: str,
+        redis_cache: RedisDecisionCache,
+        store: Neo4jStore,
+        producer: AuditProducer,
+    ):
         ensure_topic(bootstrap_servers, producer.topic)
-        self.consumer = Consumer({
-            "bootstrap.servers": bootstrap_servers,
-            "group.id": "cache-invalidator",
-            "auto.offset.reset": "earliest",
-            "enable.auto.offset.store": False,
-        })
+        self.consumer = Consumer(
+            {
+                "bootstrap.servers": bootstrap_servers,
+                "group.id": "cache-invalidator",
+                "auto.offset.reset": "earliest",
+                "enable.auto.offset.store": False,
+            }
+        )
         self.consumer.subscribe([producer.topic])
         self.redis_cache = redis_cache
         self.store = store
@@ -41,7 +49,7 @@ class CacheInvalidationConsumer:
                 raise RuntimeError("Kafka did not acknowledge the entire batch")
 
     def run(self):
-        next_relay = 0
+        next_relay = 0.0
         HEARTBEAT.unlink(missing_ok=True)
         try:
             while True:
@@ -54,7 +62,9 @@ class CacheInvalidationConsumer:
                         try:
                             self._handle_event(json.loads(msg.value() or b""))
                         except ValueError:
-                            logger.warning("Skipping malformed event at offset %s", msg.offset())
+                            logger.warning(
+                                "Skipping malformed event at offset %s", msg.offset()
+                            )
                         self.consumer.store_offsets(message=msg)
 
                 if time.monotonic() >= next_relay:
@@ -69,11 +79,18 @@ class CacheInvalidationConsumer:
             self.consumer.close()
 
     def _handle_event(self, event: dict):
-        if not isinstance(event, dict) or event.get("event_type") not in ("tuple_written", "tuple_removed"):
+        if not isinstance(event, dict) or event.get("event_type") not in (
+            "tuple_written",
+            "tuple_removed",
+        ):
             return
         previous = event.get("previous")
         edge = event.get("tuple")
-        if isinstance(previous, str) and isinstance(edge, dict) and isinstance(edge.get("object"), str):
+        if (
+            isinstance(previous, str)
+            and isinstance(edge, dict)
+            and isinstance(edge.get("object"), str)
+        ):
             # Membership fields expire with their hash. Never scan Redis or
             # delete the current generation on late or duplicate delivery.
             self.redis_cache.discard(edge["object"], previous)

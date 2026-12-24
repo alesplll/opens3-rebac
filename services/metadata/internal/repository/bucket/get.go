@@ -7,8 +7,8 @@ import (
 	sq "github.com/Masterminds/squirrel"
 	domainerrors "github.com/alesplll/grask/services/metadata/internal/errors/domain_errors"
 	"github.com/alesplll/grask/services/metadata/internal/model"
-	repoModel "github.com/alesplll/grask/services/metadata/internal/repository/bucket/model"
 	"github.com/alesplll/grask/services/metadata/internal/repository/bucket/converter"
+	repoModel "github.com/alesplll/grask/services/metadata/internal/repository/bucket/model"
 	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	"github.com/jackc/pgx/v4"
 )

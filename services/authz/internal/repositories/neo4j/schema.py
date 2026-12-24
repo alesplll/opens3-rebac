@@ -1,9 +1,12 @@
 """Neo4j schema: Node labels, relationship types, permission levels"""
+
 from enum import Enum
 from typing import List, Dict
 
+
 class NodeLabel(str, Enum):
     """Graph node labels"""
+
     USER = "User"
     GROUP = "Group"
     DOCUMENT = "Document"
@@ -13,6 +16,7 @@ class NodeLabel(str, Enum):
 
 class RelationType(str, Enum):
     """ReBAC relationship types"""
+
     MEMBER_OF = "MEMBER_OF"
     HAS_PERMISSION = "HAS_PERMISSION"
     # Legacy / optional direct relations (for backward compatibility)
@@ -23,9 +27,10 @@ class RelationType(str, Enum):
 
 class PermissionLevel(str, Enum):
     """Permission level for HAS_PERMISSION relation (stored as relationship property)."""
+
     READ = "read"
     WRITE = "write"
-    CREATE = "create"   # e.g. CreateBucket
+    CREATE = "create"  # e.g. CreateBucket
     DELETE = "delete"
     ADMIN = "admin"
 
@@ -33,9 +38,24 @@ class PermissionLevel(str, Enum):
 # Action (from Check request) -> which permission levels grant that action.
 # Higher level implies lower: admin grants everything, read grants only read.
 ALLOWED_LEVELS_PER_ACTION: Dict[str, List[str]] = {
-    "read": [PermissionLevel.READ.value, PermissionLevel.WRITE.value, PermissionLevel.CREATE.value, PermissionLevel.DELETE.value, PermissionLevel.ADMIN.value],
-    "write": [PermissionLevel.WRITE.value, PermissionLevel.CREATE.value, PermissionLevel.DELETE.value, PermissionLevel.ADMIN.value],
-    "create": [PermissionLevel.CREATE.value, PermissionLevel.DELETE.value, PermissionLevel.ADMIN.value],
+    "read": [
+        PermissionLevel.READ.value,
+        PermissionLevel.WRITE.value,
+        PermissionLevel.CREATE.value,
+        PermissionLevel.DELETE.value,
+        PermissionLevel.ADMIN.value,
+    ],
+    "write": [
+        PermissionLevel.WRITE.value,
+        PermissionLevel.CREATE.value,
+        PermissionLevel.DELETE.value,
+        PermissionLevel.ADMIN.value,
+    ],
+    "create": [
+        PermissionLevel.CREATE.value,
+        PermissionLevel.DELETE.value,
+        PermissionLevel.ADMIN.value,
+    ],
     "delete": [PermissionLevel.DELETE.value, PermissionLevel.ADMIN.value],
     "admin": [PermissionLevel.ADMIN.value],
 }
@@ -67,6 +87,6 @@ def infer_node_label(entity_id: str) -> NodeLabel:
     return NodeLabel.RESOURCE
 
 
-def is_valid_permission_level(level: str) -> bool:
+def is_valid_permission_level(level: str | None) -> bool:
     """Check if string is a valid permission level."""
     return level in {p.value for p in PermissionLevel}

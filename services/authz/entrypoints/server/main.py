@@ -1,4 +1,5 @@
 """ReBAC Auth Service entrypoint"""
+
 import signal
 import sys
 from pathlib import Path
@@ -33,7 +34,7 @@ def serve():
 
     logger.init(cfg)
 
-    provider = metric.init_otel_metrics(cfg)
+    metric.init_otel_metrics(cfg)
     metric.init(cfg)
     authz_metrics.init()
 
@@ -41,7 +42,7 @@ def serve():
 
     # ── Graceful shutdown ──────────────────────────────────────────────────
 
-    closer = configure_default(signal.SIGINT, signal.SIGTERM)
+    configure_default(signal.SIGINT, signal.SIGTERM)
 
     add_named("otel-tracing", shutdown_tracer)
     add_named("otel-metrics", lambda: metric.shutdown())

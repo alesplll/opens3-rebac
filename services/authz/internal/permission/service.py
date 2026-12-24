@@ -1,4 +1,5 @@
 """ReBAC core service."""
+
 import time
 from typing import List
 
@@ -32,7 +33,12 @@ class PermissionService:
     def _mutate_tuple(self, tuple_: Tuple, op: str) -> bool:
         """The store commits the audit outbox entry together with the change."""
         store_fn = getattr(self._store, f"{op}_tuple")
-        with start_span(f"rebac.{op}_tuple", subject=tuple_.subject, relation=tuple_.relation, object=tuple_.object):
+        with start_span(
+            f"rebac.{op}_tuple",
+            subject=tuple_.subject,
+            relation=tuple_.relation,
+            object=tuple_.object,
+        ):
             t0 = time.perf_counter()
             recorded_at = store_fn(tuple_)
             authz_metrics.record_neo4j_query(op, time.perf_counter() - t0)
@@ -41,14 +47,26 @@ class PermissionService:
 
     def write_tuple(self, tuple_: Tuple) -> bool:
         """Write relationship tuple to Neo4j."""
-        logger.info({}, "Writing tuple", subject=tuple_.subject, relation=tuple_.relation, object=tuple_.object)
+        logger.info(
+            {},
+            "Writing tuple",
+            subject=tuple_.subject,
+            relation=tuple_.relation,
+            object=tuple_.object,
+        )
         success = self._mutate_tuple(tuple_, "write")
         logger.debug({}, "Write tuple result", success=success)
         return success
 
     def delete_tuple(self, tuple_: Tuple) -> bool:
         """Delete relationship tuple from Neo4j."""
-        logger.info({}, "Deleting tuple", subject=tuple_.subject, relation=tuple_.relation, object=tuple_.object)
+        logger.info(
+            {},
+            "Deleting tuple",
+            subject=tuple_.subject,
+            relation=tuple_.relation,
+            object=tuple_.object,
+        )
         success = self._mutate_tuple(tuple_, "delete")
         logger.debug({}, "Delete tuple result", success=success)
         return success
@@ -67,7 +85,9 @@ class PermissionService:
 
     def check(self, subject: str, action: str, object: str) -> tuple[bool, str]:
         """Validate both hits and graph lookups against committed graph versions."""
-        with start_span("rebac.check", subject=subject, action=action, object=object) as root_span:
+        with start_span(
+            "rebac.check", subject=subject, action=action, object=object
+        ) as root_span:
             for attempt in range(3):
                 version = self._store.version(subject, object)
                 with start_span("cache.lookup") as span:
@@ -75,16 +95,20 @@ class PermissionService:
                     cache_hit = allowed is not None
                     span.set_attribute("result", "hit" if cache_hit else "miss")
 
-                if cache_hit:
+                if allowed is not None:
                     authz_metrics.record_cache_hit()
                 else:
                     authz_metrics.record_cache_miss()
                     with start_span("neo4j.check") as span:
                         t0 = time.perf_counter()
                         allowed = self._store.check(subject, action, object)
-                        authz_metrics.record_neo4j_query("check", time.perf_counter() - t0)
+                        authz_metrics.record_neo4j_query(
+                            "check", time.perf_counter() - t0
+                        )
                         span.set_attribute("result", "allow" if allowed else "deny")
-                    self._cache.set(subject, action, object, allowed, version, ttl_seconds=30)
+                    self._cache.set(
+                        subject, action, object, allowed, version, ttl_seconds=30
+                    )
 
                 # A concurrent write may have retired this hash or membership field.
                 # Never reuse the decision with a newer version.
@@ -98,19 +122,29 @@ class PermissionService:
             if cache_hit:
                 reason = "cache hit: granted" if allowed else "cache hit: denied"
             else:
-                reason = "graph lookup: path found" if allowed else "graph lookup: no path found"
+                reason = (
+                    "graph lookup: path found"
+                    if allowed
+                    else "graph lookup: no path found"
+                )
             authz_metrics.record_decision(action, result_str)
             root_span.set_attribute("result", result_str)
             root_span.set_attribute("cache_hit", cache_hit)
 
             logger.info(
-                {}, "Authorization decision",
-                subject=subject, action=action, object=object,
-                result=result_str, cache_hit=cache_hit,
+                {},
+                "Authorization decision",
+                subject=subject,
+                action=action,
+                object=object,
+                result=result_str,
+                cache_hit=cache_hit,
             )
 
             with start_span("audit.emit", result=result_str):
-                self._audit_producer.send_decision_event(subject, action, object, allowed)
+                self._audit_producer.send_decision_event(
+                    subject, action, object, allowed
+                )
 
         return allowed, reason
 

@@ -1,4 +1,5 @@
 """Dependency container — wires all service objects from config."""
+
 from internal.config import Config
 from internal.repositories.neo4j.store import Neo4jStore
 from internal.repositories.cache.redis_cache import RedisDecisionCache

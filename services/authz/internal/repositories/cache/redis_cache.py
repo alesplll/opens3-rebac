@@ -11,7 +11,13 @@ logger = logging.getLogger(__name__)
 class RedisDecisionCache(DecisionCache):
     """Decision cache backed by Redis."""
 
-    def __init__(self, host: str = "localhost", port: int = 6379, db: int = 0, prefix: str = "auth_decision"):
+    def __init__(
+        self,
+        host: str = "localhost",
+        port: int = 6379,
+        db: int = 0,
+        prefix: str = "auth_decision",
+    ):
         self._client = redis.Redis(host=host, port=port, db=db, decode_responses=True)
         self._prefix = prefix
         logger.info(f"Connected to Redis: {host}:{port}, db {db}")
@@ -23,13 +29,23 @@ class RedisDecisionCache(DecisionCache):
     def _field(subject: str, action: str, version: DecisionVersion) -> str:
         return json.dumps([subject, action, version.membership])
 
-    def get(self, subject: str, action: str, object_: str, version: DecisionVersion) -> Optional[bool]:
-        value = self._client.hget(self._key(object_, version.resource),
-                                  self._field(subject, action, version))
+    def get(
+        self, subject: str, action: str, object_: str, version: DecisionVersion
+    ) -> Optional[bool]:
+        value = self._client.hget(
+            self._key(object_, version.resource), self._field(subject, action, version)
+        )
         return None if value is None else value == "1"
 
-    def set(self, subject: str, action: str, object_: str, allowed: bool,
-            version: DecisionVersion, ttl_seconds: int) -> None:
+    def set(
+        self,
+        subject: str,
+        action: str,
+        object_: str,
+        allowed: bool,
+        version: DecisionVersion,
+        ttl_seconds: int,
+    ) -> None:
         key = self._key(object_, version.resource)
         # One absolute deadline for the hash. Later writes cannot extend it.
         with self._client.pipeline(transaction=True) as pipe:

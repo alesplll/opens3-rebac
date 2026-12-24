@@ -217,7 +217,7 @@ cd services/auth
 CACHE_HOST=localhost USER_SERVER_GRPC_HOST=localhost OTEL_EXPORTER_OTLP_ENDPOINT=localhost:4317 go run ./cmd/server
 ```
 
-Go 1.24.1 читает сервисный `.env` относительно текущей папки; переменные shell
+Go 1.26.12 читает сервисный `.env` относительно текущей папки; переменные shell
 переопределяют значения файла. Для Users дождитесь завершения мигратора с кодом 0.
 Экспорт телеметрии требует `make up-observability` в отдельном терминале.
 

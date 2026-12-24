@@ -5,8 +5,8 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/alesplll/grask/services/metadata/internal/model"
-	repoModel "github.com/alesplll/grask/services/metadata/internal/repository/bucket/model"
 	"github.com/alesplll/grask/services/metadata/internal/repository/bucket/converter"
+	repoModel "github.com/alesplll/grask/services/metadata/internal/repository/bucket/model"
 	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 )
 

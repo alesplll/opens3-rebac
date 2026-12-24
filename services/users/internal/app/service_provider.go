@@ -9,12 +9,12 @@ import (
 	userRepository "github.com/alesplll/grask/services/users/internal/repository/user"
 	"github.com/alesplll/grask/services/users/internal/service"
 	userService "github.com/alesplll/grask/services/users/internal/service/user"
-	desc "github.com/alesplll/grask/shared/pkg/go/user/v1"
 	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	"github.com/alesplll/grask/shared/pkg/go-kit/client/db/pg"
 	"github.com/alesplll/grask/shared/pkg/go-kit/client/db/transaction"
 	"github.com/alesplll/grask/shared/pkg/go-kit/closer"
 	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
+	desc "github.com/alesplll/grask/shared/pkg/go/user/v1"
 )
 
 type serviceProvider struct {

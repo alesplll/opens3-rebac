@@ -1,45 +1,29 @@
 name: Gateway CI
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'services/gateway/**'
-      - 'services/authz/**'
-      - 'services/metadata/**'
-      - 'services/storage/**'
-      - 'shared/**'
-      - 'go.work*'
-      - 'docker-compose.yml'
-      - 'Makefile'
-      - '.github/workflows/gateway-ci.yml'
-  pull_request:
-    paths:
-      - 'services/gateway/**'
-      - 'services/authz/**'
-      - 'services/metadata/**'
-      - 'services/storage/**'
-      - 'shared/**'
-      - 'go.work*'
-      - 'docker-compose.yml'
-      - 'Makefile'
-      - '.github/workflows/gateway-ci.yml'
+  workflow_call:
 
 permissions:
   contents: read
 
 jobs:
   test:
+    name: Gateway tests and S3 smoke
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.24.1'
-          cache-dependency-path: '**/go.sum'
+          go-version-file: go.work
+          cache-dependency-path: |
+            **/go.sum
+            go.work*
+
+      - name: Check Go formatting, vet and Staticcheck
+        run: bash scripts/ci/check-go.sh services/gateway
       - name: Gateway race tests
-        run: go test -race ./services/gateway/... -count=1
+        run: go test -race ./services/gateway/... -count=1 -coverprofile=coverage.out
       - name: Real-service smoke
         shell: bash
         run: make smoke-gateway-local | tee "$RUNNER_TEMP/gateway-smoke.log"

@@ -1,4 +1,5 @@
 """Exercise the actual graph and Redis without relying on Kafka delivery."""
+
 import os
 from concurrent.futures import ThreadPoolExecutor
 from threading import Event
@@ -19,10 +20,16 @@ GRANT = Tuple(USER, "HAS_PERMISSION", DOC, level="admin")
 
 @pytest.fixture
 def service():
-    store = Neo4jStore(os.getenv("NEO4J_URI", "bolt://localhost:7687"),
-                       os.getenv("NEO4J_USER", "neo4j"), os.getenv("NEO4J_PASSWORD", "password123"))
-    cache = RedisDecisionCache(os.getenv("REDIS_HOST", "localhost"), int(os.getenv("REDIS_PORT", 6379)),
-                               prefix=f"test:{uuid4()}")
+    store = Neo4jStore(
+        os.getenv("NEO4J_URI", "bolt://localhost:7687"),
+        os.getenv("NEO4J_USER", "neo4j"),
+        os.getenv("NEO4J_PASSWORD", "password123"),
+    )
+    cache = RedisDecisionCache(
+        os.getenv("REDIS_HOST", "localhost"),
+        int(os.getenv("REDIS_PORT", 6379)),
+        prefix=f"test:{uuid4()}",
+    )
     cache.health()
     with store.driver.session() as session:
         session.run("MATCH (n) DETACH DELETE n").consume()
@@ -50,12 +57,16 @@ def test_resource_revoke_and_regrant_preserve_unrelated_hit(service):
 
 @pytest.mark.parametrize("removed", [0, 1, 2])
 def test_nested_membership_and_group_permission(service, removed):
-    edges = [Tuple(USER, "MEMBER_OF", "group:a"),
-             Tuple("group:a", "MEMBER_OF", "group:b"),
-             Tuple("group:b", "HAS_PERMISSION", DOC, level="admin")]
+    edges = [
+        Tuple(USER, "MEMBER_OF", "group:a"),
+        Tuple("group:a", "MEMBER_OF", "group:b"),
+        Tuple("group:b", "HAS_PERMISSION", DOC, level="admin"),
+    ]
     for edge in edges:
         assert service.write_tuple(edge)
-    assert service.write_tuple(Tuple("group:b", "HAS_PERMISSION", "doc:2", level="read"))
+    assert service.write_tuple(
+        Tuple("group:b", "HAS_PERMISSION", "doc:2", level="read")
+    )
     assert service.check(USER, "read", DOC)[0]
     assert service.check(USER, "read", "doc:2")[0]
     assert service.delete_tuple(edges[removed])
@@ -91,7 +102,9 @@ def test_revoke_while_check_holds_old_allow(service, monkeypatch, hit):
         finally:
             resume.set()
         assert not future.result(timeout=10)[0]
-    service._audit_producer.send_decision_event.assert_called_once_with(USER, "read", DOC, False)
+    service._audit_producer.send_decision_event.assert_called_once_with(
+        USER, "read", DOC, False
+    )
     assert service.check(USER, "read", DOC) == (False, "cache hit: denied")
 
 
@@ -135,7 +148,9 @@ def test_removing_one_of_two_paths_preserves_other_grant(service):
 
 
 def test_late_cleanup_never_removes_current_hash(service):
-    from internal.repositories.cache.invalidation_consumer import CacheInvalidationConsumer
+    from internal.repositories.cache.invalidation_consumer import (
+        CacheInvalidationConsumer,
+    )
 
     worker = CacheInvalidationConsumer.__new__(CacheInvalidationConsumer)
     worker.redis_cache = service._cache
@@ -148,8 +163,13 @@ def test_late_cleanup_never_removes_current_hash(service):
     changes = service._store.pending_events()
     assert len(changes) == 3
     for change in reversed(changes * 2):
-        worker._handle_event({"event_type": change["event_type"], "tuple": {"object": DOC},
-                              "previous": change["previous"]})
+        worker._handle_event(
+            {
+                "event_type": change["event_type"],
+                "tuple": {"object": DOC},
+                "previous": change["previous"],
+            }
+        )
     assert service.check(USER, "read", DOC) == (True, "cache hit: granted")
 
 
@@ -157,7 +177,9 @@ def test_delayed_retirement_only_revokes_old_generation(service):
     old_id = str(uuid4())
     old, new, legacy = f"object:{old_id}", f"object:{uuid4()}", "object:bucket/key"
     for resource in (old, new, legacy):
-        assert service.write_tuple(Tuple(USER, "HAS_PERMISSION", resource, level="read"))
+        assert service.write_tuple(
+            Tuple(USER, "HAS_PERMISSION", resource, level="read")
+        )
         assert service.check(USER, "read", resource)[0]
     assert service.write_tuple(Tuple("group:a", "HAS_PERMISSION", old, level="admin"))
     before = len(service._store.pending_events())

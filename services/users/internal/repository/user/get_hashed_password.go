@@ -5,8 +5,8 @@ import (
 	"errors"
 
 	sq "github.com/Masterminds/squirrel"
-	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	domainerrors "github.com/alesplll/grask/services/users/internal/errors/domain_errors"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	"github.com/jackc/pgx/v4"
 )
 

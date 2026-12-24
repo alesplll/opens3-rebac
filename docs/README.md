@@ -24,6 +24,7 @@ API → данные/сценарии → конфигурация → запу�
 
 ## Текущее устройство и разработка
 
+- [Проверки CI](ci.md) и их локальный запуск.
 - [Filesystem Storage](storage-fs-architecture.md): фактические пути и commit.
 - [Storage test inventory](../services/storage/tests.md): существующие проверки.
 - [E2E kit](../e2e/README.md): общий test harness и отдельная PostgreSQL.

@@ -4,15 +4,14 @@ import (
 	"context"
 	"time"
 
-	"github.com/Masterminds/squirrel"
 	sq "github.com/Masterminds/squirrel"
-	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	domainerrors "github.com/alesplll/grask/services/users/internal/errors/domain_errors"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 )
 
 func (r *repo) UpdatePassword(ctx context.Context, id string, hashedPassword string) error {
 	builder := sq.Update(usersTableName).
-		PlaceholderFormat(squirrel.Dollar).
+		PlaceholderFormat(sq.Dollar).
 		Set(passwordColumn, hashedPassword).
 		Set(updatedAtColumn, time.Now()).
 		Where(sq.Eq{idColumn: id})
@@ -40,7 +39,7 @@ func (r *repo) UpdatePassword(ctx context.Context, id string, hashedPassword str
 
 func (r *repo) LogPassword(ctx context.Context, id string, ip_address string) error {
 	builder := sq.Insert(passwordLogsTableName).
-		PlaceholderFormat(squirrel.Dollar).
+		PlaceholderFormat(sq.Dollar).
 		Columns(passwordLogsUserIdColumn, passwordLogsIpAddressColumn).
 		Values(id, ip_address)
 

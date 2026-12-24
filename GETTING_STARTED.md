@@ -145,9 +145,11 @@ make up-observability
 
 ## Разработка вне контейнера
 
+[Проверки CI](docs/ci.md) можно воспроизвести локально.
+
 | Компонент | Нужные инструменты | Инструкция |
 |---|---|---|
-| Go services | Go 1.24.1; зависимости в Docker | [Auth](services/auth/README.md#запуск), [Users](services/users/README.md#запуск), [Metadata](services/metadata/README.md#запуск), [Storage](services/storage/README.md#запуск), [Gateway](services/gateway/README.md#запуск) |
+| Go services | Go 1.26.12; зависимости в Docker | [Auth](services/auth/README.md#запуск), [Users](services/users/README.md#запуск), [Metadata](services/metadata/README.md#запуск), [Storage](services/storage/README.md#запуск), [Gateway](services/gateway/README.md#запуск) |
 | AuthZ | Python 3.12, venv, pip | [Setup и отдельный invalidator](services/authz/README.md#запуск) |
 | Quota | Rust (Docker build использует 1.95), protoc, Redis | [Запуск и tests](services/quota/README.md#запуск) |
 | Ручные RPC | grpcurl | раздел «Примеры использования» каждого сервиса |

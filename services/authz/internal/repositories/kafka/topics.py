@@ -1,4 +1,5 @@
 """Provision Kafka topics before subscribing on a fresh development broker."""
+
 from confluent_kafka import KafkaError, KafkaException
 from confluent_kafka.admin import AdminClient, NewTopic
 

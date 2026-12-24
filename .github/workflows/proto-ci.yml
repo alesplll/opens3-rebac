@@ -1,0 +1,35 @@
+name: Proto CI
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  proto:
+    name: Proto compatibility and drift
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache-dependency-path: |
+            **/go.sum
+            Makefile
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned generators and Buf
+        run: |
+          bash scripts/ci/proto-tools.sh
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+      - name: Check schemas and generated Go and Python clients
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$BASE" =~ ^0+$ ]]; then BASE=HEAD; fi
+          scripts/ci/proto.sh "$BASE"

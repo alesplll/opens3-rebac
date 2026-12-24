@@ -1,0 +1,9 @@
+version: v2
+modules:
+  - path: .
+lint:
+  use: [BASIC]
+  # Historical wire package names do not match the service/v1 directories.
+  except: [PACKAGE_DIRECTORY_MATCH]
+breaking:
+  use: [FILE]

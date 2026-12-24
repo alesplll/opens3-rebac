@@ -213,23 +213,22 @@ RPC проверяет Redis. Compose проверяет TCP-порт внутр
 
 ## Разработка и тесты
 
-Отдельные suites (из корня; Redis DB 15 должен быть выделен для тестов):
+В CI используется Rust 1.95.0. Запускайте команды из корня и выделите Redis DB 15 для тестов.
 
 ```bash
-cargo test -p quota-service --test grpc
-TEST_REDIS_URL=redis://localhost:6379/15 cargo test -p quota-service --test redis -- --include-ignored
+cargo test --locked -p quota-service --test grpc
+TEST_REDIS_URL=redis://localhost:6379/15 cargo test --locked -p quota-service --test redis -- --include-ignored
 ```
 
-Redis tests помечены `#[ignore]`; обычный `cargo test` их не запускает. Даже с
-`--include-ignored` они возвращаются без проверки, если подключение не удалось:
-проверяйте доступность Redis, а не только итоговый exit code.
+Для Redis tests с меткой `#[ignore]` нужен аргумент `--include-ignored`.
+При недоступности Redis эти тесты завершаются ошибкой.
 Rust stubs создаёт `build.rs` при Cargo build; shared Go/Python clients обновляются
 через `make generate-quota-go` / `make generate-quota-py` после `make install-deps`.
 
 ```bash
 cargo fmt -p quota-service -- --check
-cargo clippy -p quota-service -- -D warnings
-cargo test -p quota-service
+cargo clippy --locked -p quota-service -- -D warnings
+cargo test --locked -p quota-service
 ```
 
 Redis integration tests запускаются согласно `.github/workflows/quota-ci.yml` и

@@ -23,6 +23,7 @@ dependencies = [
 
 [project.optional-dependencies]
 test = ["pytest-cov>=4.0.0"]
+lint = ["ruff==0.11.13", "mypy==1.16.1"]
 
 [project.scripts]
 rebac-server = "entrypoints.server.main:run_server"
@@ -37,3 +38,21 @@ markers = [
     "integration: integration tests (require Neo4j, run with: pytest -m integration)",
 ]
 filterwarnings = ["ignore:.*grpc.*"]
+
+[tool.ruff.lint.per-file-ignores]
+# These scripts locate the shared Python packages before importing them.
+"entrypoints/cache_invalidator.py" = ["E402"]
+"entrypoints/object_cleanup.py" = ["E402"]
+"entrypoints/server/main.py" = ["E402"]
+
+[tool.mypy]
+check_untyped_defs = true
+ignore_missing_imports = true
+mypy_path = "../.."
+follow_imports = "silent"
+files = ["internal", "entrypoints"]
+
+# Protobuf message classes are created dynamically by the generated modules.
+[[tool.mypy.overrides]]
+module = ["shared.pkg.py.*"]
+follow_imports = "skip"

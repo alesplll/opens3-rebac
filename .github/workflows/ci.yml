@@ -1,0 +1,100 @@
+name: Grask CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: grask-ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    name: Select checks
+    runs-on: ubuntu-latest
+    outputs:
+      checks: ${{ steps.plan.outputs.checks }}
+      images: ${{ steps.plan.outputs.images }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 -m unittest discover -s scripts/ci
+      - id: plan
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/ci/changes.py | tee -a "$GITHUB_OUTPUT"
+
+  auth:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.checks), 'auth')
+    uses: ./.github/workflows/auth-ci.yml
+
+  users:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.checks), 'users')
+    uses: ./.github/workflows/users-ci.yml
+
+  metadata:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.checks), 'metadata')
+    uses: ./.github/workflows/metadata-ci.yml
+
+  storage:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.checks), 'storage')
+    uses: ./.github/workflows/storage-ci.yml
+
+  gateway:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.checks), 'gateway')
+    uses: ./.github/workflows/gateway-ci.yml
+
+  authz:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.checks), 'authz')
+    uses: ./.github/workflows/authz-ci.yml
+
+  quota:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.checks), 'quota')
+    uses: ./.github/workflows/quota-ci.yml
+
+  proto:
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.checks), 'proto')
+    uses: ./.github/workflows/proto-ci.yml
+
+  images:
+    needs: plan
+    if: needs.plan.outputs.images != '[]'
+    uses: ./.github/workflows/images-ci.yml
+    with:
+      services: ${{ needs.plan.outputs.images }}
+
+  result:
+    name: Grask checks
+    runs-on: ubuntu-latest
+    if: always()
+    needs: [plan, auth, users, metadata, storage, gateway, authz, quota, proto, images]
+    steps:
+      - name: Require success from all selected jobs
+        env:
+          JOBS: ${{ toJSON(needs) }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          jobs = json.loads(os.environ["JOBS"])
+          plan = jobs["plan"]["outputs"]
+          required = ["plan", *json.loads(plan["checks"])]
+          if json.loads(plan["images"]):
+              required.append("images")
+          failed = [name for name in required if jobs[name]["result"] != "success"]
+          if failed:
+              raise SystemExit(f"Unsuccessful checks: {failed}")
+          PY

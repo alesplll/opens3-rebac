@@ -1,13 +1,10 @@
 name: Users CI
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "services/users/**"
-  pull_request:
-    paths:
-      - "services/users/**"
+  workflow_call:
+
+permissions:
+  contents: read
 
 defaults:
   run:
@@ -15,14 +12,21 @@ defaults:
 
 jobs:
   test:
-    name: Unit Tests
+    name: Users unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.24.1'
+          go-version-file: go.work
+          cache-dependency-path: |
+            **/go.sum
+            go.work*
+
+      - name: Check Go formatting, vet and Staticcheck
+        working-directory: .
+        run: bash scripts/ci/check-go.sh services/users
 
       - name: Run tests
-        run: go test ./... -count=1
+        run: go test ./... -count=1 -coverprofile=coverage.out

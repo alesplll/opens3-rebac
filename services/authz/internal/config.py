@@ -1,6 +1,7 @@
 """
 Service config — читает env vars один раз при инициализации.
 """
+
 import os
 
 
@@ -33,7 +34,11 @@ class Config:
         # ── Observability ──────────────────────────────────────────────────
         self._log_level = _get("LOGGER_LEVEL", "info")
         self._as_json = _get("LOGGER_AS_JSON", "true").lower() in ("true", "1", "yes")
-        self._enable_otlp = _get("LOGGER_ENABLE_OTLP", "false").lower() in ("true", "1", "yes")
+        self._enable_otlp = _get("LOGGER_ENABLE_OTLP", "false").lower() in (
+            "true",
+            "1",
+            "yes",
+        )
         self._push_interval_seconds = float(_get("OTEL_METRICS_PUSH_INTERVAL", "60"))
         self._collector_endpoint = _get("OTEL_EXPORTER_OTLP_ENDPOINT", "localhost:4317")
         self._environment = _get("OTEL_ENVIRONMENT", "development")

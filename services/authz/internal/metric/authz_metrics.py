@@ -33,8 +33,18 @@ _decisions_counter = None
 _neo4j_query_histogram = None
 
 _NEO4J_LATENCY_BOUNDARIES = [
-    0.001, 0.002, 0.005, 0.010, 0.025, 0.050,
-    0.100, 0.250, 0.500, 1.000, 2.500, 5.000,
+    0.001,
+    0.002,
+    0.005,
+    0.010,
+    0.025,
+    0.050,
+    0.100,
+    0.250,
+    0.500,
+    1.000,
+    2.500,
+    5.000,
 ]
 
 
@@ -47,7 +57,6 @@ def init() -> None:
 
     try:
         from shared.pkg.py_kit import metric as _metric
-        from opentelemetry.sdk.metrics.view import View, ExplicitBucketHistogramAggregation
 
         meter = _metric.get_meter()
         if meter is None:
@@ -104,4 +113,6 @@ def record_neo4j_query(query_type: str, duration_seconds: float) -> None:
     """
     if _neo4j_query_histogram is None:
         return
-    _neo4j_query_histogram.record(duration_seconds, attributes={"query_type": query_type})
+    _neo4j_query_histogram.record(
+        duration_seconds, attributes={"query_type": query_type}
+    )
