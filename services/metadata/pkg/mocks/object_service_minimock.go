@@ -48,9 +48,9 @@ type ObjectServiceMock struct {
 	beforeHealthCheckCounter uint64
 	HealthCheckMock          mObjectServiceMockHealthCheck
 
-	funcListObjects          func(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32) (opa1 []*model.ObjectListItem, s1 string, b1 bool, err error)
+	funcListObjects          func(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32) (opa1 []*model.ObjectListItem, s1 string, b1 bool, err error)
 	funcListObjectsOrigin    string
-	inspectFuncListObjects   func(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32)
+	inspectFuncListObjects   func(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32)
 	afterListObjectsCounter  uint64
 	beforeListObjectsCounter uint64
 	ListObjectsMock          mObjectServiceMockListObjects
@@ -1733,7 +1733,7 @@ type ObjectServiceMockListObjectsExpectation struct {
 // ObjectServiceMockListObjectsParams contains parameters of the ObjectService.ListObjects
 type ObjectServiceMockListObjectsParams struct {
 	ctx               context.Context
-	bucketName        string
+	bucket            model.ObjectListBucket
 	prefix            string
 	continuationToken string
 	maxKeys           int32
@@ -1742,7 +1742,7 @@ type ObjectServiceMockListObjectsParams struct {
 // ObjectServiceMockListObjectsParamPtrs contains pointers to parameters of the ObjectService.ListObjects
 type ObjectServiceMockListObjectsParamPtrs struct {
 	ctx               *context.Context
-	bucketName        *string
+	bucket            *model.ObjectListBucket
 	prefix            *string
 	continuationToken *string
 	maxKeys           *int32
@@ -1760,7 +1760,7 @@ type ObjectServiceMockListObjectsResults struct {
 type ObjectServiceMockListObjectsExpectationOrigins struct {
 	origin                  string
 	originCtx               string
-	originBucketName        string
+	originBucket            string
 	originPrefix            string
 	originContinuationToken string
 	originMaxKeys           string
@@ -1777,7 +1777,7 @@ func (mmListObjects *mObjectServiceMockListObjects) Optional() *mObjectServiceMo
 }
 
 // Expect sets up expected params for ObjectService.ListObjects
-func (mmListObjects *mObjectServiceMockListObjects) Expect(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32) *mObjectServiceMockListObjects {
+func (mmListObjects *mObjectServiceMockListObjects) Expect(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32) *mObjectServiceMockListObjects {
 	if mmListObjects.mock.funcListObjects != nil {
 		mmListObjects.mock.t.Fatalf("ObjectServiceMock.ListObjects mock is already set by Set")
 	}
@@ -1790,7 +1790,7 @@ func (mmListObjects *mObjectServiceMockListObjects) Expect(ctx context.Context, 
 		mmListObjects.mock.t.Fatalf("ObjectServiceMock.ListObjects mock is already set by ExpectParams functions")
 	}
 
-	mmListObjects.defaultExpectation.params = &ObjectServiceMockListObjectsParams{ctx, bucketName, prefix, continuationToken, maxKeys}
+	mmListObjects.defaultExpectation.params = &ObjectServiceMockListObjectsParams{ctx, bucket, prefix, continuationToken, maxKeys}
 	mmListObjects.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmListObjects.expectations {
 		if minimock.Equal(e.params, mmListObjects.defaultExpectation.params) {
@@ -1824,8 +1824,8 @@ func (mmListObjects *mObjectServiceMockListObjects) ExpectCtxParam1(ctx context.
 	return mmListObjects
 }
 
-// ExpectBucketNameParam2 sets up expected param bucketName for ObjectService.ListObjects
-func (mmListObjects *mObjectServiceMockListObjects) ExpectBucketNameParam2(bucketName string) *mObjectServiceMockListObjects {
+// ExpectBucketParam2 sets up expected param bucket for ObjectService.ListObjects
+func (mmListObjects *mObjectServiceMockListObjects) ExpectBucketParam2(bucket model.ObjectListBucket) *mObjectServiceMockListObjects {
 	if mmListObjects.mock.funcListObjects != nil {
 		mmListObjects.mock.t.Fatalf("ObjectServiceMock.ListObjects mock is already set by Set")
 	}
@@ -1841,8 +1841,8 @@ func (mmListObjects *mObjectServiceMockListObjects) ExpectBucketNameParam2(bucke
 	if mmListObjects.defaultExpectation.paramPtrs == nil {
 		mmListObjects.defaultExpectation.paramPtrs = &ObjectServiceMockListObjectsParamPtrs{}
 	}
-	mmListObjects.defaultExpectation.paramPtrs.bucketName = &bucketName
-	mmListObjects.defaultExpectation.expectationOrigins.originBucketName = minimock.CallerInfo(1)
+	mmListObjects.defaultExpectation.paramPtrs.bucket = &bucket
+	mmListObjects.defaultExpectation.expectationOrigins.originBucket = minimock.CallerInfo(1)
 
 	return mmListObjects
 }
@@ -1917,7 +1917,7 @@ func (mmListObjects *mObjectServiceMockListObjects) ExpectMaxKeysParam5(maxKeys 
 }
 
 // Inspect accepts an inspector function that has same arguments as the ObjectService.ListObjects
-func (mmListObjects *mObjectServiceMockListObjects) Inspect(f func(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32)) *mObjectServiceMockListObjects {
+func (mmListObjects *mObjectServiceMockListObjects) Inspect(f func(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32)) *mObjectServiceMockListObjects {
 	if mmListObjects.mock.inspectFuncListObjects != nil {
 		mmListObjects.mock.t.Fatalf("Inspect function is already set for ObjectServiceMock.ListObjects")
 	}
@@ -1942,7 +1942,7 @@ func (mmListObjects *mObjectServiceMockListObjects) Return(opa1 []*model.ObjectL
 }
 
 // Set uses given function f to mock the ObjectService.ListObjects method
-func (mmListObjects *mObjectServiceMockListObjects) Set(f func(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32) (opa1 []*model.ObjectListItem, s1 string, b1 bool, err error)) *ObjectServiceMock {
+func (mmListObjects *mObjectServiceMockListObjects) Set(f func(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32) (opa1 []*model.ObjectListItem, s1 string, b1 bool, err error)) *ObjectServiceMock {
 	if mmListObjects.defaultExpectation != nil {
 		mmListObjects.mock.t.Fatalf("Default expectation is already set for the ObjectService.ListObjects method")
 	}
@@ -1958,14 +1958,14 @@ func (mmListObjects *mObjectServiceMockListObjects) Set(f func(ctx context.Conte
 
 // When sets expectation for the ObjectService.ListObjects which will trigger the result defined by the following
 // Then helper
-func (mmListObjects *mObjectServiceMockListObjects) When(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32) *ObjectServiceMockListObjectsExpectation {
+func (mmListObjects *mObjectServiceMockListObjects) When(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32) *ObjectServiceMockListObjectsExpectation {
 	if mmListObjects.mock.funcListObjects != nil {
 		mmListObjects.mock.t.Fatalf("ObjectServiceMock.ListObjects mock is already set by Set")
 	}
 
 	expectation := &ObjectServiceMockListObjectsExpectation{
 		mock:               mmListObjects.mock,
-		params:             &ObjectServiceMockListObjectsParams{ctx, bucketName, prefix, continuationToken, maxKeys},
+		params:             &ObjectServiceMockListObjectsParams{ctx, bucket, prefix, continuationToken, maxKeys},
 		expectationOrigins: ObjectServiceMockListObjectsExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmListObjects.expectations = append(mmListObjects.expectations, expectation)
@@ -2000,17 +2000,17 @@ func (mmListObjects *mObjectServiceMockListObjects) invocationsDone() bool {
 }
 
 // ListObjects implements mm_service.ObjectService
-func (mmListObjects *ObjectServiceMock) ListObjects(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32) (opa1 []*model.ObjectListItem, s1 string, b1 bool, err error) {
+func (mmListObjects *ObjectServiceMock) ListObjects(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32) (opa1 []*model.ObjectListItem, s1 string, b1 bool, err error) {
 	mm_atomic.AddUint64(&mmListObjects.beforeListObjectsCounter, 1)
 	defer mm_atomic.AddUint64(&mmListObjects.afterListObjectsCounter, 1)
 
 	mmListObjects.t.Helper()
 
 	if mmListObjects.inspectFuncListObjects != nil {
-		mmListObjects.inspectFuncListObjects(ctx, bucketName, prefix, continuationToken, maxKeys)
+		mmListObjects.inspectFuncListObjects(ctx, bucket, prefix, continuationToken, maxKeys)
 	}
 
-	mm_params := ObjectServiceMockListObjectsParams{ctx, bucketName, prefix, continuationToken, maxKeys}
+	mm_params := ObjectServiceMockListObjectsParams{ctx, bucket, prefix, continuationToken, maxKeys}
 
 	// Record call args
 	mmListObjects.ListObjectsMock.mutex.Lock()
@@ -2029,7 +2029,7 @@ func (mmListObjects *ObjectServiceMock) ListObjects(ctx context.Context, bucketN
 		mm_want := mmListObjects.ListObjectsMock.defaultExpectation.params
 		mm_want_ptrs := mmListObjects.ListObjectsMock.defaultExpectation.paramPtrs
 
-		mm_got := ObjectServiceMockListObjectsParams{ctx, bucketName, prefix, continuationToken, maxKeys}
+		mm_got := ObjectServiceMockListObjectsParams{ctx, bucket, prefix, continuationToken, maxKeys}
 
 		if mm_want_ptrs != nil {
 
@@ -2038,9 +2038,9 @@ func (mmListObjects *ObjectServiceMock) ListObjects(ctx context.Context, bucketN
 					mmListObjects.ListObjectsMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
 			}
 
-			if mm_want_ptrs.bucketName != nil && !minimock.Equal(*mm_want_ptrs.bucketName, mm_got.bucketName) {
-				mmListObjects.t.Errorf("ObjectServiceMock.ListObjects got unexpected parameter bucketName, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmListObjects.ListObjectsMock.defaultExpectation.expectationOrigins.originBucketName, *mm_want_ptrs.bucketName, mm_got.bucketName, minimock.Diff(*mm_want_ptrs.bucketName, mm_got.bucketName))
+			if mm_want_ptrs.bucket != nil && !minimock.Equal(*mm_want_ptrs.bucket, mm_got.bucket) {
+				mmListObjects.t.Errorf("ObjectServiceMock.ListObjects got unexpected parameter bucket, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmListObjects.ListObjectsMock.defaultExpectation.expectationOrigins.originBucket, *mm_want_ptrs.bucket, mm_got.bucket, minimock.Diff(*mm_want_ptrs.bucket, mm_got.bucket))
 			}
 
 			if mm_want_ptrs.prefix != nil && !minimock.Equal(*mm_want_ptrs.prefix, mm_got.prefix) {
@@ -2070,9 +2070,9 @@ func (mmListObjects *ObjectServiceMock) ListObjects(ctx context.Context, bucketN
 		return (*mm_results).opa1, (*mm_results).s1, (*mm_results).b1, (*mm_results).err
 	}
 	if mmListObjects.funcListObjects != nil {
-		return mmListObjects.funcListObjects(ctx, bucketName, prefix, continuationToken, maxKeys)
+		return mmListObjects.funcListObjects(ctx, bucket, prefix, continuationToken, maxKeys)
 	}
-	mmListObjects.t.Fatalf("Unexpected call to ObjectServiceMock.ListObjects. %v %v %v %v %v", ctx, bucketName, prefix, continuationToken, maxKeys)
+	mmListObjects.t.Fatalf("Unexpected call to ObjectServiceMock.ListObjects. %v %v %v %v %v", ctx, bucket, prefix, continuationToken, maxKeys)
 	return
 }
 

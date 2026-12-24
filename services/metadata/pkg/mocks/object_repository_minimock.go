@@ -41,9 +41,9 @@ type ObjectRepositoryMock struct {
 	beforeInsertVersionCounter uint64
 	InsertVersionMock          mObjectRepositoryMockInsertVersion
 
-	funcList          func(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32) (opa1 []*model.ObjectListItem, s1 string, b1 bool, err error)
+	funcList          func(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32) (opa1 []*model.ObjectListItem, s1 string, b1 bool, err error)
 	funcListOrigin    string
-	inspectFuncList   func(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32)
+	inspectFuncList   func(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32)
 	afterListCounter  uint64
 	beforeListCounter uint64
 	ListMock          mObjectRepositoryMockList
@@ -1399,7 +1399,7 @@ type ObjectRepositoryMockListExpectation struct {
 // ObjectRepositoryMockListParams contains parameters of the ObjectRepository.List
 type ObjectRepositoryMockListParams struct {
 	ctx               context.Context
-	bucketName        string
+	bucket            model.ObjectListBucket
 	prefix            string
 	continuationToken string
 	maxKeys           int32
@@ -1408,7 +1408,7 @@ type ObjectRepositoryMockListParams struct {
 // ObjectRepositoryMockListParamPtrs contains pointers to parameters of the ObjectRepository.List
 type ObjectRepositoryMockListParamPtrs struct {
 	ctx               *context.Context
-	bucketName        *string
+	bucket            *model.ObjectListBucket
 	prefix            *string
 	continuationToken *string
 	maxKeys           *int32
@@ -1426,7 +1426,7 @@ type ObjectRepositoryMockListResults struct {
 type ObjectRepositoryMockListExpectationOrigins struct {
 	origin                  string
 	originCtx               string
-	originBucketName        string
+	originBucket            string
 	originPrefix            string
 	originContinuationToken string
 	originMaxKeys           string
@@ -1443,7 +1443,7 @@ func (mmList *mObjectRepositoryMockList) Optional() *mObjectRepositoryMockList {
 }
 
 // Expect sets up expected params for ObjectRepository.List
-func (mmList *mObjectRepositoryMockList) Expect(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32) *mObjectRepositoryMockList {
+func (mmList *mObjectRepositoryMockList) Expect(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32) *mObjectRepositoryMockList {
 	if mmList.mock.funcList != nil {
 		mmList.mock.t.Fatalf("ObjectRepositoryMock.List mock is already set by Set")
 	}
@@ -1456,7 +1456,7 @@ func (mmList *mObjectRepositoryMockList) Expect(ctx context.Context, bucketName 
 		mmList.mock.t.Fatalf("ObjectRepositoryMock.List mock is already set by ExpectParams functions")
 	}
 
-	mmList.defaultExpectation.params = &ObjectRepositoryMockListParams{ctx, bucketName, prefix, continuationToken, maxKeys}
+	mmList.defaultExpectation.params = &ObjectRepositoryMockListParams{ctx, bucket, prefix, continuationToken, maxKeys}
 	mmList.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmList.expectations {
 		if minimock.Equal(e.params, mmList.defaultExpectation.params) {
@@ -1490,8 +1490,8 @@ func (mmList *mObjectRepositoryMockList) ExpectCtxParam1(ctx context.Context) *m
 	return mmList
 }
 
-// ExpectBucketNameParam2 sets up expected param bucketName for ObjectRepository.List
-func (mmList *mObjectRepositoryMockList) ExpectBucketNameParam2(bucketName string) *mObjectRepositoryMockList {
+// ExpectBucketParam2 sets up expected param bucket for ObjectRepository.List
+func (mmList *mObjectRepositoryMockList) ExpectBucketParam2(bucket model.ObjectListBucket) *mObjectRepositoryMockList {
 	if mmList.mock.funcList != nil {
 		mmList.mock.t.Fatalf("ObjectRepositoryMock.List mock is already set by Set")
 	}
@@ -1507,8 +1507,8 @@ func (mmList *mObjectRepositoryMockList) ExpectBucketNameParam2(bucketName strin
 	if mmList.defaultExpectation.paramPtrs == nil {
 		mmList.defaultExpectation.paramPtrs = &ObjectRepositoryMockListParamPtrs{}
 	}
-	mmList.defaultExpectation.paramPtrs.bucketName = &bucketName
-	mmList.defaultExpectation.expectationOrigins.originBucketName = minimock.CallerInfo(1)
+	mmList.defaultExpectation.paramPtrs.bucket = &bucket
+	mmList.defaultExpectation.expectationOrigins.originBucket = minimock.CallerInfo(1)
 
 	return mmList
 }
@@ -1583,7 +1583,7 @@ func (mmList *mObjectRepositoryMockList) ExpectMaxKeysParam5(maxKeys int32) *mOb
 }
 
 // Inspect accepts an inspector function that has same arguments as the ObjectRepository.List
-func (mmList *mObjectRepositoryMockList) Inspect(f func(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32)) *mObjectRepositoryMockList {
+func (mmList *mObjectRepositoryMockList) Inspect(f func(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32)) *mObjectRepositoryMockList {
 	if mmList.mock.inspectFuncList != nil {
 		mmList.mock.t.Fatalf("Inspect function is already set for ObjectRepositoryMock.List")
 	}
@@ -1608,7 +1608,7 @@ func (mmList *mObjectRepositoryMockList) Return(opa1 []*model.ObjectListItem, s1
 }
 
 // Set uses given function f to mock the ObjectRepository.List method
-func (mmList *mObjectRepositoryMockList) Set(f func(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32) (opa1 []*model.ObjectListItem, s1 string, b1 bool, err error)) *ObjectRepositoryMock {
+func (mmList *mObjectRepositoryMockList) Set(f func(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32) (opa1 []*model.ObjectListItem, s1 string, b1 bool, err error)) *ObjectRepositoryMock {
 	if mmList.defaultExpectation != nil {
 		mmList.mock.t.Fatalf("Default expectation is already set for the ObjectRepository.List method")
 	}
@@ -1624,14 +1624,14 @@ func (mmList *mObjectRepositoryMockList) Set(f func(ctx context.Context, bucketN
 
 // When sets expectation for the ObjectRepository.List which will trigger the result defined by the following
 // Then helper
-func (mmList *mObjectRepositoryMockList) When(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32) *ObjectRepositoryMockListExpectation {
+func (mmList *mObjectRepositoryMockList) When(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32) *ObjectRepositoryMockListExpectation {
 	if mmList.mock.funcList != nil {
 		mmList.mock.t.Fatalf("ObjectRepositoryMock.List mock is already set by Set")
 	}
 
 	expectation := &ObjectRepositoryMockListExpectation{
 		mock:               mmList.mock,
-		params:             &ObjectRepositoryMockListParams{ctx, bucketName, prefix, continuationToken, maxKeys},
+		params:             &ObjectRepositoryMockListParams{ctx, bucket, prefix, continuationToken, maxKeys},
 		expectationOrigins: ObjectRepositoryMockListExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmList.expectations = append(mmList.expectations, expectation)
@@ -1666,17 +1666,17 @@ func (mmList *mObjectRepositoryMockList) invocationsDone() bool {
 }
 
 // List implements mm_repository.ObjectRepository
-func (mmList *ObjectRepositoryMock) List(ctx context.Context, bucketName string, prefix string, continuationToken string, maxKeys int32) (opa1 []*model.ObjectListItem, s1 string, b1 bool, err error) {
+func (mmList *ObjectRepositoryMock) List(ctx context.Context, bucket model.ObjectListBucket, prefix string, continuationToken string, maxKeys int32) (opa1 []*model.ObjectListItem, s1 string, b1 bool, err error) {
 	mm_atomic.AddUint64(&mmList.beforeListCounter, 1)
 	defer mm_atomic.AddUint64(&mmList.afterListCounter, 1)
 
 	mmList.t.Helper()
 
 	if mmList.inspectFuncList != nil {
-		mmList.inspectFuncList(ctx, bucketName, prefix, continuationToken, maxKeys)
+		mmList.inspectFuncList(ctx, bucket, prefix, continuationToken, maxKeys)
 	}
 
-	mm_params := ObjectRepositoryMockListParams{ctx, bucketName, prefix, continuationToken, maxKeys}
+	mm_params := ObjectRepositoryMockListParams{ctx, bucket, prefix, continuationToken, maxKeys}
 
 	// Record call args
 	mmList.ListMock.mutex.Lock()
@@ -1695,7 +1695,7 @@ func (mmList *ObjectRepositoryMock) List(ctx context.Context, bucketName string,
 		mm_want := mmList.ListMock.defaultExpectation.params
 		mm_want_ptrs := mmList.ListMock.defaultExpectation.paramPtrs
 
-		mm_got := ObjectRepositoryMockListParams{ctx, bucketName, prefix, continuationToken, maxKeys}
+		mm_got := ObjectRepositoryMockListParams{ctx, bucket, prefix, continuationToken, maxKeys}
 
 		if mm_want_ptrs != nil {
 
@@ -1704,9 +1704,9 @@ func (mmList *ObjectRepositoryMock) List(ctx context.Context, bucketName string,
 					mmList.ListMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
 			}
 
-			if mm_want_ptrs.bucketName != nil && !minimock.Equal(*mm_want_ptrs.bucketName, mm_got.bucketName) {
-				mmList.t.Errorf("ObjectRepositoryMock.List got unexpected parameter bucketName, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
-					mmList.ListMock.defaultExpectation.expectationOrigins.originBucketName, *mm_want_ptrs.bucketName, mm_got.bucketName, minimock.Diff(*mm_want_ptrs.bucketName, mm_got.bucketName))
+			if mm_want_ptrs.bucket != nil && !minimock.Equal(*mm_want_ptrs.bucket, mm_got.bucket) {
+				mmList.t.Errorf("ObjectRepositoryMock.List got unexpected parameter bucket, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmList.ListMock.defaultExpectation.expectationOrigins.originBucket, *mm_want_ptrs.bucket, mm_got.bucket, minimock.Diff(*mm_want_ptrs.bucket, mm_got.bucket))
 			}
 
 			if mm_want_ptrs.prefix != nil && !minimock.Equal(*mm_want_ptrs.prefix, mm_got.prefix) {
@@ -1736,9 +1736,9 @@ func (mmList *ObjectRepositoryMock) List(ctx context.Context, bucketName string,
 		return (*mm_results).opa1, (*mm_results).s1, (*mm_results).b1, (*mm_results).err
 	}
 	if mmList.funcList != nil {
-		return mmList.funcList(ctx, bucketName, prefix, continuationToken, maxKeys)
+		return mmList.funcList(ctx, bucket, prefix, continuationToken, maxKeys)
 	}
-	mmList.t.Fatalf("Unexpected call to ObjectRepositoryMock.List. %v %v %v %v %v", ctx, bucketName, prefix, continuationToken, maxKeys)
+	mmList.t.Fatalf("Unexpected call to ObjectRepositoryMock.List. %v %v %v %v %v", ctx, bucket, prefix, continuationToken, maxKeys)
 	return
 }
 

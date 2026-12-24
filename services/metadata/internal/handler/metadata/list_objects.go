@@ -3,13 +3,18 @@ package metadata
 import (
 	"context"
 
+	"github.com/alesplll/grask/services/metadata/internal/model"
 	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 )
 
 func (h *handler) ListObjects(ctx context.Context, req *metadatav1.ListObjectsRequest) (*metadatav1.ListObjectsResponse, error) {
 	items, nextToken, isTruncated, err := h.objectService.ListObjects(
 		ctx,
-		req.GetBucketName(),
+		model.ObjectListBucket{
+			Name:    req.GetBucketName(),
+			OwnerID: req.GetOwnerId(),
+			ID:      req.GetBucketId(),
+		},
 		req.GetPrefix(),
 		req.GetContinuationToken(),
 		req.GetMaxKeys(),
@@ -35,5 +40,6 @@ func (h *handler) ListObjects(ctx context.Context, req *metadatav1.ListObjectsRe
 		Objects:               objects,
 		NextContinuationToken: nextToken,
 		IsTruncated:           isTruncated,
+		BucketId:              req.GetBucketId(),
 	}, nil
 }

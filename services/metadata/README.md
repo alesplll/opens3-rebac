@@ -69,16 +69,18 @@ Wire-контракт: [metadata.proto](../../shared/api/metadata/v1/metadata.pr
 | `DeleteBucket` | bucket_name → success после проверки числа objects |
 | `CreateObjectVersion` | bucket_name, key, blob_id, size_bytes, etag, content_type → object_id, version_id |
 | `GetObjectMeta` | bucket_name, key, необязательный version_id → blob_id и metadata |
-| `ListObjects` | bucket_name, prefix, continuation_token, max_keys → объекты и следующий token |
+| `ListObjects` | bucket_name, prefix, continuation_token, max_keys, необязательная пара owner_id и bucket_id → объекты и следующий token |
 | `DeleteObjectMeta` | bucket_name + key + опциональный version_id → object_id, version_id, blob_id, delete_marker, success |
 | `HealthCheck` | пустой запрос → SERVING / NOT_SERVING по PostgreSQL и Kafka |
 
 `last_modified` сейчас берётся из `versions.created_at`. ListObjects выбирает
 active objects с current committed blob version, сортирует по key; token — последний
 key предыдущей страницы. `max_keys <= 0` или `> 1000` нормализуется к 1000.
-Если строк ровно `max_keys`, `is_truncated=true` даже без следующей строки —
-последующий запрос может вернуть пустую страницу. Prefix использует SQL LIKE,
-поэтому `%`/`_` пока имеют смысл SQL wildcard, а не буквальных символов S3 prefix.
+`is_truncated=true`, когда после текущей страницы есть ещё совпадающий ключ.
+Prefix сравнивается буквально, в том числе для `%`, `_` и обратной косой черты.
+Если переданы `owner_id` и `bucket_id`, запрос сверяет владельца и UUID бакета
+в одном снимке базы данных с выборкой объектов. При несовпадении возвращается
+`NotFound`. Успешный ответ подтверждает проверенный `bucket_id`.
 
 ## Данные и основные сценарии
 

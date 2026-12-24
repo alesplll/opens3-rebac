@@ -22,5 +22,5 @@ type ObjectRepository interface {
 	SetCurrentVersion(ctx context.Context, objectID, versionID string) error
 	GetMeta(ctx context.Context, bucketName, key, versionID string) (*model.ObjectMeta, error)
 	Delete(ctx context.Context, bucketName, key, versionID string) (model.Deletion, error)
-	List(ctx context.Context, bucketName, prefix, continuationToken string, maxKeys int32) ([]*model.ObjectListItem, string, bool, error)
+	List(ctx context.Context, bucket model.ObjectListBucket, prefix, continuationToken string, maxKeys int32) ([]*model.ObjectListItem, string, bool, error)
 }
