@@ -47,9 +47,11 @@ const (
 // or under the embedded mutex.
 type Upstream struct {
 	sync.Mutex
-	Blobs      map[string][]byte
-	Meta       map[string]*metadatav1.GetObjectMetaResponse // by object key
-	StoreCount int
+	Blobs             map[string][]byte
+	Meta              map[string]*metadatav1.GetObjectMetaResponse // by object key
+	StoreCount        int
+	BucketID, OwnerID string
+	ListPage          func(*metadatav1.ListObjectsRequest) (*metadatav1.ListObjectsResponse, error)
 
 	FailStore    error
 	FailRetrieve error // returned after the last chunk
@@ -159,7 +161,16 @@ func (s *metadataServer) HeadBucket(ctx context.Context, req *metadatav1.HeadBuc
 	if err := s.hook(ctx, OpHeadBucket); err != nil {
 		return nil, err
 	}
-	return &metadatav1.HeadBucketResponse{Exists: req.GetBucketName() == Bucket}, nil
+	s.u.Lock()
+	defer s.u.Unlock()
+	return &metadatav1.HeadBucketResponse{Exists: req.GetBucketName() == Bucket, BucketId: s.u.BucketID, OwnerId: s.u.OwnerID}, nil
+}
+
+func (s *metadataServer) ListObjects(ctx context.Context, req *metadatav1.ListObjectsRequest) (*metadatav1.ListObjectsResponse, error) {
+	if s.u.ListPage == nil {
+		return nil, status.Error(codes.Unimplemented, "listing not configured")
+	}
+	return s.u.ListPage(req)
 }
 
 func (s *metadataServer) CreateObjectVersion(ctx context.Context, req *metadatav1.CreateObjectVersionRequest) (*metadatav1.CreateObjectVersionResponse, error) {

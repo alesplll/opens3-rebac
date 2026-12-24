@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"crypto/rand"
 	"encoding/xml"
 	"net/http"
 	"net/url"
@@ -13,12 +14,15 @@ import (
 	"github.com/alesplll/grask/services/gateway/internal/sigv4"
 	authv1 "github.com/alesplll/grask/shared/pkg/go/auth/v1"
 	authz "github.com/alesplll/grask/shared/pkg/go/authz/v1"
+	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
 type Gateway struct {
+	catalog     metadatav1.MetadataServiceClient
+	cursorKey   []byte
 	auth        authv1.AuthV1Client
 	sessions    *sigv4.Sessions
 	objects     service.ObjectService
@@ -29,8 +33,12 @@ type Gateway struct {
 	limit       int64
 }
 
-func NewGateway(objects service.ObjectService, keys sigv4.Keys, auth authv1.AuthV1Client, permissions authz.PermissionServiceClient, ready func(context.Context) bool, limit int64) http.Handler {
-	return &Gateway{auth: auth, sessions: sigv4.NewSessions(), objects: objects, routes: newHandler(objects, limit), keys: keys, permissions: permissions, ready: ready, limit: limit}
+func NewGateway(objects service.ObjectService, catalog metadatav1.MetadataServiceClient, keys sigv4.Keys, auth authv1.AuthV1Client, permissions authz.PermissionServiceClient, ready func(context.Context) bool, limit int64) http.Handler {
+	return &Gateway{
+		catalog: catalog, cursorKey: []byte(rand.Text()),
+		auth: auth, sessions: sigv4.NewSessions(), keys: keys, permissions: permissions,
+		objects: objects, routes: newHandler(objects, limit), ready: ready, limit: limit,
+	}
 }
 
 type errorResponse struct {
@@ -88,6 +96,27 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.manage(w, r, key)
 		return
 	}
+	if r.Method != http.MethodPut && !emptyPayload(r) {
+		fail(w, r, 400, "InvalidRequest")
+		return
+	}
+	// Reject unsupported S3 operations such as CopyObject before a PUT
+	// can accidentally replace an object with an empty body.
+	for header := range r.Header {
+		name := strings.ToLower(header)
+		if strings.HasPrefix(name, "x-amz-") && name != "x-amz-date" && name != "x-amz-content-sha256" && name != "x-amz-checksum-mode" && name != "x-amz-user-agent" {
+			fail(w, r, 501, "NotImplemented")
+			return
+		}
+	}
+	if r.Header.Get("Range") != "" || r.Header.Get("If-Match") != "" || r.Header.Get("If-None-Match") != "" || r.Header.Get("If-Modified-Since") != "" || r.Header.Get("If-Unmodified-Since") != "" {
+		fail(w, r, 501, "NotImplemented")
+		return
+	}
+	if r.Method == http.MethodGet && r.URL.Query().Has("list-type") {
+		g.listObjects(w, r, key.User)
+		return
+	}
 	// Verify the exact incoming path before translating to the internal route.
 	// Neither dot segments nor repeated slashes in S3 keys may be cleaned.
 	if !strings.HasPrefix(r.URL.Path, "/objects/") {
@@ -107,23 +136,6 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	r.URL.RawQuery = q.Encode()
 	if _, ok := versionParam(w, r); !ok {
-		return
-	}
-	if r.Method != http.MethodPut && !emptyPayload(r) {
-		fail(w, r, 400, "InvalidRequest")
-		return
-	}
-	// Reject unsupported S3 operations such as CopyObject before a PUT
-	// can accidentally replace an object with an empty body.
-	for header := range r.Header {
-		name := strings.ToLower(header)
-		if strings.HasPrefix(name, "x-amz-") && name != "x-amz-date" && name != "x-amz-content-sha256" && name != "x-amz-checksum-mode" && name != "x-amz-user-agent" {
-			fail(w, r, 501, "NotImplemented")
-			return
-		}
-	}
-	if r.Header.Get("Range") != "" || r.Header.Get("If-Match") != "" || r.Header.Get("If-None-Match") != "" || r.Header.Get("If-Modified-Since") != "" || r.Header.Get("If-Unmodified-Since") != "" {
-		fail(w, r, 501, "NotImplemented")
 		return
 	}
 	switch r.Method {

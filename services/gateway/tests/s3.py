@@ -3,6 +3,7 @@ import json
 import sys
 from pathlib import Path
 from urllib.error import HTTPError
+from urllib.parse import unquote
 from urllib.request import ProxyHandler, Request, build_opener
 from uuid import uuid4
 
@@ -54,17 +55,67 @@ def denied(operation, obj, code="AccessDenied", **kwargs):
     raise AssertionError("Unexpected success")
 
 
+def listed_keys(page):
+    keys = [entry["Key"] for entry in page.get("Contents", [])]
+    assert page["KeyCount"] == len(keys), page
+    return keys
+
+
+def check_listing(owner, obj, special):
+    bucket = obj["Bucket"]
+    listing = owner.list_objects_v2(Bucket=bucket)
+    assert listing["Name"] == bucket, listing
+    assert {obj["Key"], special["Key"]}.issubset(listed_keys(listing)), listing
+
+    query = dict(Bucket=bucket, Prefix=obj["Key"], MaxKeys=1)
+    first = owner.list_objects_v2(**query)
+    assert first["IsTruncated"], first
+    entry = first["Contents"][0]
+    head = owner.head_object(**obj)
+    assert entry["Size"] == 4 and entry["ETag"] == head["ETag"], entry
+    assert entry["LastModified"].tzinfo, entry
+    token = first["NextContinuationToken"]
+    assert token, first
+    second = owner.list_objects_v2(**query, ContinuationToken=token)
+    assert not second["IsTruncated"] and "NextContinuationToken" not in second, second
+    assert listed_keys(first) == [obj["Key"]], first
+    assert listed_keys(second) == [special["Key"]], second
+    denied(owner.list_objects_v2, dict(query, Bucket=f"{bucket}-versioned"),
+           "InvalidArgument", ContinuationToken=token)
+
+    unicode_prefix = obj["Key"] + "/путь +%"
+    encoded = owner.list_objects_v2(Bucket=bucket, Prefix=unicode_prefix, EncodingType="url")
+    assert encoded["EncodingType"] == "url" and unquote(encoded["Prefix"]) == unicode_prefix, encoded
+    assert [unquote(key) for key in listed_keys(encoded)] == [special["Key"]], encoded
+
+    pages = owner.get_paginator("list_objects_v2").paginate(**query)
+    assert [key for page in pages for key in listed_keys(page)] == [obj["Key"], special["Key"]]
+
+    versioned = dict(Bucket=f"{bucket}-versioned", Key=obj["Key"])
+    filtered = dict(Bucket=versioned["Bucket"], Prefix=versioned["Key"])
+    assert not listed_keys(owner.list_objects_v2(**filtered))
+    owner.put_object(**versioned, Body=b"history")
+    assert listed_keys(owner.list_objects_v2(**filtered)) == [obj["Key"]]
+    assert owner.delete_object(**versioned)["DeleteMarker"]
+    assert not listed_keys(owner.list_objects_v2(**filtered))
+
+    owner.delete_object(**special)
+    after_delete = owner.list_objects_v2(Bucket=bucket, Prefix=obj["Key"])
+    assert listed_keys(after_delete) == [obj["Key"]], after_delete
+
+
 def main(bucket):
     assert bucket.startswith("gateway-smoke-")
     admin, reader = json.loads(Path(".gateway.env").read_text().split("=", 1)[1].strip().strip("'"))
     owner, guest = client(admin), client(reader)
     obj = dict(Bucket=bucket, Key=f"sdk/{uuid4()}")
     special = dict(Bucket=bucket, Key=obj["Key"] + "/путь +%.txt")
-    owner.put_object(**special, Body=b"special")
-    assert owner.get_object(**special)["Body"].read() == b"special"
-    owner.delete_object(**special)
+    denied(guest.list_objects_v2, dict(Bucket=bucket))
     denied(guest.put_object, obj, Body=b"new")
     owner.put_object(**obj, Body=b"data")
+    owner.put_object(**special, Body=b"special")
+    assert owner.get_object(**special)["Body"].read() == b"special"
+    check_listing(owner, obj, special)
     meta = owner.head_object(**obj)["ResponseMetadata"]
     assert meta["RequestId"]
     oid = meta["HTTPHeaders"]["x-grask-object-id"]
@@ -75,6 +126,7 @@ def main(bucket):
     signed(admin, "PUT", grant, 204)
     assert guest.head_object(**obj)["ContentLength"] == 4
     assert guest.get_object(**obj)["Body"].read() == b"data"
+    denied(guest.list_objects_v2, dict(Bucket=bucket, Prefix=obj["Key"]))
     denied(guest.put_object, obj, Body=b"overwrite")
     denied(guest.delete_object, obj)
     signed(admin, "PUT", f"/{bucket}/{obj['Key']}", 400, tamper=True)
@@ -84,7 +136,9 @@ def main(bucket):
     denied(guest.get_object, obj)
     owner.delete_object(**obj)
     denied(owner.get_object, obj, "NoSuchKey")
-    print("PASS boto3 objects, payload integrity and grant/revoke")
+    after_delete = owner.list_objects_v2(Bucket=bucket, Prefix=obj["Key"])
+    assert listed_keys(after_delete) == [] and not after_delete["IsTruncated"], after_delete
+    print("PASS boto3 objects, ListObjectsV2, payload integrity and grant/revoke")
 
 
 if __name__ == "__main__":
