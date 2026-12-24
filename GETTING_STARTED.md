@@ -31,7 +31,7 @@ docker compose --profile services ps -a
 - PostgreSQL для Users и Metadata, Redis, Neo4j, ZooKeeper и Kafka.
 
 Для запуска Gateway с одним узлом Storage используйте
-`make up-gateway`. Команда также поднимет AuthZ, зависимости Metadata, оба обработчика
+`make up-gateway`. Команда также поднимет Auth, Users, AuthZ, зависимости Metadata, оба обработчика
 очистки, `authz-invalidator`, Neo4j и Redis. При обновлении сначала примените
 [миграции Metadata](services/metadata/README.md) и обновите Metadata, затем Gateway.
 Старый сервер игнорирует выбор версии при удалении.
@@ -39,12 +39,12 @@ Neo4j запускается без скачивания плагинов. Дл�
 Kafka ожидает успешной проверки готовности ZooKeeper перед запуском.
 Автоматическая проверка PUT/GET/HEAD/DELETE: `make smoke-gateway` (создаёт свой тестовый bucket). Перед ручным PUT
 создайте тестовый bucket по [инструкции Gateway](services/gateway/README.md#примеры-использования).
-Объекты доступны по `/{bucket}/{key}`. `make up-gateway` создаёт `.gateway.env` автоматически. Без ключей `/readyz` вернёт 503. Не публикуйте файл или вывод `docker compose config` с секретами.
+Объекты доступны по `/{bucket}/{key}`. `make up-gateway` создаёт `.gateway.env` и `.auth.local.env` автоматически. При прямом запуске Compose сначала выполните `make gateway-keys`. Без секретов JWT сервис Auth не стартует. [Проверка входа пользователя](services/gateway/README.md#временные-ключи-пользователя) использует локальные порты Users и Auth. Без ключей `/readyz` вернёт 503. Не публикуйте файлы или вывод `docker compose config` с секретами.
 
 Миграторы в норме завершаются с кодом 0. Долгоживущие контейнеры должны быть в
 состоянии Up/healthy согласно их Compose healthcheck. Users и Metadata стартуют
 после успешной миграции своих БД. Auth ждёт открытия порта Users, Gateway —
-портов Metadata, Storage и AuthZ. Проверки TCP подтверждают доступность порта,
+портов Metadata, Storage, Auth и AuthZ. Проверки TCP подтверждают доступность порта,
 работу с данными проверяйте запросами из README сервисов.
 
 Для проверки Kafka из сети Compose выполните
