@@ -19,3 +19,9 @@ type RefreshIdentity struct {
 }
 
 func (u RefreshIdentity) GetSessionID() string { return u.SessionID }
+
+// AccessIdentity contains the identity and expiration from a verified access token.
+type AccessIdentity struct {
+	UserID    string
+	ExpiresAt int64
+}

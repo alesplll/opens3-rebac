@@ -55,6 +55,11 @@ class AuthV1Stub(object):
                 request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
                 response_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
                 _registered_method=True)
+        self.GetIdentity = channel.unary_unary(
+                '/auth_v1.AuthV1/GetIdentity',
+                request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+                response_deserializer=auth__pb2.GetIdentityResponse.FromString,
+                _registered_method=True)
         self.Logout = channel.unary_unary(
                 '/auth_v1.AuthV1/Logout',
                 request_serializer=auth__pb2.RevokeSessionRequest.SerializeToString,
@@ -94,6 +99,13 @@ class AuthV1Servicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetIdentity(self, request, context):
+        """Verifies the access token in Bearer authorization metadata and returns its identity.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def Logout(self, request, context):
         """A current refresh token authorizes revocation for its own account only.
         """
@@ -129,6 +141,11 @@ def add_AuthV1Servicer_to_server(servicer, server):
                     servicer.ValidateToken,
                     request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
                     response_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+            ),
+            'GetIdentity': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetIdentity,
+                    request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
+                    response_serializer=auth__pb2.GetIdentityResponse.SerializeToString,
             ),
             'Logout': grpc.unary_unary_rpc_method_handler(
                     servicer.Logout,
@@ -249,6 +266,33 @@ class AuthV1(object):
             '/auth_v1.AuthV1/ValidateToken',
             google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
             google_dot_protobuf_dot_empty__pb2.Empty.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def GetIdentity(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/auth_v1.AuthV1/GetIdentity',
+            google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+            auth__pb2.GetIdentityResponse.FromString,
             options,
             channel_credentials,
             insecure,

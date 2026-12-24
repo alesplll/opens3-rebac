@@ -10,6 +10,7 @@ import (
 	mm_atomic "sync/atomic"
 	mm_time "time"
 
+	"github.com/alesplll/grask/services/auth/internal/model"
 	"github.com/gojuno/minimock/v3"
 )
 
@@ -23,6 +24,12 @@ type AuthServiceMock struct {
 	afterGetAccessTokenCounter  uint64
 	beforeGetAccessTokenCounter uint64
 	GetAccessTokenMock          mAuthServiceMockGetAccessToken
+
+	funcGetIdentity          func(ctx context.Context, s1 string) (a1 model.AccessIdentity, err error)
+	inspectFuncGetIdentity   func(ctx context.Context, s1 string)
+	afterGetIdentityCounter  uint64
+	beforeGetIdentityCounter uint64
+	GetIdentityMock          mAuthServiceMockGetIdentity
 
 	funcGetRefreshToken          func(ctx context.Context, s1 string) (s2 string, err error)
 	inspectFuncGetRefreshToken   func(ctx context.Context, s1 string)
@@ -65,6 +72,9 @@ func NewAuthServiceMock(t minimock.Tester) *AuthServiceMock {
 
 	m.GetAccessTokenMock = mAuthServiceMockGetAccessToken{mock: m}
 	m.GetAccessTokenMock.callArgs = []*AuthServiceMockGetAccessTokenParams{}
+
+	m.GetIdentityMock = mAuthServiceMockGetIdentity{mock: m}
+	m.GetIdentityMock.callArgs = []*AuthServiceMockGetIdentityParams{}
 
 	m.GetRefreshTokenMock = mAuthServiceMockGetRefreshToken{mock: m}
 	m.GetRefreshTokenMock.callArgs = []*AuthServiceMockGetRefreshTokenParams{}
@@ -300,6 +310,223 @@ func (m *AuthServiceMock) MinimockGetAccessTokenInspect() {
 	// if func was set then invocations count should be greater than zero
 	if m.funcGetAccessToken != nil && mm_atomic.LoadUint64(&m.afterGetAccessTokenCounter) < 1 {
 		m.t.Error("Expected call to AuthServiceMock.GetAccessToken")
+	}
+}
+
+type mAuthServiceMockGetIdentity struct {
+	mock               *AuthServiceMock
+	defaultExpectation *AuthServiceMockGetIdentityExpectation
+	expectations       []*AuthServiceMockGetIdentityExpectation
+
+	callArgs []*AuthServiceMockGetIdentityParams
+	mutex    sync.RWMutex
+}
+
+// AuthServiceMockGetIdentityExpectation specifies expectation struct of the AuthService.GetIdentity
+type AuthServiceMockGetIdentityExpectation struct {
+	mock    *AuthServiceMock
+	params  *AuthServiceMockGetIdentityParams
+	results *AuthServiceMockGetIdentityResults
+	Counter uint64
+}
+
+// AuthServiceMockGetIdentityParams contains parameters of the AuthService.GetIdentity
+type AuthServiceMockGetIdentityParams struct {
+	ctx context.Context
+	s1  string
+}
+
+// AuthServiceMockGetIdentityResults contains results of the AuthService.GetIdentity
+type AuthServiceMockGetIdentityResults struct {
+	a1  model.AccessIdentity
+	err error
+}
+
+// Expect sets up expected params for AuthService.GetIdentity
+func (mmGetIdentity *mAuthServiceMockGetIdentity) Expect(ctx context.Context, s1 string) *mAuthServiceMockGetIdentity {
+	if mmGetIdentity.mock.funcGetIdentity != nil {
+		mmGetIdentity.mock.t.Fatalf("AuthServiceMock.GetIdentity mock is already set by Set")
+	}
+
+	if mmGetIdentity.defaultExpectation == nil {
+		mmGetIdentity.defaultExpectation = &AuthServiceMockGetIdentityExpectation{}
+	}
+
+	mmGetIdentity.defaultExpectation.params = &AuthServiceMockGetIdentityParams{ctx, s1}
+	for _, e := range mmGetIdentity.expectations {
+		if minimock.Equal(e.params, mmGetIdentity.defaultExpectation.params) {
+			mmGetIdentity.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmGetIdentity.defaultExpectation.params)
+		}
+	}
+
+	return mmGetIdentity
+}
+
+// Inspect accepts an inspector function that has same arguments as the AuthService.GetIdentity
+func (mmGetIdentity *mAuthServiceMockGetIdentity) Inspect(f func(ctx context.Context, s1 string)) *mAuthServiceMockGetIdentity {
+	if mmGetIdentity.mock.inspectFuncGetIdentity != nil {
+		mmGetIdentity.mock.t.Fatalf("Inspect function is already set for AuthServiceMock.GetIdentity")
+	}
+
+	mmGetIdentity.mock.inspectFuncGetIdentity = f
+
+	return mmGetIdentity
+}
+
+// Return sets up results that will be returned by AuthService.GetIdentity
+func (mmGetIdentity *mAuthServiceMockGetIdentity) Return(a1 model.AccessIdentity, err error) *AuthServiceMock {
+	if mmGetIdentity.mock.funcGetIdentity != nil {
+		mmGetIdentity.mock.t.Fatalf("AuthServiceMock.GetIdentity mock is already set by Set")
+	}
+
+	if mmGetIdentity.defaultExpectation == nil {
+		mmGetIdentity.defaultExpectation = &AuthServiceMockGetIdentityExpectation{mock: mmGetIdentity.mock}
+	}
+	mmGetIdentity.defaultExpectation.results = &AuthServiceMockGetIdentityResults{a1, err}
+	return mmGetIdentity.mock
+}
+
+// Set uses given function f to mock the AuthService.GetIdentity method
+func (mmGetIdentity *mAuthServiceMockGetIdentity) Set(f func(ctx context.Context, s1 string) (a1 model.AccessIdentity, err error)) *AuthServiceMock {
+	if mmGetIdentity.defaultExpectation != nil {
+		mmGetIdentity.mock.t.Fatalf("Default expectation is already set for the AuthService.GetIdentity method")
+	}
+
+	if len(mmGetIdentity.expectations) > 0 {
+		mmGetIdentity.mock.t.Fatalf("Some expectations are already set for the AuthService.GetIdentity method")
+	}
+
+	mmGetIdentity.mock.funcGetIdentity = f
+	return mmGetIdentity.mock
+}
+
+// When sets expectation for the AuthService.GetIdentity which will trigger the result defined by the following
+// Then helper
+func (mmGetIdentity *mAuthServiceMockGetIdentity) When(ctx context.Context, s1 string) *AuthServiceMockGetIdentityExpectation {
+	if mmGetIdentity.mock.funcGetIdentity != nil {
+		mmGetIdentity.mock.t.Fatalf("AuthServiceMock.GetIdentity mock is already set by Set")
+	}
+
+	expectation := &AuthServiceMockGetIdentityExpectation{
+		mock:   mmGetIdentity.mock,
+		params: &AuthServiceMockGetIdentityParams{ctx, s1},
+	}
+	mmGetIdentity.expectations = append(mmGetIdentity.expectations, expectation)
+	return expectation
+}
+
+// Then sets up AuthService.GetIdentity return parameters for the expectation previously defined by the When method
+func (e *AuthServiceMockGetIdentityExpectation) Then(a1 model.AccessIdentity, err error) *AuthServiceMock {
+	e.results = &AuthServiceMockGetIdentityResults{a1, err}
+	return e.mock
+}
+
+// GetIdentity implements service.AuthService
+func (mmGetIdentity *AuthServiceMock) GetIdentity(ctx context.Context, s1 string) (a1 model.AccessIdentity, err error) {
+	mm_atomic.AddUint64(&mmGetIdentity.beforeGetIdentityCounter, 1)
+	defer mm_atomic.AddUint64(&mmGetIdentity.afterGetIdentityCounter, 1)
+
+	if mmGetIdentity.inspectFuncGetIdentity != nil {
+		mmGetIdentity.inspectFuncGetIdentity(ctx, s1)
+	}
+
+	mm_params := AuthServiceMockGetIdentityParams{ctx, s1}
+
+	// Record call args
+	mmGetIdentity.GetIdentityMock.mutex.Lock()
+	mmGetIdentity.GetIdentityMock.callArgs = append(mmGetIdentity.GetIdentityMock.callArgs, &mm_params)
+	mmGetIdentity.GetIdentityMock.mutex.Unlock()
+
+	for _, e := range mmGetIdentity.GetIdentityMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.a1, e.results.err
+		}
+	}
+
+	if mmGetIdentity.GetIdentityMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmGetIdentity.GetIdentityMock.defaultExpectation.Counter, 1)
+		mm_want := mmGetIdentity.GetIdentityMock.defaultExpectation.params
+		mm_got := AuthServiceMockGetIdentityParams{ctx, s1}
+		if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmGetIdentity.t.Errorf("AuthServiceMock.GetIdentity got unexpected parameters, want: %#v, got: %#v%s\n", *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmGetIdentity.GetIdentityMock.defaultExpectation.results
+		if mm_results == nil {
+			mmGetIdentity.t.Fatal("No results are set for the AuthServiceMock.GetIdentity")
+		}
+		return (*mm_results).a1, (*mm_results).err
+	}
+	if mmGetIdentity.funcGetIdentity != nil {
+		return mmGetIdentity.funcGetIdentity(ctx, s1)
+	}
+	mmGetIdentity.t.Fatalf("Unexpected call to AuthServiceMock.GetIdentity. %v %v", ctx, s1)
+	return
+}
+
+// GetIdentityAfterCounter returns a count of finished AuthServiceMock.GetIdentity invocations
+func (mmGetIdentity *AuthServiceMock) GetIdentityAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetIdentity.afterGetIdentityCounter)
+}
+
+// GetIdentityBeforeCounter returns a count of AuthServiceMock.GetIdentity invocations
+func (mmGetIdentity *AuthServiceMock) GetIdentityBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmGetIdentity.beforeGetIdentityCounter)
+}
+
+// Calls returns a list of arguments used in each call to AuthServiceMock.GetIdentity.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmGetIdentity *mAuthServiceMockGetIdentity) Calls() []*AuthServiceMockGetIdentityParams {
+	mmGetIdentity.mutex.RLock()
+
+	argCopy := make([]*AuthServiceMockGetIdentityParams, len(mmGetIdentity.callArgs))
+	copy(argCopy, mmGetIdentity.callArgs)
+
+	mmGetIdentity.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockGetIdentityDone returns true if the count of the GetIdentity invocations corresponds
+// the number of defined expectations
+func (m *AuthServiceMock) MinimockGetIdentityDone() bool {
+	for _, e := range m.GetIdentityMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetIdentityMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterGetIdentityCounter) < 1 {
+		return false
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetIdentity != nil && mm_atomic.LoadUint64(&m.afterGetIdentityCounter) < 1 {
+		return false
+	}
+	return true
+}
+
+// MinimockGetIdentityInspect logs each unmet expectation
+func (m *AuthServiceMock) MinimockGetIdentityInspect() {
+	for _, e := range m.GetIdentityMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to AuthServiceMock.GetIdentity with params: %#v", *e.params)
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.GetIdentityMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterGetIdentityCounter) < 1 {
+		if m.GetIdentityMock.defaultExpectation.params == nil {
+			m.t.Error("Expected call to AuthServiceMock.GetIdentity")
+		} else {
+			m.t.Errorf("Expected call to AuthServiceMock.GetIdentity with params: %#v", *m.GetIdentityMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcGetIdentity != nil && mm_atomic.LoadUint64(&m.afterGetIdentityCounter) < 1 {
+		m.t.Error("Expected call to AuthServiceMock.GetIdentity")
 	}
 }
 
@@ -1392,6 +1619,8 @@ func (m *AuthServiceMock) MinimockFinish() {
 		if !m.minimockDone() {
 			m.MinimockGetAccessTokenInspect()
 
+			m.MinimockGetIdentityInspect()
+
 			m.MinimockGetRefreshTokenInspect()
 
 			m.MinimockLoginInspect()
@@ -1426,6 +1655,7 @@ func (m *AuthServiceMock) minimockDone() bool {
 	done := true
 	return done &&
 		m.MinimockGetAccessTokenDone() &&
+		m.MinimockGetIdentityDone() &&
 		m.MinimockGetRefreshTokenDone() &&
 		m.MinimockLoginDone() &&
 		m.MinimockLogoutDone() &&

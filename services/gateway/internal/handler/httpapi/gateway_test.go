@@ -39,7 +39,7 @@ func TestGatewayBoundaries(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			upstream := testkit.New()
 			key := sigv4.Key{ID: "test", Secret: strings.Repeat("x", 32), Admin: !tt.reader}
-			handler := httpapi.NewGateway(upstream.ObjectService(t), sigv4.Keys{key.ID: key}, nil, func(context.Context) bool { return false }, 4)
+			handler := httpapi.NewGateway(upstream.ObjectService(t), sigv4.Keys{key.ID: key}, nil, nil, func(context.Context) bool { return false }, 4)
 			path := tt.path
 			if path == "" {
 				path = "/" + testkit.Bucket + "/file"
@@ -71,7 +71,7 @@ func TestGatewayBoundaries(t *testing.T) {
 }
 
 func TestGatewayWithoutCredentials(t *testing.T) {
-	handler := httpapi.NewGateway(nil, nil, nil, func(context.Context) bool { return true }, 4)
+	handler := httpapi.NewGateway(nil, nil, nil, nil, func(context.Context) bool { return true }, 4)
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
 	require.Equal(t, 503, rec.Code)

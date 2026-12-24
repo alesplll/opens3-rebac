@@ -4,6 +4,7 @@ AGENTS.md
 CLAUDE.md
 
 .gateway.env
+.auth.local.env
 
 # templates 
 temp/
