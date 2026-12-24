@@ -8,8 +8,8 @@ PY_PROTO_DEPS=$(LOCAL_BIN)/python
 
 install-deps:
 	mkdir -p $(LOCAL_BIN)
-	GOBIN=$(LOCAL_BIN) go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.28.1
-	GOBIN=$(LOCAL_BIN) go install -mod=mod google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.2
+	GOBIN=$(LOCAL_BIN) go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
+	GOBIN=$(LOCAL_BIN) go install -mod=mod google.golang.org/grpc/cmd/protoc-gen-go-grpc@v1.6.1
 	$(PYTHON) -m pip install --upgrade --target "$(PY_PROTO_DEPS)" grpcio-tools==1.74.0
 
 # ── Proto generation ───────────────────────────────────────────────────────────
