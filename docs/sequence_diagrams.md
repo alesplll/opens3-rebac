@@ -1,18 +1,9 @@
 # Последовательности операций Grask
 
-Статус: **проект полного Gateway и межсервисных сценариев**. Реализован только
-локальный PUT/GET через Metadata и Storage; Auth/AuthZ, квота и Kafka cleanup в
-этом HTTP-контуре отсутствуют. SD-12 описывает текущий AuthZ Check;
-SD-16 — отдельный существующий invalidator с ограничениями. Для всех внешних запросов предполагается аутентификация в Gateway. Схемы показывают
-успешную ветвь; DENY/ошибки должны завершать запрос до защищённого действия.
-
-Каждый блок PlantUML можно открыть отдельно в локальном PlantUML renderer.
-[Политика доступа и события](gateway-contract-plan.md) задаёт проектные решения;
-[README сервисов](README.md#сервисы) — реально доступные RPC.
-Storage commit ниже означает текущий file sync + rename; power-loss durability
-требует дополнительных изменений. Внешний успех следует после видимости Metadata.
-
----
+Здесь собраны проектные и реализованные сценарии. SD-06 показывает текущий
+ListObjectsV2. Для остальных схем сверяйте доступные операции с
+[контрактом Gateway](../services/gateway/README.md#api).
+Схемы описывают успешный путь, если обработка отказов не показана отдельно.
 
 ## SD-01: Загрузка объекта (PutObject)
 
@@ -231,34 +222,27 @@ end
 
 ---
 
-## SD-06: Список объектов (ListObjects)
+## SD-06. Список объектов (ListObjectsV2)
 
 ```plantuml
 @startuml SD-06-ListObjects
-title SD-06: Список объектов в бакете
-
-actor       "Клиент"   as Client
-participant "Шлюз"     as GW
-participant "Авторизация" as AZ
-participant "Метаданные" as MD
-
-Client -> GW : Получить список объектов\n(с префиксом, лимитом, токеном)
-activate GW
-
-GW -> AZ : Проверить права на чтение бакета
-activate AZ
-AZ --> GW : Разрешено
-deactivate AZ
-
-GW -> MD : Запросить список объектов
-activate MD
-note right of MD : Только метаданные.\nХранилище данных\nне вызывается.
-MD --> GW : Список объектов (ключ, размер, ETag)\n+ токен следующей страницы
-deactivate MD
-
-GW --> Client : Список объектов (XML)
-deactivate GW
-
+title Список объектов владельца бакета
+actor "Клиент" as Client
+participant "Gateway" as GW
+participant "Metadata" as MD
+Client -> GW : GET /{bucket}?list-type=2
+GW -> GW : Проверить SigV4 и параметры
+GW -> MD : HeadBucket
+MD --> GW : UUID бакета и владельца
+alt Пользователь не владелец
+  GW --> Client : 403 AccessDenied
+else Владелец
+  GW -> GW : Проверить токен продолжения, если он задан
+  GW -> MD : ListObjects с UUID, префиксом, курсором и лимитом
+  MD -> MD : Сверить UUID и выбрать ключи в одном снимке
+  MD --> GW : Страница и признак продолжения
+  GW --> Client : XML ListBucketResult
+end
 @enduml
 ```
 

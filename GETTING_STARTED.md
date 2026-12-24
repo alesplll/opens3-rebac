@@ -39,6 +39,7 @@ Neo4j запускается без скачивания плагинов. Дл�
 Kafka ожидает успешной проверки готовности ZooKeeper перед запуском.
 Автоматическая проверка PUT/GET/HEAD/DELETE: `make smoke-gateway` (создаёт свой тестовый bucket). Перед ручным PUT
 создайте тестовый bucket по [инструкции Gateway](services/gateway/README.md#примеры-использования).
+Владелец бакета может вызвать [ListObjectsV2](services/gateway/README.md#список-объектов) через boto3. Сначала обновите Metadata, затем Gateway.
 Объекты доступны по `/{bucket}/{key}`. `make up-gateway` создаёт `.gateway.env` и `.auth.local.env` автоматически. При прямом запуске Compose сначала выполните `make gateway-keys`. Без секретов JWT сервис Auth не стартует. [Проверка входа пользователя](services/gateway/README.md#временные-ключи-пользователя) использует локальные порты Users и Auth. Без ключей `/readyz` вернёт 503. Не публикуйте файлы или вывод `docker compose config` с секретами.
 
 Миграторы в норме завершаются с кодом 0. Долгоживущие контейнеры должны быть в

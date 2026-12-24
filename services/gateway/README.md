@@ -5,7 +5,7 @@ Gateway предоставляет HTTP API Grask для работы с объ�
 ## Назначение и возможности
 
 Gateway принимает PUT, GET, HEAD и DELETE объекта, передаёт байты в Storage и работает с
-каталогом Metadata. HTTP-сервер также предоставляет `GET /healthz` и завершает
+каталогом Metadata. Через ListObjectsV2 владелец видит текущие объекты бакета. HTTP-сервер также предоставляет `GET /healthz` и завершает
 активные запросы при SIGINT/SIGTERM. Для локальной разработки доступны Swagger
 UI, нормализованные HTTP-метрики и трассировка без bucket/key в labels.
 
@@ -52,6 +52,7 @@ docs/                       сгенерированная Swagger/OpenAPI 2.0 �
 
 | Метод и путь | Результат |
 |---|---|
+| `GET /{bucket}?list-type=2` | список текущих ключей в XML с размером, ETag и временем изменения |
 | `PUT /{bucket}/{key}` | сохранить тело и зарегистрировать текущую версию; `200`, `ETag`, `X-Object-Version-Id` |
 | `GET /{bucket}/{key}` | вернуть байты текущей или выбранной версии, `Content-Type`, `Content-Length`, `ETag` |
 | `HEAD /{bucket}/{key}` | заголовки без чтения blob из Storage |
@@ -65,6 +66,20 @@ docs/                       сгенерированная Swagger/OpenAPI 2.0 �
 | `PUT /_grask/grants/{objectUUID}/{userUUID}` | выдать прямое право READ, 204 |
 | `DELETE /_grask/grants/{objectUUID}/{userUUID}` | удалить прямую связь HAS_PERMISSION, 204 |
 
+### Список объектов
+
+Запрос `GET /{bucket}?list-type=2` принимает `prefix`, `max-keys` (0–1000, по умолчанию 1000),
+`continuation-token` и `encoding-type=url`. Префикс сравнивается буквально. Ключи
+с маркером удаления скрыты. Группировка по `delimiter` и `start-after` пока недоступны.
+
+Для следующей страницы передайте `NextContinuationToken` как `ContinuationToken`
+с прежним префиксом. Gateway проверяет подпись токена, владельца и UUID бакета.
+После перезапуска Gateway начните с первой страницы. Между запросами каталог может
+измениться. Каждый запрос читает отдельный снимок PostgreSQL.
+
+При обновлении сначала разверните Metadata с поддержкой проверки владельца и поколения.
+Если старый сервер не подтверждает UUID бакета, Gateway вернёт 502 и не выдаст ключи.
+
 ### Подпись и права
 
 Клиент подписывает запрос в заголовке `Authorization` по AWS SigV4, сервис `s3`,
@@ -75,6 +90,7 @@ Gateway сверяет SHA-256 в конце потока до завершен�
 
 | Операция | Условие доступа |
 |---|---|
+| ListObjectsV2 | Только владелец бакета. READ на объект и флаг администратора сами по себе не дают доступ к списку |
 | GET и HEAD текущего объекта | Администратор или `Check(user:<UUID>, READ, object:<UUID из Metadata>)`. Gateway читает именно проверенную версию |
 | GET и HEAD с `versionId` | Только администратор |
 | PUT нового ключа или перезапись | Только администратор установки для всех бакетов |
@@ -243,7 +259,14 @@ PYTHONPATH=. python services/gateway/tests/identity.py <имя-бакета>
 Создайте тестовый bucket через существующий Metadata RPC (нужен `grpcurl`):
 
 ```bash
-grpcurl -plaintext -d '{"name":"gateway-demo","owner_id":"11111111-1111-4111-8111-111111111111"}' \
+owner=$(python3 - <<'PY'
+import json
+from pathlib import Path
+keys = json.loads(Path(".gateway.env").read_text().split("=", 1)[1].strip().strip("'"))
+print(next(k["user"] for k in keys if k["admin"]))
+PY
+)
+grpcurl -plaintext -d "{\"name\":\"gateway-demo\",\"owner_id\":\"$owner\"}" \
   localhost:50052 opens3.metadata.v1.MetadataService/CreateBucket
 ```
 
@@ -270,6 +293,9 @@ s3 = boto3.client(
 )
 obj = dict(Bucket="gateway-demo", Key="example.txt")
 s3.put_object(**obj, Body=b"hello")
+for page in s3.get_paginator("list_objects_v2").paginate(Bucket=obj["Bucket"], Prefix="ex"):
+    for entry in page.get("Contents", []):
+        print(entry["Key"], entry["Size"], entry["ETag"], entry["LastModified"])
 print(s3.head_object(**obj)["ContentLength"])
 print(s3.get_object(**obj)["Body"].read())
 s3.delete_object(**obj)
@@ -278,8 +304,9 @@ PYTHON
 
 Для повторения проверки двух пользователей запустите `make smoke-gateway` и
 передайте имя из строки `Smoke bucket` в `python services/gateway/tests/s3.py <имя-бакета>`.
-Тест использует стандартную пару локальных ключей, проверяет подмену тела,
-выдачу и отзыв права READ. Управление правами через `/_grask/` использует botocore.
+Тест проверяет подмену тела, выдачу и отзыв READ, страницы ListObjectsV2,
+Unicode и видимость ключей сразу после PUT и DELETE. Получив READ на один файл,
+пользователь по-прежнему получает 403 при запросе списка чужого бакета. Управление правами через `/_grask/` использует botocore.
 
 ## Наблюдаемость и диагностика
 
@@ -347,7 +374,7 @@ go run ./services/gateway/cmd/smoke -gateway http://127.0.0.1:8080 -metadata 127
 
 Проверены одиночные операции с объектами. Virtual-host style, presigned URL,
 `UNSIGNED-PAYLOAD`, `aws-chunked`, дополнительные контрольные суммы S3, Range,
-multipart и HTTP API бакетов пока не поддерживаются. Для обычного HTTP chunked
+multipart, создание и удаление бакетов через HTTP пока не поддерживаются. Для обычного HTTP chunked
 нужен заранее вычисленный SHA-256. Временные ключи рассчитаны на одну реплику Gateway.
 Gateway пока не резервирует Quota и не гарантирует атомарность Storage с Metadata.
 Следующий шаг для жизненного цикла версии: `operation_id`, создание
