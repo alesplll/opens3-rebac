@@ -3,11 +3,10 @@ name: Metadata CI
 on:
   push:
     branches: [main]
-    paths:
-      - "services/metadata/**"
   pull_request:
-    paths:
-      - "services/metadata/**"
+
+permissions:
+  contents: read
 
 defaults:
   run:
@@ -15,14 +14,52 @@ defaults:
 
 jobs:
   test:
-    name: Unit Tests
+    name: Metadata unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-go@v5
         with:
-          go-version: '1.24.1'
+          go-version-file: go.work
+          cache-dependency-path: |
+            **/go.sum
+            go.work*
+
+      - name: Check Go formatting, vet and Staticcheck
+        working-directory: .
+        run: bash scripts/ci/check-go.sh services/metadata
 
       - name: Run tests
-        run: go test ./... -count=1
+        run: go test ./... -count=1 -coverprofile=coverage.out
+
+  integration:
+    name: Metadata PostgreSQL integration tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: metadata_e2e_db
+          POSTGRES_USER: metadata_e2e_user
+          POSTGRES_PASSWORD: metadata_e2e_password
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -U metadata_e2e_user -d metadata_e2e_db"
+          --health-interval 2s
+          --health-timeout 2s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.work
+          cache-dependency-path: |
+            **/go.sum
+            go.work*
+      - name: Run integration suites with migrations
+        working-directory: .
+        env:
+          E2E_METADATA_DB_DSN: "postgres://metadata_e2e_user:metadata_e2e_password@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/metadata_e2e_db?sslmode=disable"
+        run: make test-metadata-integration

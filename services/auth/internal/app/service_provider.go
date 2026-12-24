@@ -26,10 +26,6 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-const (
-	servicePemPath = "service.pem"
-)
-
 type serviceProvider struct {
 	authHandler auth_v1.AuthV1Server
 

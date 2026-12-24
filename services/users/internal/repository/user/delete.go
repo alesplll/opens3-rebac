@@ -3,7 +3,6 @@ package user
 import (
 	"context"
 
-	"github.com/Masterminds/squirrel"
 	sq "github.com/Masterminds/squirrel"
 	domainerrors "github.com/alesplll/grask/services/users/internal/errors/domain_errors"
 	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
@@ -11,7 +10,7 @@ import (
 
 func (r *repo) Delete(ctx context.Context, id string) error {
 	builder := sq.Delete(usersTableName).
-		PlaceholderFormat(squirrel.Dollar).
+		PlaceholderFormat(sq.Dollar).
 		Where(sq.Eq{"id": id})
 
 	query, args, err := builder.ToSql()

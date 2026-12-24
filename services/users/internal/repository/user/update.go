@@ -6,15 +6,14 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/Masterminds/squirrel"
 	sq "github.com/Masterminds/squirrel"
-	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	domainerrors "github.com/alesplll/grask/services/users/internal/errors/domain_errors"
+	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
 	"github.com/jackc/pgconn"
 )
 
 func (r *repo) Update(ctx context.Context, id string, name, email *string) error {
-	builder := sq.Update(usersTableName).PlaceholderFormat(squirrel.Dollar)
+	builder := sq.Update(usersTableName).PlaceholderFormat(sq.Dollar)
 
 	if name != nil {
 		builder = builder.Set(nameColumn, *name)
