@@ -16,4 +16,4 @@ go vet ./...
 # cannot recognize as terminating through its generated tester interface.
 checked_packages=$(go list ./... | sed '\|/pkg/mocks$|d')
 mapfile -t packages <<< "$checked_packages"
-go run honnef.co/go/tools/cmd/staticcheck@2025.1.1 "${packages[@]}"
+go run honnef.co/go/tools/cmd/staticcheck@v0.7.0 "${packages[@]}"

@@ -1,4 +1,4 @@
-FROM golang:1.24.1-alpine3.21 AS builder
+FROM golang:1.26.12-alpine AS builder
 
 WORKDIR /workspace/
 

@@ -1,6 +1,6 @@
 # Metadata Service
 
-Go 1.24.1 gRPC-сервис каталога объектного хранилища: buckets, object keys, versions
+Go 1.26.12 gRPC-сервис каталога объектного хранилища: buckets, object keys, versions
 и ссылки на blobs в PostgreSQL. Порт gRPC в Compose — `50052`.
 
 ## Назначение и возможности
