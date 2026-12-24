@@ -294,6 +294,59 @@ func (x *GetAccessTokenResponse) GetAccessToken() string {
 	return ""
 }
 
+type GetIdentityResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	UserId string                 `protobuf:"bytes,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// Access token expiration in Unix seconds.
+	ExpiresAt     int64 `protobuf:"varint,2,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetIdentityResponse) Reset() {
+	*x = GetIdentityResponse{}
+	mi := &file_auth_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetIdentityResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetIdentityResponse) ProtoMessage() {}
+
+func (x *GetIdentityResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_auth_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetIdentityResponse.ProtoReflect.Descriptor instead.
+func (*GetIdentityResponse) Descriptor() ([]byte, []int) {
+	return file_auth_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *GetIdentityResponse) GetUserId() string {
+	if x != nil {
+		return x.UserId
+	}
+	return ""
+}
+
+func (x *GetIdentityResponse) GetExpiresAt() int64 {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return 0
+}
+
 type RevokeSessionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	RefreshToken  string                 `protobuf:"bytes,1,opt,name=refresh_token,json=refreshToken,proto3" json:"refresh_token,omitempty"`
@@ -303,7 +356,7 @@ type RevokeSessionRequest struct {
 
 func (x *RevokeSessionRequest) Reset() {
 	*x = RevokeSessionRequest{}
-	mi := &file_auth_proto_msgTypes[6]
+	mi := &file_auth_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -315,7 +368,7 @@ func (x *RevokeSessionRequest) String() string {
 func (*RevokeSessionRequest) ProtoMessage() {}
 
 func (x *RevokeSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_auth_proto_msgTypes[6]
+	mi := &file_auth_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -328,7 +381,7 @@ func (x *RevokeSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeSessionRequest.ProtoReflect.Descriptor instead.
 func (*RevokeSessionRequest) Descriptor() ([]byte, []int) {
-	return file_auth_proto_rawDescGZIP(), []int{6}
+	return file_auth_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *RevokeSessionRequest) GetRefreshToken() string {
@@ -356,14 +409,19 @@ const file_auth_proto_rawDesc = "" +
 	"\x15GetAccessTokenRequest\x12#\n" +
 	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken\";\n" +
 	"\x16GetAccessTokenResponse\x12!\n" +
-	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\";\n" +
+	"\faccess_token\x18\x01 \x01(\tR\vaccessToken\"M\n" +
+	"\x13GetIdentityResponse\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\tR\x06userId\x12\x1d\n" +
+	"\n" +
+	"expires_at\x18\x02 \x01(\x03R\texpiresAt\";\n" +
 	"\x14RevokeSessionRequest\x12#\n" +
-	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken2\xaf\x03\n" +
+	"\rrefresh_token\x18\x01 \x01(\tR\frefreshToken2\xf4\x03\n" +
 	"\x06AuthV1\x126\n" +
 	"\x05Login\x12\x15.auth_v1.LoginRequest\x1a\x16.auth_v1.LoginResponse\x12T\n" +
 	"\x0fGetRefreshToken\x12\x1f.auth_v1.GetRefreshTokenRequest\x1a .auth_v1.GetRefreshTokenResponse\x12Q\n" +
 	"\x0eGetAccessToken\x12\x1e.auth_v1.GetAccessTokenRequest\x1a\x1f.auth_v1.GetAccessTokenResponse\x12?\n" +
-	"\rValidateToken\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\x12?\n" +
+	"\rValidateToken\x12\x16.google.protobuf.Empty\x1a\x16.google.protobuf.Empty\x12C\n" +
+	"\vGetIdentity\x12\x16.google.protobuf.Empty\x1a\x1c.auth_v1.GetIdentityResponse\x12?\n" +
 	"\x06Logout\x12\x1d.auth_v1.RevokeSessionRequest\x1a\x16.google.protobuf.Empty\x12B\n" +
 	"\tRevokeAll\x12\x1d.auth_v1.RevokeSessionRequest\x1a\x16.google.protobuf.EmptyB9Z7github.com/alesplll/grask/shared/pkg/go/auth/v1;auth_v1b\x06proto3"
 
@@ -379,7 +437,7 @@ func file_auth_proto_rawDescGZIP() []byte {
 	return file_auth_proto_rawDescData
 }
 
-var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_auth_proto_goTypes = []any{
 	(*LoginRequest)(nil),            // 0: auth_v1.LoginRequest
 	(*LoginResponse)(nil),           // 1: auth_v1.LoginResponse
@@ -387,24 +445,27 @@ var file_auth_proto_goTypes = []any{
 	(*GetRefreshTokenResponse)(nil), // 3: auth_v1.GetRefreshTokenResponse
 	(*GetAccessTokenRequest)(nil),   // 4: auth_v1.GetAccessTokenRequest
 	(*GetAccessTokenResponse)(nil),  // 5: auth_v1.GetAccessTokenResponse
-	(*RevokeSessionRequest)(nil),    // 6: auth_v1.RevokeSessionRequest
-	(*emptypb.Empty)(nil),           // 7: google.protobuf.Empty
+	(*GetIdentityResponse)(nil),     // 6: auth_v1.GetIdentityResponse
+	(*RevokeSessionRequest)(nil),    // 7: auth_v1.RevokeSessionRequest
+	(*emptypb.Empty)(nil),           // 8: google.protobuf.Empty
 }
 var file_auth_proto_depIdxs = []int32{
 	0, // 0: auth_v1.AuthV1.Login:input_type -> auth_v1.LoginRequest
 	2, // 1: auth_v1.AuthV1.GetRefreshToken:input_type -> auth_v1.GetRefreshTokenRequest
 	4, // 2: auth_v1.AuthV1.GetAccessToken:input_type -> auth_v1.GetAccessTokenRequest
-	7, // 3: auth_v1.AuthV1.ValidateToken:input_type -> google.protobuf.Empty
-	6, // 4: auth_v1.AuthV1.Logout:input_type -> auth_v1.RevokeSessionRequest
-	6, // 5: auth_v1.AuthV1.RevokeAll:input_type -> auth_v1.RevokeSessionRequest
-	1, // 6: auth_v1.AuthV1.Login:output_type -> auth_v1.LoginResponse
-	3, // 7: auth_v1.AuthV1.GetRefreshToken:output_type -> auth_v1.GetRefreshTokenResponse
-	5, // 8: auth_v1.AuthV1.GetAccessToken:output_type -> auth_v1.GetAccessTokenResponse
-	7, // 9: auth_v1.AuthV1.ValidateToken:output_type -> google.protobuf.Empty
-	7, // 10: auth_v1.AuthV1.Logout:output_type -> google.protobuf.Empty
-	7, // 11: auth_v1.AuthV1.RevokeAll:output_type -> google.protobuf.Empty
-	6, // [6:12] is the sub-list for method output_type
-	0, // [0:6] is the sub-list for method input_type
+	8, // 3: auth_v1.AuthV1.ValidateToken:input_type -> google.protobuf.Empty
+	8, // 4: auth_v1.AuthV1.GetIdentity:input_type -> google.protobuf.Empty
+	7, // 5: auth_v1.AuthV1.Logout:input_type -> auth_v1.RevokeSessionRequest
+	7, // 6: auth_v1.AuthV1.RevokeAll:input_type -> auth_v1.RevokeSessionRequest
+	1, // 7: auth_v1.AuthV1.Login:output_type -> auth_v1.LoginResponse
+	3, // 8: auth_v1.AuthV1.GetRefreshToken:output_type -> auth_v1.GetRefreshTokenResponse
+	5, // 9: auth_v1.AuthV1.GetAccessToken:output_type -> auth_v1.GetAccessTokenResponse
+	8, // 10: auth_v1.AuthV1.ValidateToken:output_type -> google.protobuf.Empty
+	6, // 11: auth_v1.AuthV1.GetIdentity:output_type -> auth_v1.GetIdentityResponse
+	8, // 12: auth_v1.AuthV1.Logout:output_type -> google.protobuf.Empty
+	8, // 13: auth_v1.AuthV1.RevokeAll:output_type -> google.protobuf.Empty
+	7, // [7:14] is the sub-list for method output_type
+	0, // [0:7] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -421,7 +482,7 @@ func file_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_auth_proto_rawDesc), len(file_auth_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

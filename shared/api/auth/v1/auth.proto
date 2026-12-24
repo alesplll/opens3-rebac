@@ -11,6 +11,8 @@ service AuthV1 {
   rpc GetRefreshToken (GetRefreshTokenRequest) returns (GetRefreshTokenResponse);
   rpc GetAccessToken (GetAccessTokenRequest) returns (GetAccessTokenResponse);
   rpc ValidateToken (google.protobuf.Empty) returns (google.protobuf.Empty);
+  // Verifies the access token in Bearer authorization metadata and returns its identity.
+  rpc GetIdentity (google.protobuf.Empty) returns (GetIdentityResponse);
   // A current refresh token authorizes revocation for its own account only.
   rpc Logout (RevokeSessionRequest) returns (google.protobuf.Empty);
   rpc RevokeAll (RevokeSessionRequest) returns (google.protobuf.Empty);
@@ -39,6 +41,12 @@ message GetAccessTokenRequest {
 }
 message GetAccessTokenResponse {
   string access_token = 1;
+}
+
+message GetIdentityResponse {
+  string user_id = 1;
+  // Access token expiration in Unix seconds.
+  int64 expires_at = 2;
 }
 
 message RevokeSessionRequest {
