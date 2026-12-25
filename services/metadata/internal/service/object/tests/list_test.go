@@ -16,7 +16,7 @@ import (
 func TestListObjects(t *testing.T) {
 	type args struct {
 		ctx               context.Context
-		bucketName        string
+		bucket            model.ObjectListBucket
 		prefix            string
 		continuationToken string
 		maxKeys           int32
@@ -61,7 +61,7 @@ func TestListObjects(t *testing.T) {
 			name: "success: returns objects",
 			args: args{
 				ctx:               ctx,
-				bucketName:        "my-bucket",
+				bucket:            model.ObjectListBucket{Name: "my-bucket"},
 				prefix:            "",
 				continuationToken: "",
 				maxKeys:           100,
@@ -71,8 +71,8 @@ func TestListObjects(t *testing.T) {
 			wantIsTruncated: false,
 			buildRepoMock: func(mc *minimock.Controller) *mocks.ObjectRepositoryMock {
 				m := mocks.NewObjectRepositoryMock(mc)
-				m.ListMock.Inspect(func(ctx context.Context, bucketName, prefix, continuationToken string, maxKeys int32) {
-					require.Equal(t, "my-bucket", bucketName)
+				m.ListMock.Inspect(func(ctx context.Context, bucket model.ObjectListBucket, prefix, continuationToken string, maxKeys int32) {
+					require.Equal(t, model.ObjectListBucket{Name: "my-bucket"}, bucket)
 					require.Equal(t, "", prefix)
 					require.Equal(t, int32(100), maxKeys)
 				}).Return(items, "", false, nil)
@@ -82,17 +82,18 @@ func TestListObjects(t *testing.T) {
 		{
 			name: "success: filtered by prefix",
 			args: args{
-				ctx:        ctx,
-				bucketName: "my-bucket",
-				prefix:     "photos/",
-				maxKeys:    10,
+				ctx:     ctx,
+				bucket:  model.ObjectListBucket{Name: "my-bucket", OwnerID: "owner-id", ID: "bucket-id"},
+				prefix:  "photos/",
+				maxKeys: 10,
 			},
 			wantItems:       items,
 			wantNextToken:   "",
 			wantIsTruncated: false,
 			buildRepoMock: func(mc *minimock.Controller) *mocks.ObjectRepositoryMock {
 				m := mocks.NewObjectRepositoryMock(mc)
-				m.ListMock.Inspect(func(ctx context.Context, bucketName, prefix, continuationToken string, maxKeys int32) {
+				m.ListMock.Inspect(func(ctx context.Context, bucket model.ObjectListBucket, prefix, continuationToken string, maxKeys int32) {
+					require.Equal(t, model.ObjectListBucket{Name: "my-bucket", OwnerID: "owner-id", ID: "bucket-id"}, bucket)
 					require.Equal(t, "photos/", prefix)
 				}).Return(items, "", false, nil)
 				return m
@@ -101,10 +102,10 @@ func TestListObjects(t *testing.T) {
 		{
 			name: "success: truncated list with next token",
 			args: args{
-				ctx:        ctx,
-				bucketName: "my-bucket",
-				prefix:     "",
-				maxKeys:    1,
+				ctx:     ctx,
+				bucket:  model.ObjectListBucket{Name: "my-bucket"},
+				prefix:  "",
+				maxKeys: 1,
 			},
 			wantItems:       items[:1],
 			wantNextToken:   "next-token-abc",
@@ -118,9 +119,9 @@ func TestListObjects(t *testing.T) {
 		{
 			name: "success: empty bucket",
 			args: args{
-				ctx:        ctx,
-				bucketName: "empty-bucket",
-				maxKeys:    100,
+				ctx:     ctx,
+				bucket:  model.ObjectListBucket{Name: "empty-bucket"},
+				maxKeys: 100,
 			},
 			wantItems:       []*model.ObjectListItem{},
 			wantNextToken:   "",
@@ -133,7 +134,7 @@ func TestListObjects(t *testing.T) {
 		},
 		{
 			name:    "error: repository failure",
-			args:    args{ctx: ctx, bucketName: "my-bucket", maxKeys: 100},
+			args:    args{ctx: ctx, bucket: model.ObjectListBucket{Name: "my-bucket"}, maxKeys: 100},
 			wantErr: repoErr,
 			buildRepoMock: func(mc *minimock.Controller) *mocks.ObjectRepositoryMock {
 				m := mocks.NewObjectRepositoryMock(mc)
@@ -154,7 +155,7 @@ func TestListObjects(t *testing.T) {
 
 			gotItems, gotNextToken, gotIsTruncated, err := svc.ListObjects(
 				tt.args.ctx,
-				tt.args.bucketName,
+				tt.args.bucket,
 				tt.args.prefix,
 				tt.args.continuationToken,
 				tt.args.maxKeys,

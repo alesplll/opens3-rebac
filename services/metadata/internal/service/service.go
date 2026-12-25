@@ -19,6 +19,6 @@ type ObjectService interface {
 	CreateObjectVersion(ctx context.Context, bucketName, key, blobID string, sizeBytes int64, etag, contentType string) (objectID, versionID string, createdAt time.Time, err error)
 	GetObjectMeta(ctx context.Context, bucketName, key, versionID string) (*model.ObjectMeta, error)
 	DeleteObjectMeta(ctx context.Context, bucketName, key, versionID string) (model.Deletion, error)
-	ListObjects(ctx context.Context, bucketName, prefix, continuationToken string, maxKeys int32) ([]*model.ObjectListItem, string, bool, error)
+	ListObjects(ctx context.Context, bucket model.ObjectListBucket, prefix, continuationToken string, maxKeys int32) ([]*model.ObjectListItem, string, bool, error)
 	HealthCheck(ctx context.Context) (pgOK bool, kafkaOK bool)
 }

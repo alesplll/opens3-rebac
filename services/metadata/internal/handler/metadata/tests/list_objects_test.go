@@ -22,7 +22,7 @@ func TestListObjects(t *testing.T) {
 
 		objectServiceMock := mocks.NewObjectServiceMock(mc)
 		objectServiceMock.ListObjectsMock.
-			Expect(ctx, "photos", "cats/", "token-1", int32(100)).
+			Expect(ctx, model.ObjectListBucket{Name: "photos", OwnerID: "owner-id", ID: "bucket-id"}, "cats/", "token-1", int32(100)).
 			Return([]*model.ObjectListItem{
 				{
 					ObjectID:     "object-1",
@@ -48,6 +48,8 @@ func TestListObjects(t *testing.T) {
 
 		res, err := handler.ListObjects(ctx, &metadatav1.ListObjectsRequest{
 			BucketName:        "photos",
+			OwnerId:           "owner-id",
+			BucketId:          "bucket-id",
 			Prefix:            "cats/",
 			ContinuationToken: "token-1",
 			MaxKeys:           100,
@@ -77,6 +79,7 @@ func TestListObjects(t *testing.T) {
 			},
 			NextContinuationToken: "token-2",
 			IsTruncated:           true,
+			BucketId:              "bucket-id",
 		}, res)
 	})
 
@@ -86,7 +89,7 @@ func TestListObjects(t *testing.T) {
 		mc := minimock.NewController(t)
 
 		objectServiceMock := mocks.NewObjectServiceMock(mc)
-		objectServiceMock.ListObjectsMock.Expect(ctx, "photos", "", "", int32(0)).Return(nil, "", false, serviceErr)
+		objectServiceMock.ListObjectsMock.Expect(ctx, model.ObjectListBucket{Name: "photos"}, "", "", int32(0)).Return(nil, "", false, serviceErr)
 
 		handler := newHandler(nil, objectServiceMock)
 

@@ -60,6 +60,13 @@ type ObjectMeta struct {
 	LastModified time.Time
 }
 
+// ObjectListBucket optionally identifies the bucket generation and its owner.
+type ObjectListBucket struct {
+	Name    string
+	OwnerID string
+	ID      string
+}
+
 // ObjectListItem is used for ListObjects response.
 type ObjectListItem struct {
 	ObjectID     string

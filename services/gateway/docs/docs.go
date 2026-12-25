@@ -259,6 +259,92 @@ const docTemplate = `{
                 }
             }
         },
+        "/{bucket}": {
+            "get": {
+                "produces": [
+                    "text/xml"
+                ],
+                "tags": [
+                    "objects"
+                ],
+                "summary": "List current objects in a bucket owned by the SigV4 user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bucket name",
+                        "name": "bucket",
+                        "in": "path",
+                        "required": true
+                    },
+                    {
+                        "enum": [
+                            2
+                        ],
+                        "type": "integer",
+                        "description": "ListObjectsV2",
+                        "name": "list-type",
+                        "in": "query",
+                        "required": true
+                    },
+                    {
+                        "type": "string",
+                        "description": "Literal key prefix",
+                        "name": "prefix",
+                        "in": "query"
+                    },
+                    {
+                        "maximum": 1000,
+                        "minimum": 0,
+                        "type": "integer",
+                        "default": 1000,
+                        "description": "Maximum number of keys",
+                        "name": "max-keys",
+                        "in": "query"
+                    },
+                    {
+                        "type": "string",
+                        "description": "NextContinuationToken from the preceding page",
+                        "name": "continuation-token",
+                        "in": "query"
+                    },
+                    {
+                        "enum": [
+                            "url"
+                        ],
+                        "type": "string",
+                        "description": "Encode keys and prefix",
+                        "name": "encoding-type",
+                        "in": "query"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "ListBucketResult XML",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "InvalidArgument",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "NoSuchBucket",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/{bucket}/{key}": {
             "get": {
                 "description": "SigV4 required. Streams object bytes; range is not supported.",
@@ -513,7 +599,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/",
 	Schemes:          []string{"http"},
 	Title:            "Grask Gateway",
-	Description:      "Object PUT/GET/HEAD/DELETE with S3 SigV4 headers (us-east-1). Swagger UI does not sign requests.",
+	Description:      "Object PUT/GET/HEAD/DELETE and ListObjectsV2 with S3 SigV4 headers (us-east-1). Swagger UI does not sign requests.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",
