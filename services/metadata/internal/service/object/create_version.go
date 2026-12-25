@@ -7,7 +7,7 @@ import (
 	"github.com/alesplll/grask/shared/pkg/go-kit/sys/validate"
 )
 
-func (s *objectService) CreateObjectVersion(ctx context.Context, bucketName, key, blobID string, sizeBytes int64, etag, contentType string) (string, string, time.Time, error) {
+func (s *objectService) CreateObjectVersion(ctx context.Context, bucketName, bucketID, key, blobID string, sizeBytes int64, etag, contentType string) (string, string, time.Time, error) {
 	if err := validate.Validate(ctx,
 		func(ctx context.Context) error {
 			if bucketName == "" {
@@ -36,7 +36,7 @@ func (s *objectService) CreateObjectVersion(ctx context.Context, bucketName, key
 
 	txErr := s.txManager.ReadCommitted(ctx, func(ctx context.Context) error {
 		var err error
-		objectID, err = s.repo.UpsertObject(ctx, bucketName, key)
+		objectID, err = s.repo.UpsertObject(ctx, bucketName, bucketID, key)
 		if err != nil {
 			return err
 		}

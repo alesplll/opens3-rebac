@@ -20,9 +20,9 @@ type ObjectServiceMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
-	funcCreateObjectVersion          func(ctx context.Context, bucketName string, key string, blobID string, sizeBytes int64, etag string, contentType string) (objectID string, versionID string, createdAt time.Time, err error)
+	funcCreateObjectVersion          func(ctx context.Context, bucketName string, bucketID string, key string, blobID string, sizeBytes int64, etag string, contentType string) (objectID string, versionID string, createdAt time.Time, err error)
 	funcCreateObjectVersionOrigin    string
-	inspectFuncCreateObjectVersion   func(ctx context.Context, bucketName string, key string, blobID string, sizeBytes int64, etag string, contentType string)
+	inspectFuncCreateObjectVersion   func(ctx context.Context, bucketName string, bucketID string, key string, blobID string, sizeBytes int64, etag string, contentType string)
 	afterCreateObjectVersionCounter  uint64
 	beforeCreateObjectVersionCounter uint64
 	CreateObjectVersionMock          mObjectServiceMockCreateObjectVersion
@@ -112,6 +112,7 @@ type ObjectServiceMockCreateObjectVersionExpectation struct {
 type ObjectServiceMockCreateObjectVersionParams struct {
 	ctx         context.Context
 	bucketName  string
+	bucketID    string
 	key         string
 	blobID      string
 	sizeBytes   int64
@@ -123,6 +124,7 @@ type ObjectServiceMockCreateObjectVersionParams struct {
 type ObjectServiceMockCreateObjectVersionParamPtrs struct {
 	ctx         *context.Context
 	bucketName  *string
+	bucketID    *string
 	key         *string
 	blobID      *string
 	sizeBytes   *int64
@@ -143,6 +145,7 @@ type ObjectServiceMockCreateObjectVersionExpectationOrigins struct {
 	origin            string
 	originCtx         string
 	originBucketName  string
+	originBucketID    string
 	originKey         string
 	originBlobID      string
 	originSizeBytes   string
@@ -161,7 +164,7 @@ func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) Optional() *
 }
 
 // Expect sets up expected params for ObjectService.CreateObjectVersion
-func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) Expect(ctx context.Context, bucketName string, key string, blobID string, sizeBytes int64, etag string, contentType string) *mObjectServiceMockCreateObjectVersion {
+func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) Expect(ctx context.Context, bucketName string, bucketID string, key string, blobID string, sizeBytes int64, etag string, contentType string) *mObjectServiceMockCreateObjectVersion {
 	if mmCreateObjectVersion.mock.funcCreateObjectVersion != nil {
 		mmCreateObjectVersion.mock.t.Fatalf("ObjectServiceMock.CreateObjectVersion mock is already set by Set")
 	}
@@ -174,7 +177,7 @@ func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) Expect(ctx c
 		mmCreateObjectVersion.mock.t.Fatalf("ObjectServiceMock.CreateObjectVersion mock is already set by ExpectParams functions")
 	}
 
-	mmCreateObjectVersion.defaultExpectation.params = &ObjectServiceMockCreateObjectVersionParams{ctx, bucketName, key, blobID, sizeBytes, etag, contentType}
+	mmCreateObjectVersion.defaultExpectation.params = &ObjectServiceMockCreateObjectVersionParams{ctx, bucketName, bucketID, key, blobID, sizeBytes, etag, contentType}
 	mmCreateObjectVersion.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmCreateObjectVersion.expectations {
 		if minimock.Equal(e.params, mmCreateObjectVersion.defaultExpectation.params) {
@@ -231,8 +234,31 @@ func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectBucket
 	return mmCreateObjectVersion
 }
 
-// ExpectKeyParam3 sets up expected param key for ObjectService.CreateObjectVersion
-func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectKeyParam3(key string) *mObjectServiceMockCreateObjectVersion {
+// ExpectBucketIDParam3 sets up expected param bucketID for ObjectService.CreateObjectVersion
+func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectBucketIDParam3(bucketID string) *mObjectServiceMockCreateObjectVersion {
+	if mmCreateObjectVersion.mock.funcCreateObjectVersion != nil {
+		mmCreateObjectVersion.mock.t.Fatalf("ObjectServiceMock.CreateObjectVersion mock is already set by Set")
+	}
+
+	if mmCreateObjectVersion.defaultExpectation == nil {
+		mmCreateObjectVersion.defaultExpectation = &ObjectServiceMockCreateObjectVersionExpectation{}
+	}
+
+	if mmCreateObjectVersion.defaultExpectation.params != nil {
+		mmCreateObjectVersion.mock.t.Fatalf("ObjectServiceMock.CreateObjectVersion mock is already set by Expect")
+	}
+
+	if mmCreateObjectVersion.defaultExpectation.paramPtrs == nil {
+		mmCreateObjectVersion.defaultExpectation.paramPtrs = &ObjectServiceMockCreateObjectVersionParamPtrs{}
+	}
+	mmCreateObjectVersion.defaultExpectation.paramPtrs.bucketID = &bucketID
+	mmCreateObjectVersion.defaultExpectation.expectationOrigins.originBucketID = minimock.CallerInfo(1)
+
+	return mmCreateObjectVersion
+}
+
+// ExpectKeyParam4 sets up expected param key for ObjectService.CreateObjectVersion
+func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectKeyParam4(key string) *mObjectServiceMockCreateObjectVersion {
 	if mmCreateObjectVersion.mock.funcCreateObjectVersion != nil {
 		mmCreateObjectVersion.mock.t.Fatalf("ObjectServiceMock.CreateObjectVersion mock is already set by Set")
 	}
@@ -254,8 +280,8 @@ func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectKeyPar
 	return mmCreateObjectVersion
 }
 
-// ExpectBlobIDParam4 sets up expected param blobID for ObjectService.CreateObjectVersion
-func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectBlobIDParam4(blobID string) *mObjectServiceMockCreateObjectVersion {
+// ExpectBlobIDParam5 sets up expected param blobID for ObjectService.CreateObjectVersion
+func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectBlobIDParam5(blobID string) *mObjectServiceMockCreateObjectVersion {
 	if mmCreateObjectVersion.mock.funcCreateObjectVersion != nil {
 		mmCreateObjectVersion.mock.t.Fatalf("ObjectServiceMock.CreateObjectVersion mock is already set by Set")
 	}
@@ -277,8 +303,8 @@ func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectBlobID
 	return mmCreateObjectVersion
 }
 
-// ExpectSizeBytesParam5 sets up expected param sizeBytes for ObjectService.CreateObjectVersion
-func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectSizeBytesParam5(sizeBytes int64) *mObjectServiceMockCreateObjectVersion {
+// ExpectSizeBytesParam6 sets up expected param sizeBytes for ObjectService.CreateObjectVersion
+func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectSizeBytesParam6(sizeBytes int64) *mObjectServiceMockCreateObjectVersion {
 	if mmCreateObjectVersion.mock.funcCreateObjectVersion != nil {
 		mmCreateObjectVersion.mock.t.Fatalf("ObjectServiceMock.CreateObjectVersion mock is already set by Set")
 	}
@@ -300,8 +326,8 @@ func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectSizeBy
 	return mmCreateObjectVersion
 }
 
-// ExpectEtagParam6 sets up expected param etag for ObjectService.CreateObjectVersion
-func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectEtagParam6(etag string) *mObjectServiceMockCreateObjectVersion {
+// ExpectEtagParam7 sets up expected param etag for ObjectService.CreateObjectVersion
+func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectEtagParam7(etag string) *mObjectServiceMockCreateObjectVersion {
 	if mmCreateObjectVersion.mock.funcCreateObjectVersion != nil {
 		mmCreateObjectVersion.mock.t.Fatalf("ObjectServiceMock.CreateObjectVersion mock is already set by Set")
 	}
@@ -323,8 +349,8 @@ func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectEtagPa
 	return mmCreateObjectVersion
 }
 
-// ExpectContentTypeParam7 sets up expected param contentType for ObjectService.CreateObjectVersion
-func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectContentTypeParam7(contentType string) *mObjectServiceMockCreateObjectVersion {
+// ExpectContentTypeParam8 sets up expected param contentType for ObjectService.CreateObjectVersion
+func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectContentTypeParam8(contentType string) *mObjectServiceMockCreateObjectVersion {
 	if mmCreateObjectVersion.mock.funcCreateObjectVersion != nil {
 		mmCreateObjectVersion.mock.t.Fatalf("ObjectServiceMock.CreateObjectVersion mock is already set by Set")
 	}
@@ -347,7 +373,7 @@ func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) ExpectConten
 }
 
 // Inspect accepts an inspector function that has same arguments as the ObjectService.CreateObjectVersion
-func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) Inspect(f func(ctx context.Context, bucketName string, key string, blobID string, sizeBytes int64, etag string, contentType string)) *mObjectServiceMockCreateObjectVersion {
+func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) Inspect(f func(ctx context.Context, bucketName string, bucketID string, key string, blobID string, sizeBytes int64, etag string, contentType string)) *mObjectServiceMockCreateObjectVersion {
 	if mmCreateObjectVersion.mock.inspectFuncCreateObjectVersion != nil {
 		mmCreateObjectVersion.mock.t.Fatalf("Inspect function is already set for ObjectServiceMock.CreateObjectVersion")
 	}
@@ -372,7 +398,7 @@ func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) Return(objec
 }
 
 // Set uses given function f to mock the ObjectService.CreateObjectVersion method
-func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) Set(f func(ctx context.Context, bucketName string, key string, blobID string, sizeBytes int64, etag string, contentType string) (objectID string, versionID string, createdAt time.Time, err error)) *ObjectServiceMock {
+func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) Set(f func(ctx context.Context, bucketName string, bucketID string, key string, blobID string, sizeBytes int64, etag string, contentType string) (objectID string, versionID string, createdAt time.Time, err error)) *ObjectServiceMock {
 	if mmCreateObjectVersion.defaultExpectation != nil {
 		mmCreateObjectVersion.mock.t.Fatalf("Default expectation is already set for the ObjectService.CreateObjectVersion method")
 	}
@@ -388,14 +414,14 @@ func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) Set(f func(c
 
 // When sets expectation for the ObjectService.CreateObjectVersion which will trigger the result defined by the following
 // Then helper
-func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) When(ctx context.Context, bucketName string, key string, blobID string, sizeBytes int64, etag string, contentType string) *ObjectServiceMockCreateObjectVersionExpectation {
+func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) When(ctx context.Context, bucketName string, bucketID string, key string, blobID string, sizeBytes int64, etag string, contentType string) *ObjectServiceMockCreateObjectVersionExpectation {
 	if mmCreateObjectVersion.mock.funcCreateObjectVersion != nil {
 		mmCreateObjectVersion.mock.t.Fatalf("ObjectServiceMock.CreateObjectVersion mock is already set by Set")
 	}
 
 	expectation := &ObjectServiceMockCreateObjectVersionExpectation{
 		mock:               mmCreateObjectVersion.mock,
-		params:             &ObjectServiceMockCreateObjectVersionParams{ctx, bucketName, key, blobID, sizeBytes, etag, contentType},
+		params:             &ObjectServiceMockCreateObjectVersionParams{ctx, bucketName, bucketID, key, blobID, sizeBytes, etag, contentType},
 		expectationOrigins: ObjectServiceMockCreateObjectVersionExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmCreateObjectVersion.expectations = append(mmCreateObjectVersion.expectations, expectation)
@@ -430,17 +456,17 @@ func (mmCreateObjectVersion *mObjectServiceMockCreateObjectVersion) invocationsD
 }
 
 // CreateObjectVersion implements mm_service.ObjectService
-func (mmCreateObjectVersion *ObjectServiceMock) CreateObjectVersion(ctx context.Context, bucketName string, key string, blobID string, sizeBytes int64, etag string, contentType string) (objectID string, versionID string, createdAt time.Time, err error) {
+func (mmCreateObjectVersion *ObjectServiceMock) CreateObjectVersion(ctx context.Context, bucketName string, bucketID string, key string, blobID string, sizeBytes int64, etag string, contentType string) (objectID string, versionID string, createdAt time.Time, err error) {
 	mm_atomic.AddUint64(&mmCreateObjectVersion.beforeCreateObjectVersionCounter, 1)
 	defer mm_atomic.AddUint64(&mmCreateObjectVersion.afterCreateObjectVersionCounter, 1)
 
 	mmCreateObjectVersion.t.Helper()
 
 	if mmCreateObjectVersion.inspectFuncCreateObjectVersion != nil {
-		mmCreateObjectVersion.inspectFuncCreateObjectVersion(ctx, bucketName, key, blobID, sizeBytes, etag, contentType)
+		mmCreateObjectVersion.inspectFuncCreateObjectVersion(ctx, bucketName, bucketID, key, blobID, sizeBytes, etag, contentType)
 	}
 
-	mm_params := ObjectServiceMockCreateObjectVersionParams{ctx, bucketName, key, blobID, sizeBytes, etag, contentType}
+	mm_params := ObjectServiceMockCreateObjectVersionParams{ctx, bucketName, bucketID, key, blobID, sizeBytes, etag, contentType}
 
 	// Record call args
 	mmCreateObjectVersion.CreateObjectVersionMock.mutex.Lock()
@@ -459,7 +485,7 @@ func (mmCreateObjectVersion *ObjectServiceMock) CreateObjectVersion(ctx context.
 		mm_want := mmCreateObjectVersion.CreateObjectVersionMock.defaultExpectation.params
 		mm_want_ptrs := mmCreateObjectVersion.CreateObjectVersionMock.defaultExpectation.paramPtrs
 
-		mm_got := ObjectServiceMockCreateObjectVersionParams{ctx, bucketName, key, blobID, sizeBytes, etag, contentType}
+		mm_got := ObjectServiceMockCreateObjectVersionParams{ctx, bucketName, bucketID, key, blobID, sizeBytes, etag, contentType}
 
 		if mm_want_ptrs != nil {
 
@@ -471,6 +497,11 @@ func (mmCreateObjectVersion *ObjectServiceMock) CreateObjectVersion(ctx context.
 			if mm_want_ptrs.bucketName != nil && !minimock.Equal(*mm_want_ptrs.bucketName, mm_got.bucketName) {
 				mmCreateObjectVersion.t.Errorf("ObjectServiceMock.CreateObjectVersion got unexpected parameter bucketName, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmCreateObjectVersion.CreateObjectVersionMock.defaultExpectation.expectationOrigins.originBucketName, *mm_want_ptrs.bucketName, mm_got.bucketName, minimock.Diff(*mm_want_ptrs.bucketName, mm_got.bucketName))
+			}
+
+			if mm_want_ptrs.bucketID != nil && !minimock.Equal(*mm_want_ptrs.bucketID, mm_got.bucketID) {
+				mmCreateObjectVersion.t.Errorf("ObjectServiceMock.CreateObjectVersion got unexpected parameter bucketID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreateObjectVersion.CreateObjectVersionMock.defaultExpectation.expectationOrigins.originBucketID, *mm_want_ptrs.bucketID, mm_got.bucketID, minimock.Diff(*mm_want_ptrs.bucketID, mm_got.bucketID))
 			}
 
 			if mm_want_ptrs.key != nil && !minimock.Equal(*mm_want_ptrs.key, mm_got.key) {
@@ -510,9 +541,9 @@ func (mmCreateObjectVersion *ObjectServiceMock) CreateObjectVersion(ctx context.
 		return (*mm_results).objectID, (*mm_results).versionID, (*mm_results).createdAt, (*mm_results).err
 	}
 	if mmCreateObjectVersion.funcCreateObjectVersion != nil {
-		return mmCreateObjectVersion.funcCreateObjectVersion(ctx, bucketName, key, blobID, sizeBytes, etag, contentType)
+		return mmCreateObjectVersion.funcCreateObjectVersion(ctx, bucketName, bucketID, key, blobID, sizeBytes, etag, contentType)
 	}
-	mmCreateObjectVersion.t.Fatalf("Unexpected call to ObjectServiceMock.CreateObjectVersion. %v %v %v %v %v %v %v", ctx, bucketName, key, blobID, sizeBytes, etag, contentType)
+	mmCreateObjectVersion.t.Fatalf("Unexpected call to ObjectServiceMock.CreateObjectVersion. %v %v %v %v %v %v %v %v", ctx, bucketName, bucketID, key, blobID, sizeBytes, etag, contentType)
 	return
 }
 

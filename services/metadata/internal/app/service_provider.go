@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"strings"
+	"sync"
 
 	"github.com/IBM/sarama"
 	"github.com/alesplll/grask/services/metadata/internal/config"
@@ -157,7 +158,6 @@ func (s *serviceProvider) BucketService(ctx context.Context) service.BucketServi
 		s.bucketService = bucketSvc.NewService(
 			s.BucketRepository(ctx),
 			s.TxManager(ctx),
-			s.BucketDeletedProducer(ctx),
 		)
 	}
 
@@ -189,12 +189,17 @@ func (s *serviceProvider) MetadataHandler(ctx context.Context) metadatav1.Metada
 }
 
 func (s *serviceProvider) startDeleteRelay(ctx context.Context) {
-	relay := outbox.Relay{DB: s.PGClient(ctx).DB(), Transactions: s.TxManager(ctx), Producer: s.ObjectDeletedProducer(ctx)}
+	database, tx := s.PGClient(ctx).DB(), s.TxManager(ctx)
+	objects := outbox.Relay{DB: database, Transactions: tx, Producer: s.ObjectDeletedProducer(ctx)}
+	buckets := outbox.Relay{DB: database, Transactions: tx, Producer: s.BucketDeletedProducer(ctx), BucketDeletes: true}
 	runCtx, cancel := context.WithCancel(ctx)
+	var workers sync.WaitGroup
+	workers.Go(func() { objects.Run(runCtx) })
+	workers.Go(func() { buckets.Run(runCtx) })
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		relay.Run(runCtx)
+		workers.Wait()
 	}()
 	closer.AddNamed("DeleteRelayAndProducer", func(shutdown context.Context) error {
 		cancel()

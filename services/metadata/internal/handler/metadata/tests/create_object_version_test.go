@@ -20,13 +20,14 @@ func TestCreateObjectVersion(t *testing.T) {
 
 		objectServiceMock := mocks.NewObjectServiceMock(mc)
 		objectServiceMock.CreateObjectVersionMock.
-			Expect(ctx, "photos", "cats/1.jpg", "blob-1", int64(123), "\"etag-1\"", "image/jpeg").
+			Expect(ctx, "photos", "bucket-1", "cats/1.jpg", "blob-1", int64(123), "\"etag-1\"", "image/jpeg").
 			Return("object-1", "version-1", createdAt, nil)
 
 		handler := newHandler(nil, objectServiceMock)
 
 		res, err := handler.CreateObjectVersion(ctx, &metadatav1.CreateObjectVersionRequest{
 			BucketName:  "photos",
+			BucketId:    "bucket-1",
 			Key:         "cats/1.jpg",
 			BlobId:      "blob-1",
 			SizeBytes:   123,
@@ -49,7 +50,7 @@ func TestCreateObjectVersion(t *testing.T) {
 
 		objectServiceMock := mocks.NewObjectServiceMock(mc)
 		objectServiceMock.CreateObjectVersionMock.
-			Expect(ctx, "photos", "cats/1.jpg", "", int64(0), "", "").
+			Expect(ctx, "photos", "", "cats/1.jpg", "", int64(0), "", "").
 			Return("", "", time.Time{}, serviceErr)
 
 		handler := newHandler(nil, objectServiceMock)

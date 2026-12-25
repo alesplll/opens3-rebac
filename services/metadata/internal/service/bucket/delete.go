@@ -2,46 +2,16 @@ package bucket
 
 import (
 	"context"
-	"encoding/json"
 
-	domainerrors "github.com/alesplll/grask/services/metadata/internal/errors/domain_errors"
+	"github.com/alesplll/grask/shared/pkg/go-kit/sys/validate"
 )
 
-type bucketDeletedEvent struct {
-	BucketID   string `json:"bucket_id"`
-	BucketName string `json:"bucket_name"`
-}
+func (s *bucketService) DeleteBucket(ctx context.Context, name, ownerID, bucketID string) error {
+	if (ownerID == "") != (bucketID == "") {
+		return validate.NewValidationErrors("owner_id and bucket_id must be supplied together")
+	}
 
-func (s *bucketService) DeleteBucket(ctx context.Context, name string) error {
-	var bucketID string
-
-	txErr := s.txManager.ReadCommitted(ctx, func(ctx context.Context) error {
-		bucket, err := s.repo.Get(ctx, name)
-		if err != nil {
-			return err
-		}
-
-		count, err := s.repo.CountObjects(ctx, bucket.ID)
-		if err != nil {
-			return err
-		}
-
-		if count > 0 {
-			return domainerrors.ErrBucketNotEmpty
-		}
-
-		bucketID = bucket.ID
-		return s.repo.Delete(ctx, bucket.ID)
+	return s.txManager.ReadCommitted(ctx, func(ctx context.Context) error {
+		return s.repo.Delete(ctx, name, ownerID, bucketID)
 	})
-
-	if txErr != nil {
-		return txErr
-	}
-
-	payload, _ := json.Marshal(bucketDeletedEvent{BucketID: bucketID, BucketName: name})
-	if err := s.bucketDeleted.Send(ctx, []byte(bucketID), payload, nil); err != nil {
-		return domainerrors.ErrInternal
-	}
-
-	return nil
 }

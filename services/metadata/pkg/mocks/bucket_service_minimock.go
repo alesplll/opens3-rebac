@@ -26,9 +26,9 @@ type BucketServiceMock struct {
 	beforeCreateBucketCounter uint64
 	CreateBucketMock          mBucketServiceMockCreateBucket
 
-	funcDeleteBucket          func(ctx context.Context, name string) (err error)
+	funcDeleteBucket          func(ctx context.Context, name string, ownerID string, bucketID string) (err error)
 	funcDeleteBucketOrigin    string
-	inspectFuncDeleteBucket   func(ctx context.Context, name string)
+	inspectFuncDeleteBucket   func(ctx context.Context, name string, ownerID string, bucketID string)
 	afterDeleteBucketCounter  uint64
 	beforeDeleteBucketCounter uint64
 	DeleteBucketMock          mBucketServiceMockDeleteBucket
@@ -514,14 +514,18 @@ type BucketServiceMockDeleteBucketExpectation struct {
 
 // BucketServiceMockDeleteBucketParams contains parameters of the BucketService.DeleteBucket
 type BucketServiceMockDeleteBucketParams struct {
-	ctx  context.Context
-	name string
+	ctx      context.Context
+	name     string
+	ownerID  string
+	bucketID string
 }
 
 // BucketServiceMockDeleteBucketParamPtrs contains pointers to parameters of the BucketService.DeleteBucket
 type BucketServiceMockDeleteBucketParamPtrs struct {
-	ctx  *context.Context
-	name *string
+	ctx      *context.Context
+	name     *string
+	ownerID  *string
+	bucketID *string
 }
 
 // BucketServiceMockDeleteBucketResults contains results of the BucketService.DeleteBucket
@@ -531,9 +535,11 @@ type BucketServiceMockDeleteBucketResults struct {
 
 // BucketServiceMockDeleteBucketOrigins contains origins of expectations of the BucketService.DeleteBucket
 type BucketServiceMockDeleteBucketExpectationOrigins struct {
-	origin     string
-	originCtx  string
-	originName string
+	origin         string
+	originCtx      string
+	originName     string
+	originOwnerID  string
+	originBucketID string
 }
 
 // Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
@@ -547,7 +553,7 @@ func (mmDeleteBucket *mBucketServiceMockDeleteBucket) Optional() *mBucketService
 }
 
 // Expect sets up expected params for BucketService.DeleteBucket
-func (mmDeleteBucket *mBucketServiceMockDeleteBucket) Expect(ctx context.Context, name string) *mBucketServiceMockDeleteBucket {
+func (mmDeleteBucket *mBucketServiceMockDeleteBucket) Expect(ctx context.Context, name string, ownerID string, bucketID string) *mBucketServiceMockDeleteBucket {
 	if mmDeleteBucket.mock.funcDeleteBucket != nil {
 		mmDeleteBucket.mock.t.Fatalf("BucketServiceMock.DeleteBucket mock is already set by Set")
 	}
@@ -560,7 +566,7 @@ func (mmDeleteBucket *mBucketServiceMockDeleteBucket) Expect(ctx context.Context
 		mmDeleteBucket.mock.t.Fatalf("BucketServiceMock.DeleteBucket mock is already set by ExpectParams functions")
 	}
 
-	mmDeleteBucket.defaultExpectation.params = &BucketServiceMockDeleteBucketParams{ctx, name}
+	mmDeleteBucket.defaultExpectation.params = &BucketServiceMockDeleteBucketParams{ctx, name, ownerID, bucketID}
 	mmDeleteBucket.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmDeleteBucket.expectations {
 		if minimock.Equal(e.params, mmDeleteBucket.defaultExpectation.params) {
@@ -617,8 +623,54 @@ func (mmDeleteBucket *mBucketServiceMockDeleteBucket) ExpectNameParam2(name stri
 	return mmDeleteBucket
 }
 
+// ExpectOwnerIDParam3 sets up expected param ownerID for BucketService.DeleteBucket
+func (mmDeleteBucket *mBucketServiceMockDeleteBucket) ExpectOwnerIDParam3(ownerID string) *mBucketServiceMockDeleteBucket {
+	if mmDeleteBucket.mock.funcDeleteBucket != nil {
+		mmDeleteBucket.mock.t.Fatalf("BucketServiceMock.DeleteBucket mock is already set by Set")
+	}
+
+	if mmDeleteBucket.defaultExpectation == nil {
+		mmDeleteBucket.defaultExpectation = &BucketServiceMockDeleteBucketExpectation{}
+	}
+
+	if mmDeleteBucket.defaultExpectation.params != nil {
+		mmDeleteBucket.mock.t.Fatalf("BucketServiceMock.DeleteBucket mock is already set by Expect")
+	}
+
+	if mmDeleteBucket.defaultExpectation.paramPtrs == nil {
+		mmDeleteBucket.defaultExpectation.paramPtrs = &BucketServiceMockDeleteBucketParamPtrs{}
+	}
+	mmDeleteBucket.defaultExpectation.paramPtrs.ownerID = &ownerID
+	mmDeleteBucket.defaultExpectation.expectationOrigins.originOwnerID = minimock.CallerInfo(1)
+
+	return mmDeleteBucket
+}
+
+// ExpectBucketIDParam4 sets up expected param bucketID for BucketService.DeleteBucket
+func (mmDeleteBucket *mBucketServiceMockDeleteBucket) ExpectBucketIDParam4(bucketID string) *mBucketServiceMockDeleteBucket {
+	if mmDeleteBucket.mock.funcDeleteBucket != nil {
+		mmDeleteBucket.mock.t.Fatalf("BucketServiceMock.DeleteBucket mock is already set by Set")
+	}
+
+	if mmDeleteBucket.defaultExpectation == nil {
+		mmDeleteBucket.defaultExpectation = &BucketServiceMockDeleteBucketExpectation{}
+	}
+
+	if mmDeleteBucket.defaultExpectation.params != nil {
+		mmDeleteBucket.mock.t.Fatalf("BucketServiceMock.DeleteBucket mock is already set by Expect")
+	}
+
+	if mmDeleteBucket.defaultExpectation.paramPtrs == nil {
+		mmDeleteBucket.defaultExpectation.paramPtrs = &BucketServiceMockDeleteBucketParamPtrs{}
+	}
+	mmDeleteBucket.defaultExpectation.paramPtrs.bucketID = &bucketID
+	mmDeleteBucket.defaultExpectation.expectationOrigins.originBucketID = minimock.CallerInfo(1)
+
+	return mmDeleteBucket
+}
+
 // Inspect accepts an inspector function that has same arguments as the BucketService.DeleteBucket
-func (mmDeleteBucket *mBucketServiceMockDeleteBucket) Inspect(f func(ctx context.Context, name string)) *mBucketServiceMockDeleteBucket {
+func (mmDeleteBucket *mBucketServiceMockDeleteBucket) Inspect(f func(ctx context.Context, name string, ownerID string, bucketID string)) *mBucketServiceMockDeleteBucket {
 	if mmDeleteBucket.mock.inspectFuncDeleteBucket != nil {
 		mmDeleteBucket.mock.t.Fatalf("Inspect function is already set for BucketServiceMock.DeleteBucket")
 	}
@@ -643,7 +695,7 @@ func (mmDeleteBucket *mBucketServiceMockDeleteBucket) Return(err error) *BucketS
 }
 
 // Set uses given function f to mock the BucketService.DeleteBucket method
-func (mmDeleteBucket *mBucketServiceMockDeleteBucket) Set(f func(ctx context.Context, name string) (err error)) *BucketServiceMock {
+func (mmDeleteBucket *mBucketServiceMockDeleteBucket) Set(f func(ctx context.Context, name string, ownerID string, bucketID string) (err error)) *BucketServiceMock {
 	if mmDeleteBucket.defaultExpectation != nil {
 		mmDeleteBucket.mock.t.Fatalf("Default expectation is already set for the BucketService.DeleteBucket method")
 	}
@@ -659,14 +711,14 @@ func (mmDeleteBucket *mBucketServiceMockDeleteBucket) Set(f func(ctx context.Con
 
 // When sets expectation for the BucketService.DeleteBucket which will trigger the result defined by the following
 // Then helper
-func (mmDeleteBucket *mBucketServiceMockDeleteBucket) When(ctx context.Context, name string) *BucketServiceMockDeleteBucketExpectation {
+func (mmDeleteBucket *mBucketServiceMockDeleteBucket) When(ctx context.Context, name string, ownerID string, bucketID string) *BucketServiceMockDeleteBucketExpectation {
 	if mmDeleteBucket.mock.funcDeleteBucket != nil {
 		mmDeleteBucket.mock.t.Fatalf("BucketServiceMock.DeleteBucket mock is already set by Set")
 	}
 
 	expectation := &BucketServiceMockDeleteBucketExpectation{
 		mock:               mmDeleteBucket.mock,
-		params:             &BucketServiceMockDeleteBucketParams{ctx, name},
+		params:             &BucketServiceMockDeleteBucketParams{ctx, name, ownerID, bucketID},
 		expectationOrigins: BucketServiceMockDeleteBucketExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmDeleteBucket.expectations = append(mmDeleteBucket.expectations, expectation)
@@ -701,17 +753,17 @@ func (mmDeleteBucket *mBucketServiceMockDeleteBucket) invocationsDone() bool {
 }
 
 // DeleteBucket implements mm_service.BucketService
-func (mmDeleteBucket *BucketServiceMock) DeleteBucket(ctx context.Context, name string) (err error) {
+func (mmDeleteBucket *BucketServiceMock) DeleteBucket(ctx context.Context, name string, ownerID string, bucketID string) (err error) {
 	mm_atomic.AddUint64(&mmDeleteBucket.beforeDeleteBucketCounter, 1)
 	defer mm_atomic.AddUint64(&mmDeleteBucket.afterDeleteBucketCounter, 1)
 
 	mmDeleteBucket.t.Helper()
 
 	if mmDeleteBucket.inspectFuncDeleteBucket != nil {
-		mmDeleteBucket.inspectFuncDeleteBucket(ctx, name)
+		mmDeleteBucket.inspectFuncDeleteBucket(ctx, name, ownerID, bucketID)
 	}
 
-	mm_params := BucketServiceMockDeleteBucketParams{ctx, name}
+	mm_params := BucketServiceMockDeleteBucketParams{ctx, name, ownerID, bucketID}
 
 	// Record call args
 	mmDeleteBucket.DeleteBucketMock.mutex.Lock()
@@ -730,7 +782,7 @@ func (mmDeleteBucket *BucketServiceMock) DeleteBucket(ctx context.Context, name 
 		mm_want := mmDeleteBucket.DeleteBucketMock.defaultExpectation.params
 		mm_want_ptrs := mmDeleteBucket.DeleteBucketMock.defaultExpectation.paramPtrs
 
-		mm_got := BucketServiceMockDeleteBucketParams{ctx, name}
+		mm_got := BucketServiceMockDeleteBucketParams{ctx, name, ownerID, bucketID}
 
 		if mm_want_ptrs != nil {
 
@@ -742,6 +794,16 @@ func (mmDeleteBucket *BucketServiceMock) DeleteBucket(ctx context.Context, name 
 			if mm_want_ptrs.name != nil && !minimock.Equal(*mm_want_ptrs.name, mm_got.name) {
 				mmDeleteBucket.t.Errorf("BucketServiceMock.DeleteBucket got unexpected parameter name, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmDeleteBucket.DeleteBucketMock.defaultExpectation.expectationOrigins.originName, *mm_want_ptrs.name, mm_got.name, minimock.Diff(*mm_want_ptrs.name, mm_got.name))
+			}
+
+			if mm_want_ptrs.ownerID != nil && !minimock.Equal(*mm_want_ptrs.ownerID, mm_got.ownerID) {
+				mmDeleteBucket.t.Errorf("BucketServiceMock.DeleteBucket got unexpected parameter ownerID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteBucket.DeleteBucketMock.defaultExpectation.expectationOrigins.originOwnerID, *mm_want_ptrs.ownerID, mm_got.ownerID, minimock.Diff(*mm_want_ptrs.ownerID, mm_got.ownerID))
+			}
+
+			if mm_want_ptrs.bucketID != nil && !minimock.Equal(*mm_want_ptrs.bucketID, mm_got.bucketID) {
+				mmDeleteBucket.t.Errorf("BucketServiceMock.DeleteBucket got unexpected parameter bucketID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDeleteBucket.DeleteBucketMock.defaultExpectation.expectationOrigins.originBucketID, *mm_want_ptrs.bucketID, mm_got.bucketID, minimock.Diff(*mm_want_ptrs.bucketID, mm_got.bucketID))
 			}
 
 		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
@@ -756,9 +818,9 @@ func (mmDeleteBucket *BucketServiceMock) DeleteBucket(ctx context.Context, name 
 		return (*mm_results).err
 	}
 	if mmDeleteBucket.funcDeleteBucket != nil {
-		return mmDeleteBucket.funcDeleteBucket(ctx, name)
+		return mmDeleteBucket.funcDeleteBucket(ctx, name, ownerID, bucketID)
 	}
-	mmDeleteBucket.t.Fatalf("Unexpected call to BucketServiceMock.DeleteBucket. %v %v", ctx, name)
+	mmDeleteBucket.t.Fatalf("Unexpected call to BucketServiceMock.DeleteBucket. %v %v %v %v", ctx, name, ownerID, bucketID)
 	return
 }
 

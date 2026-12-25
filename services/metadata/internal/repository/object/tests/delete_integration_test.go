@@ -86,7 +86,7 @@ func (s *ObjectRepositorySuite) TestDelete_AllBlobsAndRecreation() {
 	}
 	s.Equal(int64(2), s.MustCount("object_delete_outbox"))
 	s.Equal(int64(0), s.MustCount("versions"))
-	newID, err := s.repo.UpsertObject(ctx, bucket, key)
+	newID, err := s.repo.UpsertObject(ctx, bucket, "", key)
 	s.Require().NoError(err)
 	s.NotEqual(id, newID)
 	_, _, err = s.repo.InsertVersion(ctx, newID, s.blobID("a"), 1, "etag", "x")

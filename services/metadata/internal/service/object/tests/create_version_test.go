@@ -17,6 +17,7 @@ func TestCreateObjectVersion(t *testing.T) {
 	type args struct {
 		ctx         context.Context
 		bucketName  string
+		bucketID    string
 		key         string
 		blobID      string
 		sizeBytes   int64
@@ -54,6 +55,7 @@ func TestCreateObjectVersion(t *testing.T) {
 			args: args{
 				ctx:         ctx,
 				bucketName:  "my-bucket",
+				bucketID:    "bucket-1",
 				key:         "photos/cat.jpg",
 				blobID:      "blob-uuid-1",
 				sizeBytes:   1024,
@@ -64,8 +66,9 @@ func TestCreateObjectVersion(t *testing.T) {
 			wantVersionID: wantVersionID,
 			buildRepoMock: func(mc *minimock.Controller) *mocks.ObjectRepositoryMock {
 				m := mocks.NewObjectRepositoryMock(mc)
-				m.UpsertObjectMock.Inspect(func(ctx context.Context, bucketName, key string) {
+				m.UpsertObjectMock.Inspect(func(ctx context.Context, bucketName, bucketID, key string) {
 					require.Equal(t, "my-bucket", bucketName)
+					require.Equal(t, "bucket-1", bucketID)
 					require.Equal(t, "photos/cat.jpg", key)
 				}).Return(wantObjectID, nil)
 				m.InsertVersionMock.Inspect(func(ctx context.Context, objectID, blobID string, sizeBytes int64, etag, contentType string) {
@@ -164,6 +167,7 @@ func TestCreateObjectVersion(t *testing.T) {
 			objectID, versionID, createdAt, err := svc.CreateObjectVersion(
 				tt.args.ctx,
 				tt.args.bucketName,
+				tt.args.bucketID,
 				tt.args.key,
 				tt.args.blobID,
 				tt.args.sizeBytes,

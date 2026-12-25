@@ -55,9 +55,9 @@ type ObjectRepositoryMock struct {
 	beforeSetCurrentVersionCounter uint64
 	SetCurrentVersionMock          mObjectRepositoryMockSetCurrentVersion
 
-	funcUpsertObject          func(ctx context.Context, bucketName string, key string) (s1 string, err error)
+	funcUpsertObject          func(ctx context.Context, bucketName string, bucketID string, key string) (s1 string, err error)
 	funcUpsertObjectOrigin    string
-	inspectFuncUpsertObject   func(ctx context.Context, bucketName string, key string)
+	inspectFuncUpsertObject   func(ctx context.Context, bucketName string, bucketID string, key string)
 	afterUpsertObjectCounter  uint64
 	beforeUpsertObjectCounter uint64
 	UpsertObjectMock          mObjectRepositoryMockUpsertObject
@@ -2211,6 +2211,7 @@ type ObjectRepositoryMockUpsertObjectExpectation struct {
 type ObjectRepositoryMockUpsertObjectParams struct {
 	ctx        context.Context
 	bucketName string
+	bucketID   string
 	key        string
 }
 
@@ -2218,6 +2219,7 @@ type ObjectRepositoryMockUpsertObjectParams struct {
 type ObjectRepositoryMockUpsertObjectParamPtrs struct {
 	ctx        *context.Context
 	bucketName *string
+	bucketID   *string
 	key        *string
 }
 
@@ -2232,6 +2234,7 @@ type ObjectRepositoryMockUpsertObjectExpectationOrigins struct {
 	origin           string
 	originCtx        string
 	originBucketName string
+	originBucketID   string
 	originKey        string
 }
 
@@ -2246,7 +2249,7 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Optional() *mObjectRepo
 }
 
 // Expect sets up expected params for ObjectRepository.UpsertObject
-func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Expect(ctx context.Context, bucketName string, key string) *mObjectRepositoryMockUpsertObject {
+func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Expect(ctx context.Context, bucketName string, bucketID string, key string) *mObjectRepositoryMockUpsertObject {
 	if mmUpsertObject.mock.funcUpsertObject != nil {
 		mmUpsertObject.mock.t.Fatalf("ObjectRepositoryMock.UpsertObject mock is already set by Set")
 	}
@@ -2259,7 +2262,7 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Expect(ctx context.Cont
 		mmUpsertObject.mock.t.Fatalf("ObjectRepositoryMock.UpsertObject mock is already set by ExpectParams functions")
 	}
 
-	mmUpsertObject.defaultExpectation.params = &ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, key}
+	mmUpsertObject.defaultExpectation.params = &ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, bucketID, key}
 	mmUpsertObject.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmUpsertObject.expectations {
 		if minimock.Equal(e.params, mmUpsertObject.defaultExpectation.params) {
@@ -2316,8 +2319,31 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) ExpectBucketNameParam2(
 	return mmUpsertObject
 }
 
-// ExpectKeyParam3 sets up expected param key for ObjectRepository.UpsertObject
-func (mmUpsertObject *mObjectRepositoryMockUpsertObject) ExpectKeyParam3(key string) *mObjectRepositoryMockUpsertObject {
+// ExpectBucketIDParam3 sets up expected param bucketID for ObjectRepository.UpsertObject
+func (mmUpsertObject *mObjectRepositoryMockUpsertObject) ExpectBucketIDParam3(bucketID string) *mObjectRepositoryMockUpsertObject {
+	if mmUpsertObject.mock.funcUpsertObject != nil {
+		mmUpsertObject.mock.t.Fatalf("ObjectRepositoryMock.UpsertObject mock is already set by Set")
+	}
+
+	if mmUpsertObject.defaultExpectation == nil {
+		mmUpsertObject.defaultExpectation = &ObjectRepositoryMockUpsertObjectExpectation{}
+	}
+
+	if mmUpsertObject.defaultExpectation.params != nil {
+		mmUpsertObject.mock.t.Fatalf("ObjectRepositoryMock.UpsertObject mock is already set by Expect")
+	}
+
+	if mmUpsertObject.defaultExpectation.paramPtrs == nil {
+		mmUpsertObject.defaultExpectation.paramPtrs = &ObjectRepositoryMockUpsertObjectParamPtrs{}
+	}
+	mmUpsertObject.defaultExpectation.paramPtrs.bucketID = &bucketID
+	mmUpsertObject.defaultExpectation.expectationOrigins.originBucketID = minimock.CallerInfo(1)
+
+	return mmUpsertObject
+}
+
+// ExpectKeyParam4 sets up expected param key for ObjectRepository.UpsertObject
+func (mmUpsertObject *mObjectRepositoryMockUpsertObject) ExpectKeyParam4(key string) *mObjectRepositoryMockUpsertObject {
 	if mmUpsertObject.mock.funcUpsertObject != nil {
 		mmUpsertObject.mock.t.Fatalf("ObjectRepositoryMock.UpsertObject mock is already set by Set")
 	}
@@ -2340,7 +2366,7 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) ExpectKeyParam3(key str
 }
 
 // Inspect accepts an inspector function that has same arguments as the ObjectRepository.UpsertObject
-func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Inspect(f func(ctx context.Context, bucketName string, key string)) *mObjectRepositoryMockUpsertObject {
+func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Inspect(f func(ctx context.Context, bucketName string, bucketID string, key string)) *mObjectRepositoryMockUpsertObject {
 	if mmUpsertObject.mock.inspectFuncUpsertObject != nil {
 		mmUpsertObject.mock.t.Fatalf("Inspect function is already set for ObjectRepositoryMock.UpsertObject")
 	}
@@ -2365,7 +2391,7 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Return(s1 string, err e
 }
 
 // Set uses given function f to mock the ObjectRepository.UpsertObject method
-func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Set(f func(ctx context.Context, bucketName string, key string) (s1 string, err error)) *ObjectRepositoryMock {
+func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Set(f func(ctx context.Context, bucketName string, bucketID string, key string) (s1 string, err error)) *ObjectRepositoryMock {
 	if mmUpsertObject.defaultExpectation != nil {
 		mmUpsertObject.mock.t.Fatalf("Default expectation is already set for the ObjectRepository.UpsertObject method")
 	}
@@ -2381,14 +2407,14 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Set(f func(ctx context.
 
 // When sets expectation for the ObjectRepository.UpsertObject which will trigger the result defined by the following
 // Then helper
-func (mmUpsertObject *mObjectRepositoryMockUpsertObject) When(ctx context.Context, bucketName string, key string) *ObjectRepositoryMockUpsertObjectExpectation {
+func (mmUpsertObject *mObjectRepositoryMockUpsertObject) When(ctx context.Context, bucketName string, bucketID string, key string) *ObjectRepositoryMockUpsertObjectExpectation {
 	if mmUpsertObject.mock.funcUpsertObject != nil {
 		mmUpsertObject.mock.t.Fatalf("ObjectRepositoryMock.UpsertObject mock is already set by Set")
 	}
 
 	expectation := &ObjectRepositoryMockUpsertObjectExpectation{
 		mock:               mmUpsertObject.mock,
-		params:             &ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, key},
+		params:             &ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, bucketID, key},
 		expectationOrigins: ObjectRepositoryMockUpsertObjectExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmUpsertObject.expectations = append(mmUpsertObject.expectations, expectation)
@@ -2423,17 +2449,17 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) invocationsDone() bool 
 }
 
 // UpsertObject implements mm_repository.ObjectRepository
-func (mmUpsertObject *ObjectRepositoryMock) UpsertObject(ctx context.Context, bucketName string, key string) (s1 string, err error) {
+func (mmUpsertObject *ObjectRepositoryMock) UpsertObject(ctx context.Context, bucketName string, bucketID string, key string) (s1 string, err error) {
 	mm_atomic.AddUint64(&mmUpsertObject.beforeUpsertObjectCounter, 1)
 	defer mm_atomic.AddUint64(&mmUpsertObject.afterUpsertObjectCounter, 1)
 
 	mmUpsertObject.t.Helper()
 
 	if mmUpsertObject.inspectFuncUpsertObject != nil {
-		mmUpsertObject.inspectFuncUpsertObject(ctx, bucketName, key)
+		mmUpsertObject.inspectFuncUpsertObject(ctx, bucketName, bucketID, key)
 	}
 
-	mm_params := ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, key}
+	mm_params := ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, bucketID, key}
 
 	// Record call args
 	mmUpsertObject.UpsertObjectMock.mutex.Lock()
@@ -2452,7 +2478,7 @@ func (mmUpsertObject *ObjectRepositoryMock) UpsertObject(ctx context.Context, bu
 		mm_want := mmUpsertObject.UpsertObjectMock.defaultExpectation.params
 		mm_want_ptrs := mmUpsertObject.UpsertObjectMock.defaultExpectation.paramPtrs
 
-		mm_got := ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, key}
+		mm_got := ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, bucketID, key}
 
 		if mm_want_ptrs != nil {
 
@@ -2464,6 +2490,11 @@ func (mmUpsertObject *ObjectRepositoryMock) UpsertObject(ctx context.Context, bu
 			if mm_want_ptrs.bucketName != nil && !minimock.Equal(*mm_want_ptrs.bucketName, mm_got.bucketName) {
 				mmUpsertObject.t.Errorf("ObjectRepositoryMock.UpsertObject got unexpected parameter bucketName, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmUpsertObject.UpsertObjectMock.defaultExpectation.expectationOrigins.originBucketName, *mm_want_ptrs.bucketName, mm_got.bucketName, minimock.Diff(*mm_want_ptrs.bucketName, mm_got.bucketName))
+			}
+
+			if mm_want_ptrs.bucketID != nil && !minimock.Equal(*mm_want_ptrs.bucketID, mm_got.bucketID) {
+				mmUpsertObject.t.Errorf("ObjectRepositoryMock.UpsertObject got unexpected parameter bucketID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpsertObject.UpsertObjectMock.defaultExpectation.expectationOrigins.originBucketID, *mm_want_ptrs.bucketID, mm_got.bucketID, minimock.Diff(*mm_want_ptrs.bucketID, mm_got.bucketID))
 			}
 
 			if mm_want_ptrs.key != nil && !minimock.Equal(*mm_want_ptrs.key, mm_got.key) {
@@ -2483,9 +2514,9 @@ func (mmUpsertObject *ObjectRepositoryMock) UpsertObject(ctx context.Context, bu
 		return (*mm_results).s1, (*mm_results).err
 	}
 	if mmUpsertObject.funcUpsertObject != nil {
-		return mmUpsertObject.funcUpsertObject(ctx, bucketName, key)
+		return mmUpsertObject.funcUpsertObject(ctx, bucketName, bucketID, key)
 	}
-	mmUpsertObject.t.Fatalf("Unexpected call to ObjectRepositoryMock.UpsertObject. %v %v %v", ctx, bucketName, key)
+	mmUpsertObject.t.Fatalf("Unexpected call to ObjectRepositoryMock.UpsertObject. %v %v %v %v", ctx, bucketName, bucketID, key)
 	return
 }
 

@@ -10,7 +10,7 @@ func (s *ObjectRepositorySuite) TestUpsertObject_CreatesObjectForExistingBucket(
 	s.mustRecreateBucket(s.bucketID(), s.bucketName(), s.ownerID())
 
 	objectKey := s.objectKey(objectRoleActive)
-	objectID, err := s.repo.UpsertObject(s.Context(), s.bucketName(), objectKey)
+	objectID, err := s.repo.UpsertObject(s.Context(), s.bucketName(), "", objectKey)
 
 	s.Require().NoError(err)
 	s.Require().NotEmpty(objectID)
@@ -29,7 +29,7 @@ func (s *ObjectRepositorySuite) TestUpsertObject_CreatesObjectForExistingBucket(
 }
 
 func (s *ObjectRepositorySuite) TestUpsertObject_ReturnsBucketNotFoundWhenBucketDoesNotExist() {
-	objectID, err := s.repo.UpsertObject(s.Context(), s.bucketName(), s.objectKey(objectRoleActive))
+	objectID, err := s.repo.UpsertObject(s.Context(), s.bucketName(), "", s.objectKey(objectRoleActive))
 
 	s.Require().Empty(objectID)
 	s.Require().ErrorIs(err, domainerrors.ErrBucketNotFound)

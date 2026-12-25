@@ -10,31 +10,47 @@ import (
 	"github.com/jackc/pgx/v4"
 )
 
-func (r *repo) Delete(ctx context.Context, bucketID string) error {
-	builder := sq.Delete(bucketsTable).
-		PlaceholderFormat(sq.Dollar).
-		Where(sq.Eq{idColumn: bucketID})
+// Delete requires a ReadCommitted transaction. The bucket lock excludes object
+// creation and remains held across the separate emptiness check and deletion.
+func (r *repo) Delete(ctx context.Context, name, ownerID, bucketID string) error {
+	lock := db.Query{
+		Name:     "bucket_repository:LockForDelete",
+		QueryRaw: `SELECT id, owner_id FROM buckets WHERE name = $1 FOR UPDATE`,
+	}
 
-	query, args, err := builder.ToSql()
+	var currentID, currentOwner string
+	if err := r.db.DB().QueryRowContext(ctx, lock, name).Scan(&currentID, &currentOwner); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return domainerrors.ErrBucketNotFound
+		}
+		return err
+	}
+	if bucketID != "" && bucketID != currentID {
+		return domainerrors.ErrBucketNotFound
+	}
+	if ownerID != "" && ownerID != currentOwner {
+		return domainerrors.ErrBucketPermissionDenied
+	}
+
+	count, err := r.CountObjects(ctx, currentID)
 	if err != nil {
 		return err
+	}
+	if count != 0 {
+		return domainerrors.ErrBucketNotEmpty
 	}
 
 	q := db.Query{
-		Name:     "bucket_repository:Delete",
-		QueryRaw: query,
+		Name: "bucket_repository:DeleteAndEnqueue",
+		QueryRaw: `
+WITH deleted AS (
+    DELETE FROM buckets WHERE id = $1 RETURNING id, name
+)
+INSERT INTO bucket_delete_outbox (bucket_id, bucket_name)
+SELECT id, name FROM deleted`,
 	}
-
-	tag, err := r.db.DB().ExecContext(ctx, q, args...)
-	if err != nil {
-		return err
-	}
-
-	if tag.RowsAffected() == 0 {
-		return domainerrors.ErrBucketNotFound
-	}
-
-	return nil
+	_, err = r.db.DB().ExecContext(ctx, q, currentID)
+	return err
 }
 
 func (r *repo) CountObjects(ctx context.Context, bucketID string) (int64, error) {
