@@ -24,7 +24,7 @@ func TestClientMapsOnlyThrottling(t *testing.T) {
 			return err
 		},
 		testkit.OpCreateObjectVersion: func() error {
-			_, err := metadata.CreateVersion(ctx, testkit.Bucket, "key", "blob", 1, "etag", "text/plain")
+			_, err := metadata.CreateVersion(ctx, testkit.Bucket, upstream.BucketID, "key", "blob", 1, "etag", "text/plain")
 			return err
 		},
 		testkit.OpGetObjectMeta: func() error {

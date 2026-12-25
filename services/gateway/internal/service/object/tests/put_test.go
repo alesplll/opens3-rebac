@@ -53,15 +53,16 @@ func TestPut(t *testing.T) {
 			want:            model.PutResult{ETag: "etag", VersionID: "version"},
 			buildMocks: func(mc *minimock.Controller, a args) (*mocks.MetadataClientMock, *mocks.StorageClientMock) {
 				meta, storage := mocks.NewMetadataClientMock(mc), mocks.NewStorageClientMock(mc)
-				meta.HeadBucketMock.Expect(a.ctx, a.bucket).Return(true, nil)
+				meta.HeadBucketMock.Expect(a.ctx, a.bucket).Return("generation", nil)
 				storage.StoreMock.Expect(a.ctx, a.body, a.size, a.contentType).Return(stored, nil)
 				meta.CreateVersionMock.
 					ExpectBucketParam2(a.bucket).
-					ExpectKeyParam3(a.key).
-					ExpectBlobIDParam4(stored.BlobID).
-					ExpectSizeParam5(stored.Size).
-					ExpectEtagParam6(stored.ETag).
-					ExpectContentTypeParam7(a.contentType).
+					ExpectBucketIDParam3("generation").
+					ExpectKeyParam4(a.key).
+					ExpectBlobIDParam5(stored.BlobID).
+					ExpectSizeParam6(stored.Size).
+					ExpectEtagParam7(stored.ETag).
+					ExpectContentTypeParam8(a.contentType).
 					Return("version", nil)
 				return meta, storage
 			},
@@ -72,7 +73,7 @@ func TestPut(t *testing.T) {
 			wantErr: upstreamErr,
 			buildMocks: func(mc *minimock.Controller, a args) (*mocks.MetadataClientMock, *mocks.StorageClientMock) {
 				meta, storage := mocks.NewMetadataClientMock(mc), mocks.NewStorageClientMock(mc)
-				meta.HeadBucketMock.Expect(a.ctx, a.bucket).Return(false, upstreamErr)
+				meta.HeadBucketMock.Expect(a.ctx, a.bucket).Return("", upstreamErr)
 				return meta, storage
 			},
 		},
@@ -82,7 +83,7 @@ func TestPut(t *testing.T) {
 			wantErr: domainerrors.ErrBucketNotFound,
 			buildMocks: func(mc *minimock.Controller, a args) (*mocks.MetadataClientMock, *mocks.StorageClientMock) {
 				meta, storage := mocks.NewMetadataClientMock(mc), mocks.NewStorageClientMock(mc)
-				meta.HeadBucketMock.Expect(a.ctx, a.bucket).Return(false, nil)
+				meta.HeadBucketMock.Expect(a.ctx, a.bucket).Return("", nil)
 				return meta, storage
 			},
 		},
@@ -93,7 +94,7 @@ func TestPut(t *testing.T) {
 			wantErr:        upstreamErr,
 			buildMocks: func(mc *minimock.Controller, a args) (*mocks.MetadataClientMock, *mocks.StorageClientMock) {
 				meta, storage := mocks.NewMetadataClientMock(mc), mocks.NewStorageClientMock(mc)
-				meta.HeadBucketMock.Expect(a.ctx, a.bucket).Return(true, nil)
+				meta.HeadBucketMock.Expect(a.ctx, a.bucket).Return("generation", nil)
 				storage.StoreMock.Expect(a.ctx, a.body, a.size, a.contentType).Return(model.StoredObject{}, upstreamErr)
 				return meta, storage
 			},
@@ -106,15 +107,16 @@ func TestPut(t *testing.T) {
 			wantErr:         upstreamErr,
 			buildMocks: func(mc *minimock.Controller, a args) (*mocks.MetadataClientMock, *mocks.StorageClientMock) {
 				meta, storage := mocks.NewMetadataClientMock(mc), mocks.NewStorageClientMock(mc)
-				meta.HeadBucketMock.Expect(a.ctx, a.bucket).Return(true, nil)
+				meta.HeadBucketMock.Expect(a.ctx, a.bucket).Return("generation", nil)
 				storage.StoreMock.Expect(a.ctx, a.body, a.size, a.contentType).Return(stored, nil)
 				meta.CreateVersionMock.
 					ExpectBucketParam2(a.bucket).
-					ExpectKeyParam3(a.key).
-					ExpectBlobIDParam4(stored.BlobID).
-					ExpectSizeParam5(stored.Size).
-					ExpectEtagParam6(stored.ETag).
-					ExpectContentTypeParam7(a.contentType).
+					ExpectBucketIDParam3("generation").
+					ExpectKeyParam4(a.key).
+					ExpectBlobIDParam5(stored.BlobID).
+					ExpectSizeParam6(stored.Size).
+					ExpectEtagParam7(stored.ETag).
+					ExpectContentTypeParam8(a.contentType).
 					Return("", upstreamErr)
 				return meta, storage
 			},
@@ -141,12 +143,12 @@ func TestPutRegistersVersionAfterRequestCancel(t *testing.T) {
 	size := int64(4)
 	stored := model.StoredObject{BlobID: "blob", Size: 4, ETag: "etag"}
 	meta, storage := mocks.NewMetadataClientMock(mc), mocks.NewStorageClientMock(mc)
-	meta.HeadBucketMock.Expect(ctx, "bucket").Return(true, nil)
+	meta.HeadBucketMock.Expect(ctx, "bucket").Return("generation", nil)
 	storage.StoreMock.Set(func(context.Context, io.Reader, *int64, string) (model.StoredObject, error) {
 		cancel()
 		return stored, nil
 	})
-	meta.CreateVersionMock.Set(func(ctx context.Context, _, _, blobID string, _ int64, _, _ string) (string, error) {
+	meta.CreateVersionMock.Set(func(ctx context.Context, _, _, _, blobID string, _ int64, _, _ string) (string, error) {
 		require.NoError(t, ctx.Err())
 		require.Equal(t, "blob", blobID)
 		return "version", nil

@@ -20,20 +20,27 @@ func NewClient(grpcClient metadatav1.MetadataServiceClient, timeout time.Duratio
 	return &client{grpc: grpcClient, timeout: timeout}
 }
 
-func (c *client) HeadBucket(ctx context.Context, bucket string) (bool, error) {
+func (c *client) HeadBucket(ctx context.Context, bucket string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 	response, err := c.grpc.HeadBucket(ctx, &metadatav1.HeadBucketRequest{BucketName: bucket})
 	if err != nil {
-		return false, mapError(err)
+		return "", mapError(err)
 	}
-	return response.GetExists(), nil
+	if !response.GetExists() {
+		return "", nil
+	}
+	if response.GetBucketId() == "" {
+		return "", errors.New("metadata returned a bucket without a generation")
+	}
+	return response.GetBucketId(), nil
 }
 
-func (c *client) CreateVersion(ctx context.Context, bucket, key, blobID string, size int64, etag, contentType string) (string, error) {
+func (c *client) CreateVersion(ctx context.Context, bucket, bucketID, key, blobID string, size int64, etag, contentType string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 	response, err := c.grpc.CreateObjectVersion(ctx, &metadatav1.CreateObjectVersionRequest{
+		BucketId:    bucketID,
 		BucketName:  bucket,
 		Key:         key,
 		BlobId:      blobID,

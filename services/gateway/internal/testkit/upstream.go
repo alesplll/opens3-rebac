@@ -22,6 +22,7 @@ import (
 	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
 	storagev1 "github.com/alesplll/grask/shared/pkg/go/storage/v1"
+	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
@@ -30,7 +31,7 @@ import (
 )
 
 const (
-	// Bucket is the only bucket the fake Metadata knows.
+	// Bucket is the pre-existing bucket used by object tests.
 	Bucket = "fixture"
 	// RetrieveChunkSize is the size of one RetrieveObject message and of the Gateway's receive limit.
 	RetrieveChunkSize = 1 << 20
@@ -39,6 +40,9 @@ const (
 
 	// Metadata RPC names passed to OnMetadata.
 	OpHeadBucket          = "HeadBucket"
+	OpCreateBucket        = "CreateBucket"
+	OpDeleteOwnedBucket   = "DeleteOwnedBucket"
+	OpListBuckets         = "ListBuckets"
 	OpCreateObjectVersion = "CreateObjectVersion"
 	OpGetObjectMeta       = "GetObjectMeta"
 )
@@ -51,6 +55,7 @@ type Upstream struct {
 	Meta              map[string]*metadatav1.GetObjectMetaResponse // by object key
 	StoreCount        int
 	BucketID, OwnerID string
+	buckets           map[string]*fakeBucket
 	ListPage          func(*metadatav1.ListObjectsRequest) (*metadatav1.ListObjectsResponse, error)
 
 	FailStore    error
@@ -64,8 +69,16 @@ type Upstream struct {
 	BeforeNextChunk func(ctx context.Context) error
 }
 
+type fakeBucket struct {
+	info    *metadatav1.BucketInfo
+	objects map[string]*metadatav1.GetObjectMetaResponse
+}
+
 func New() *Upstream {
-	return &Upstream{Blobs: make(map[string][]byte), Meta: make(map[string]*metadatav1.GetObjectMetaResponse)}
+	return &Upstream{
+		Blobs: make(map[string][]byte), Meta: make(map[string]*metadatav1.GetObjectMetaResponse),
+		BucketID: uuid.NewString(), buckets: make(map[string]*fakeBucket),
+	}
 }
 
 // FailMetadata makes the listed Metadata RPCs (all when none are listed) return err.
@@ -91,7 +104,11 @@ func (u *Upstream) Seed(key string, data []byte) {
 func (u *Upstream) Stats() (blobs, versions int) {
 	u.Lock()
 	defer u.Unlock()
-	return u.StoreCount, len(u.Meta)
+	versions = len(u.Meta)
+	for _, b := range u.buckets {
+		versions += len(b.objects)
+	}
+	return u.StoreCount, versions
 }
 
 func (u *Upstream) Register(registrar grpc.ServiceRegistrar) {
@@ -163,7 +180,79 @@ func (s *metadataServer) HeadBucket(ctx context.Context, req *metadatav1.HeadBuc
 	}
 	s.u.Lock()
 	defer s.u.Unlock()
-	return &metadatav1.HeadBucketResponse{Exists: req.GetBucketName() == Bucket, BucketId: s.u.BucketID, OwnerId: s.u.OwnerID}, nil
+	bucket := s.u.bucket(req.GetBucketName())
+	if bucket == nil {
+		return &metadatav1.HeadBucketResponse{}, nil
+	}
+	return &metadatav1.HeadBucketResponse{Exists: true, BucketId: bucket.info.GetBucketId(), OwnerId: bucket.info.GetOwnerId()}, nil
+}
+
+// bucket resolves the test fixture and any buckets created through the fake RPC.
+func (u *Upstream) bucket(name string) *fakeBucket {
+	if name == Bucket && u.BucketID != "" {
+		return &fakeBucket{
+			info:    &metadatav1.BucketInfo{BucketId: u.BucketID, Name: Bucket, OwnerId: u.OwnerID},
+			objects: u.Meta,
+		}
+	}
+	return u.buckets[name]
+}
+
+func (s *metadataServer) CreateBucket(ctx context.Context, req *metadatav1.CreateBucketRequest) (*metadatav1.CreateBucketResponse, error) {
+	if err := s.hook(ctx, OpCreateBucket); err != nil {
+		return nil, err
+	}
+	s.u.Lock()
+	defer s.u.Unlock()
+	if s.u.bucket(req.GetName()) != nil {
+		return nil, status.Error(codes.AlreadyExists, "bucket exists")
+	}
+	info := &metadatav1.BucketInfo{
+		BucketId: uuid.NewString(), Name: req.GetName(), OwnerId: req.GetOwnerId(), CreatedAt: time.Now().UnixMilli(),
+	}
+	s.u.buckets[info.Name] = &fakeBucket{info: info, objects: make(map[string]*metadatav1.GetObjectMetaResponse)}
+	return &metadatav1.CreateBucketResponse{BucketId: info.BucketId, CreatedAt: info.CreatedAt}, nil
+}
+
+func (s *metadataServer) ListBuckets(ctx context.Context, req *metadatav1.ListBucketsRequest) (*metadatav1.ListBucketsResponse, error) {
+	if err := s.hook(ctx, OpListBuckets); err != nil {
+		return nil, err
+	}
+	s.u.Lock()
+	defer s.u.Unlock()
+	out := &metadatav1.ListBucketsResponse{}
+	for _, b := range s.u.buckets {
+		if b.info.GetOwnerId() == req.GetOwnerId() {
+			out.Buckets = append(out.Buckets, b.info)
+		}
+	}
+	if b := s.u.bucket(Bucket); b != nil && s.u.BucketID != "" && b.info.GetOwnerId() == req.GetOwnerId() {
+		out.Buckets = append(out.Buckets, b.info)
+	}
+	return out, nil
+}
+
+func (s *metadataServer) DeleteOwnedBucket(ctx context.Context, req *metadatav1.DeleteBucketRequest) (*metadatav1.DeleteBucketResponse, error) {
+	if err := s.hook(ctx, OpDeleteOwnedBucket); err != nil {
+		return nil, err
+	}
+	s.u.Lock()
+	defer s.u.Unlock()
+	b := s.u.bucket(req.GetBucketName())
+	if b == nil || b.info.GetBucketId() != req.GetBucketId() {
+		return nil, status.Error(codes.NotFound, "bucket generation not found")
+	}
+	if b.info.GetOwnerId() != req.GetOwnerId() {
+		return nil, status.Error(codes.PermissionDenied, "bucket owner mismatch")
+	}
+	if len(b.objects) != 0 {
+		return nil, status.Error(codes.FailedPrecondition, "bucket not empty")
+	}
+	if req.GetBucketName() == Bucket {
+		s.u.BucketID = ""
+	}
+	delete(s.u.buckets, req.GetBucketName())
+	return &metadatav1.DeleteBucketResponse{Success: true}, nil
 }
 
 func (s *metadataServer) ListObjects(ctx context.Context, req *metadatav1.ListObjectsRequest) (*metadatav1.ListObjectsResponse, error) {
@@ -179,10 +268,14 @@ func (s *metadataServer) CreateObjectVersion(ctx context.Context, req *metadatav
 	}
 	s.u.Lock()
 	defer s.u.Unlock()
+	b := s.u.bucket(req.GetBucketName())
+	if b == nil || req.GetBucketId() != "" && b.info.GetBucketId() != req.GetBucketId() {
+		return nil, status.Error(codes.NotFound, "bucket generation not found")
+	}
 	if _, ok := s.u.Blobs[req.GetBlobId()]; !ok {
 		return nil, status.Error(codes.FailedPrecondition, "metadata published before blob commit")
 	}
-	s.u.Meta[req.GetKey()] = &metadatav1.GetObjectMetaResponse{
+	b.objects[req.GetKey()] = &metadatav1.GetObjectMetaResponse{
 		BlobId:      req.GetBlobId(),
 		VersionId:   "version-1",
 		SizeBytes:   req.GetSizeBytes(),
@@ -198,10 +291,11 @@ func (s *metadataServer) GetObjectMeta(ctx context.Context, req *metadatav1.GetO
 	}
 	s.u.Lock()
 	defer s.u.Unlock()
-	if req.GetBucketName() != Bucket || s.u.Meta[req.GetKey()] == nil {
+	b := s.u.bucket(req.GetBucketName())
+	if b == nil || b.objects[req.GetKey()] == nil {
 		return nil, status.Error(codes.NotFound, "object not found")
 	}
-	return s.u.Meta[req.GetKey()], nil
+	return b.objects[req.GetKey()], nil
 }
 
 type storageServer struct {
