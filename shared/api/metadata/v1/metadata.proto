@@ -34,6 +34,8 @@ service MetadataService {
   // Ошибки: NOT_FOUND, FAILED_PRECONDITION (бакет не пуст).
   // После успешного удаления публикует событие bucket-deleted в Kafka.
   rpc DeleteBucket(DeleteBucketRequest) returns (DeleteBucketResponse);
+  // Gateway requires both UUIDs. An old server must reject, not ignore, the guard.
+  rpc DeleteOwnedBucket(DeleteBucketRequest) returns (DeleteBucketResponse);
 
   // GetBucket возвращает метаданные бакета по имени.
   // Ошибки: NOT_FOUND.
@@ -110,6 +112,8 @@ message CreateBucketResponse {
 
 message DeleteBucketRequest {
   string bucket_name = 1;
+  string owner_id = 2;
+  string bucket_id = 3;
 }
 
 message DeleteBucketResponse {
@@ -152,6 +156,8 @@ message CreateObjectVersionRequest {
   int64  size_bytes   = 4; // Размер blob в байтах
   string etag         = 5; // ETag, как его нужно сохранить в metadata
   string content_type = 6; // MIME тип (напр. "image/jpeg")
+  // Bucket observed before streaming to Storage. Never attach a delayed PUT to a replacement.
+  string bucket_id = 7;
 }
 
 message CreateObjectVersionResponse {

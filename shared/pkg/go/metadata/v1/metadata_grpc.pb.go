@@ -21,6 +21,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	MetadataService_CreateBucket_FullMethodName        = "/opens3.metadata.v1.MetadataService/CreateBucket"
 	MetadataService_DeleteBucket_FullMethodName        = "/opens3.metadata.v1.MetadataService/DeleteBucket"
+	MetadataService_DeleteOwnedBucket_FullMethodName   = "/opens3.metadata.v1.MetadataService/DeleteOwnedBucket"
 	MetadataService_GetBucket_FullMethodName           = "/opens3.metadata.v1.MetadataService/GetBucket"
 	MetadataService_ListBuckets_FullMethodName         = "/opens3.metadata.v1.MetadataService/ListBuckets"
 	MetadataService_HeadBucket_FullMethodName          = "/opens3.metadata.v1.MetadataService/HeadBucket"
@@ -64,6 +65,8 @@ type MetadataServiceClient interface {
 	// Ошибки: NOT_FOUND, FAILED_PRECONDITION (бакет не пуст).
 	// После успешного удаления публикует событие bucket-deleted в Kafka.
 	DeleteBucket(ctx context.Context, in *DeleteBucketRequest, opts ...grpc.CallOption) (*DeleteBucketResponse, error)
+	// Gateway requires both UUIDs. An old server must reject, not ignore, the guard.
+	DeleteOwnedBucket(ctx context.Context, in *DeleteBucketRequest, opts ...grpc.CallOption) (*DeleteBucketResponse, error)
 	// GetBucket возвращает метаданные бакета по имени.
 	// Ошибки: NOT_FOUND.
 	GetBucket(ctx context.Context, in *GetBucketRequest, opts ...grpc.CallOption) (*GetBucketResponse, error)
@@ -116,6 +119,16 @@ func (c *metadataServiceClient) DeleteBucket(ctx context.Context, in *DeleteBuck
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(DeleteBucketResponse)
 	err := c.cc.Invoke(ctx, MetadataService_DeleteBucket_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *metadataServiceClient) DeleteOwnedBucket(ctx context.Context, in *DeleteBucketRequest, opts ...grpc.CallOption) (*DeleteBucketResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteBucketResponse)
+	err := c.cc.Invoke(ctx, MetadataService_DeleteOwnedBucket_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -235,6 +248,8 @@ type MetadataServiceServer interface {
 	// Ошибки: NOT_FOUND, FAILED_PRECONDITION (бакет не пуст).
 	// После успешного удаления публикует событие bucket-deleted в Kafka.
 	DeleteBucket(context.Context, *DeleteBucketRequest) (*DeleteBucketResponse, error)
+	// Gateway requires both UUIDs. An old server must reject, not ignore, the guard.
+	DeleteOwnedBucket(context.Context, *DeleteBucketRequest) (*DeleteBucketResponse, error)
 	// GetBucket возвращает метаданные бакета по имени.
 	// Ошибки: NOT_FOUND.
 	GetBucket(context.Context, *GetBucketRequest) (*GetBucketResponse, error)
@@ -278,6 +293,9 @@ func (UnimplementedMetadataServiceServer) CreateBucket(context.Context, *CreateB
 }
 func (UnimplementedMetadataServiceServer) DeleteBucket(context.Context, *DeleteBucketRequest) (*DeleteBucketResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteBucket not implemented")
+}
+func (UnimplementedMetadataServiceServer) DeleteOwnedBucket(context.Context, *DeleteBucketRequest) (*DeleteBucketResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteOwnedBucket not implemented")
 }
 func (UnimplementedMetadataServiceServer) GetBucket(context.Context, *GetBucketRequest) (*GetBucketResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetBucket not implemented")
@@ -356,6 +374,24 @@ func _MetadataService_DeleteBucket_Handler(srv interface{}, ctx context.Context,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MetadataServiceServer).DeleteBucket(ctx, req.(*DeleteBucketRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MetadataService_DeleteOwnedBucket_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteBucketRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MetadataServiceServer).DeleteOwnedBucket(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MetadataService_DeleteOwnedBucket_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MetadataServiceServer).DeleteOwnedBucket(ctx, req.(*DeleteBucketRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -518,6 +554,10 @@ var MetadataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteBucket",
 			Handler:    _MetadataService_DeleteBucket_Handler,
+		},
+		{
+			MethodName: "DeleteOwnedBucket",
+			Handler:    _MetadataService_DeleteOwnedBucket_Handler,
 		},
 		{
 			MethodName: "GetBucket",

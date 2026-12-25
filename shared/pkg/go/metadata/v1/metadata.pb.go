@@ -347,6 +347,8 @@ func (x *CreateBucketResponse) GetCreatedAt() int64 {
 type DeleteBucketRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	BucketName    string                 `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`
+	OwnerId       string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	BucketId      string                 `protobuf:"bytes,3,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -384,6 +386,20 @@ func (*DeleteBucketRequest) Descriptor() ([]byte, []int) {
 func (x *DeleteBucketRequest) GetBucketName() string {
 	if x != nil {
 		return x.BucketName
+	}
+	return ""
+}
+
+func (x *DeleteBucketRequest) GetOwnerId() string {
+	if x != nil {
+		return x.OwnerId
+	}
+	return ""
+}
+
+func (x *DeleteBucketRequest) GetBucketId() string {
+	if x != nil {
+		return x.BucketId
 	}
 	return ""
 }
@@ -714,13 +730,15 @@ func (x *HeadBucketResponse) GetOwnerId() string {
 }
 
 type CreateObjectVersionRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	BucketName    string                 `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`    // Имя бакета
-	Key           string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`                                    // S3 ключ объекта (напр. "2024/january/cat.jpg")
-	BlobId        string                 `protobuf:"bytes,3,opt,name=blob_id,json=blobId,proto3" json:"blob_id,omitempty"`                // UUID, возвращённый Storage из StoreObject / CompleteMultipartUpload
-	SizeBytes     int64                  `protobuf:"varint,4,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`      // Размер blob в байтах
-	Etag          string                 `protobuf:"bytes,5,opt,name=etag,proto3" json:"etag,omitempty"`                                  // ETag, как его нужно сохранить в metadata
-	ContentType   string                 `protobuf:"bytes,6,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"` // MIME тип (напр. "image/jpeg")
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	BucketName  string                 `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`    // Имя бакета
+	Key         string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`                                    // S3 ключ объекта (напр. "2024/january/cat.jpg")
+	BlobId      string                 `protobuf:"bytes,3,opt,name=blob_id,json=blobId,proto3" json:"blob_id,omitempty"`                // UUID, возвращённый Storage из StoreObject / CompleteMultipartUpload
+	SizeBytes   int64                  `protobuf:"varint,4,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`      // Размер blob в байтах
+	Etag        string                 `protobuf:"bytes,5,opt,name=etag,proto3" json:"etag,omitempty"`                                  // ETag, как его нужно сохранить в metadata
+	ContentType string                 `protobuf:"bytes,6,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"` // MIME тип (напр. "image/jpeg")
+	// Bucket observed before streaming to Storage. Never attach a delayed PUT to a replacement.
+	BucketId      string `protobuf:"bytes,7,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -793,6 +811,13 @@ func (x *CreateObjectVersionRequest) GetEtag() string {
 func (x *CreateObjectVersionRequest) GetContentType() string {
 	if x != nil {
 		return x.ContentType
+	}
+	return ""
+}
+
+func (x *CreateObjectVersionRequest) GetBucketId() string {
+	if x != nil {
+		return x.BucketId
 	}
 	return ""
 }
@@ -1426,10 +1451,12 @@ const file_metadata_proto_rawDesc = "" +
 	"\x14CreateBucketResponse\x12\x1b\n" +
 	"\tbucket_id\x18\x01 \x01(\tR\bbucketId\x12\x1d\n" +
 	"\n" +
-	"created_at\x18\x02 \x01(\x03R\tcreatedAt\"6\n" +
+	"created_at\x18\x02 \x01(\x03R\tcreatedAt\"n\n" +
 	"\x13DeleteBucketRequest\x12\x1f\n" +
 	"\vbucket_name\x18\x01 \x01(\tR\n" +
-	"bucketName\"0\n" +
+	"bucketName\x12\x19\n" +
+	"\bowner_id\x18\x02 \x01(\tR\aownerId\x12\x1b\n" +
+	"\tbucket_id\x18\x03 \x01(\tR\bbucketId\"0\n" +
 	"\x14DeleteBucketResponse\x12\x18\n" +
 	"\asuccess\x18\x01 \x01(\bR\asuccess\"3\n" +
 	"\x10GetBucketRequest\x12\x1f\n" +
@@ -1447,7 +1474,7 @@ const file_metadata_proto_rawDesc = "" +
 	"\x12HeadBucketResponse\x12\x16\n" +
 	"\x06exists\x18\x01 \x01(\bR\x06exists\x12\x1b\n" +
 	"\tbucket_id\x18\x02 \x01(\tR\bbucketId\x12\x19\n" +
-	"\bowner_id\x18\x03 \x01(\tR\aownerId\"\xbe\x01\n" +
+	"\bowner_id\x18\x03 \x01(\tR\aownerId\"\xdb\x01\n" +
 	"\x1aCreateObjectVersionRequest\x12\x1f\n" +
 	"\vbucket_name\x18\x01 \x01(\tR\n" +
 	"bucketName\x12\x10\n" +
@@ -1456,7 +1483,8 @@ const file_metadata_proto_rawDesc = "" +
 	"\n" +
 	"size_bytes\x18\x04 \x01(\x03R\tsizeBytes\x12\x12\n" +
 	"\x04etag\x18\x05 \x01(\tR\x04etag\x12!\n" +
-	"\fcontent_type\x18\x06 \x01(\tR\vcontentType\"x\n" +
+	"\fcontent_type\x18\x06 \x01(\tR\vcontentType\x12\x1b\n" +
+	"\tbucket_id\x18\a \x01(\tR\bbucketId\"x\n" +
 	"\x1bCreateObjectVersionResponse\x12\x1b\n" +
 	"\tobject_id\x18\x01 \x01(\tR\bobjectId\x12\x1d\n" +
 	"\n" +
@@ -1512,10 +1540,11 @@ const file_metadata_proto_rawDesc = "" +
 	"\rServingStatus\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\v\n" +
 	"\aSERVING\x10\x01\x12\x0f\n" +
-	"\vNOT_SERVING\x10\x022\xfb\a\n" +
+	"\vNOT_SERVING\x10\x022\xe3\b\n" +
 	"\x0fMetadataService\x12a\n" +
 	"\fCreateBucket\x12'.opens3.metadata.v1.CreateBucketRequest\x1a(.opens3.metadata.v1.CreateBucketResponse\x12a\n" +
-	"\fDeleteBucket\x12'.opens3.metadata.v1.DeleteBucketRequest\x1a(.opens3.metadata.v1.DeleteBucketResponse\x12X\n" +
+	"\fDeleteBucket\x12'.opens3.metadata.v1.DeleteBucketRequest\x1a(.opens3.metadata.v1.DeleteBucketResponse\x12f\n" +
+	"\x11DeleteOwnedBucket\x12'.opens3.metadata.v1.DeleteBucketRequest\x1a(.opens3.metadata.v1.DeleteBucketResponse\x12X\n" +
 	"\tGetBucket\x12$.opens3.metadata.v1.GetBucketRequest\x1a%.opens3.metadata.v1.GetBucketResponse\x12^\n" +
 	"\vListBuckets\x12&.opens3.metadata.v1.ListBucketsRequest\x1a'.opens3.metadata.v1.ListBucketsResponse\x12[\n" +
 	"\n" +
@@ -1572,26 +1601,28 @@ var file_metadata_proto_depIdxs = []int32{
 	0,  // 3: opens3.metadata.v1.HealthCheckResponse.status:type_name -> opens3.metadata.v1.HealthCheckResponse.ServingStatus
 	3,  // 4: opens3.metadata.v1.MetadataService.CreateBucket:input_type -> opens3.metadata.v1.CreateBucketRequest
 	5,  // 5: opens3.metadata.v1.MetadataService.DeleteBucket:input_type -> opens3.metadata.v1.DeleteBucketRequest
-	7,  // 6: opens3.metadata.v1.MetadataService.GetBucket:input_type -> opens3.metadata.v1.GetBucketRequest
-	9,  // 7: opens3.metadata.v1.MetadataService.ListBuckets:input_type -> opens3.metadata.v1.ListBucketsRequest
-	11, // 8: opens3.metadata.v1.MetadataService.HeadBucket:input_type -> opens3.metadata.v1.HeadBucketRequest
-	13, // 9: opens3.metadata.v1.MetadataService.CreateObjectVersion:input_type -> opens3.metadata.v1.CreateObjectVersionRequest
-	15, // 10: opens3.metadata.v1.MetadataService.GetObjectMeta:input_type -> opens3.metadata.v1.GetObjectMetaRequest
-	17, // 11: opens3.metadata.v1.MetadataService.DeleteObjectMeta:input_type -> opens3.metadata.v1.DeleteObjectMetaRequest
-	19, // 12: opens3.metadata.v1.MetadataService.ListObjects:input_type -> opens3.metadata.v1.ListObjectsRequest
-	21, // 13: opens3.metadata.v1.MetadataService.HealthCheck:input_type -> opens3.metadata.v1.HealthCheckRequest
-	4,  // 14: opens3.metadata.v1.MetadataService.CreateBucket:output_type -> opens3.metadata.v1.CreateBucketResponse
-	6,  // 15: opens3.metadata.v1.MetadataService.DeleteBucket:output_type -> opens3.metadata.v1.DeleteBucketResponse
-	8,  // 16: opens3.metadata.v1.MetadataService.GetBucket:output_type -> opens3.metadata.v1.GetBucketResponse
-	10, // 17: opens3.metadata.v1.MetadataService.ListBuckets:output_type -> opens3.metadata.v1.ListBucketsResponse
-	12, // 18: opens3.metadata.v1.MetadataService.HeadBucket:output_type -> opens3.metadata.v1.HeadBucketResponse
-	14, // 19: opens3.metadata.v1.MetadataService.CreateObjectVersion:output_type -> opens3.metadata.v1.CreateObjectVersionResponse
-	16, // 20: opens3.metadata.v1.MetadataService.GetObjectMeta:output_type -> opens3.metadata.v1.GetObjectMetaResponse
-	18, // 21: opens3.metadata.v1.MetadataService.DeleteObjectMeta:output_type -> opens3.metadata.v1.DeleteObjectMetaResponse
-	20, // 22: opens3.metadata.v1.MetadataService.ListObjects:output_type -> opens3.metadata.v1.ListObjectsResponse
-	22, // 23: opens3.metadata.v1.MetadataService.HealthCheck:output_type -> opens3.metadata.v1.HealthCheckResponse
-	14, // [14:24] is the sub-list for method output_type
-	4,  // [4:14] is the sub-list for method input_type
+	5,  // 6: opens3.metadata.v1.MetadataService.DeleteOwnedBucket:input_type -> opens3.metadata.v1.DeleteBucketRequest
+	7,  // 7: opens3.metadata.v1.MetadataService.GetBucket:input_type -> opens3.metadata.v1.GetBucketRequest
+	9,  // 8: opens3.metadata.v1.MetadataService.ListBuckets:input_type -> opens3.metadata.v1.ListBucketsRequest
+	11, // 9: opens3.metadata.v1.MetadataService.HeadBucket:input_type -> opens3.metadata.v1.HeadBucketRequest
+	13, // 10: opens3.metadata.v1.MetadataService.CreateObjectVersion:input_type -> opens3.metadata.v1.CreateObjectVersionRequest
+	15, // 11: opens3.metadata.v1.MetadataService.GetObjectMeta:input_type -> opens3.metadata.v1.GetObjectMetaRequest
+	17, // 12: opens3.metadata.v1.MetadataService.DeleteObjectMeta:input_type -> opens3.metadata.v1.DeleteObjectMetaRequest
+	19, // 13: opens3.metadata.v1.MetadataService.ListObjects:input_type -> opens3.metadata.v1.ListObjectsRequest
+	21, // 14: opens3.metadata.v1.MetadataService.HealthCheck:input_type -> opens3.metadata.v1.HealthCheckRequest
+	4,  // 15: opens3.metadata.v1.MetadataService.CreateBucket:output_type -> opens3.metadata.v1.CreateBucketResponse
+	6,  // 16: opens3.metadata.v1.MetadataService.DeleteBucket:output_type -> opens3.metadata.v1.DeleteBucketResponse
+	6,  // 17: opens3.metadata.v1.MetadataService.DeleteOwnedBucket:output_type -> opens3.metadata.v1.DeleteBucketResponse
+	8,  // 18: opens3.metadata.v1.MetadataService.GetBucket:output_type -> opens3.metadata.v1.GetBucketResponse
+	10, // 19: opens3.metadata.v1.MetadataService.ListBuckets:output_type -> opens3.metadata.v1.ListBucketsResponse
+	12, // 20: opens3.metadata.v1.MetadataService.HeadBucket:output_type -> opens3.metadata.v1.HeadBucketResponse
+	14, // 21: opens3.metadata.v1.MetadataService.CreateObjectVersion:output_type -> opens3.metadata.v1.CreateObjectVersionResponse
+	16, // 22: opens3.metadata.v1.MetadataService.GetObjectMeta:output_type -> opens3.metadata.v1.GetObjectMetaResponse
+	18, // 23: opens3.metadata.v1.MetadataService.DeleteObjectMeta:output_type -> opens3.metadata.v1.DeleteObjectMetaResponse
+	20, // 24: opens3.metadata.v1.MetadataService.ListObjects:output_type -> opens3.metadata.v1.ListObjectsResponse
+	22, // 25: opens3.metadata.v1.MetadataService.HealthCheck:output_type -> opens3.metadata.v1.HealthCheckResponse
+	15, // [15:26] is the sub-list for method output_type
+	4,  // [4:15] is the sub-list for method input_type
 	4,  // [4:4] is the sub-list for extension type_name
 	4,  // [4:4] is the sub-list for extension extendee
 	0,  // [0:4] is the sub-list for field type_name
