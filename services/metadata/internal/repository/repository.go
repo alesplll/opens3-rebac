@@ -17,6 +17,7 @@ type BucketRepository interface {
 }
 
 type ObjectRepository interface {
+	DiscardUnpublishedBlob(ctx context.Context, blobID string) error
 	UpsertObject(ctx context.Context, bucketName, bucketID, key string) (string, error)
 	InsertVersion(ctx context.Context, objectID, blobID string, sizeBytes int64, etag, contentType string) (string, time.Time, error)
 	SetCurrentVersion(ctx context.Context, objectID, versionID string) error

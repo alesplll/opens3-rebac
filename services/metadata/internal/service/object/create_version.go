@@ -2,8 +2,10 @@ package object
 
 import (
 	"context"
+	"errors"
 	"time"
 
+	domainerrors "github.com/alesplll/grask/services/metadata/internal/errors/domain_errors"
 	"github.com/alesplll/grask/shared/pkg/go-kit/sys/validate"
 )
 
@@ -33,10 +35,16 @@ func (s *objectService) CreateObjectVersion(ctx context.Context, bucketName, buc
 
 	var objectID, versionID string
 	var createdAt time.Time
+	var rejected bool
 
 	txErr := s.txManager.ReadCommitted(ctx, func(ctx context.Context) error {
 		var err error
 		objectID, err = s.repo.UpsertObject(ctx, bucketName, bucketID, key)
+		if bucketID != "" && errors.Is(err, domainerrors.ErrBucketNotFound) {
+			// Commit the cleanup command before telling Gateway that the bucket is gone.
+			rejected = true
+			return s.repo.DiscardUnpublishedBlob(ctx, blobID)
+		}
 		if err != nil {
 			return err
 		}
@@ -53,5 +61,8 @@ func (s *objectService) CreateObjectVersion(ctx context.Context, bucketName, buc
 		return "", "", time.Time{}, txErr
 	}
 
+	if rejected {
+		return "", "", time.Time{}, domainerrors.ErrBucketNotFound
+	}
 	return objectID, versionID, createdAt, nil
 }
