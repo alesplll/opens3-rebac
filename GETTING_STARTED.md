@@ -33,13 +33,12 @@ docker compose --profile services ps -a
 Для запуска Gateway с одним узлом Storage используйте
 `make up-gateway`. Команда также поднимет Auth, Users, AuthZ, зависимости Metadata, оба обработчика
 очистки, `authz-invalidator`, Neo4j и Redis. При обновлении сначала примените
-[миграции Metadata](services/metadata/README.md) и обновите Metadata, затем Gateway.
+[миграции Metadata](services/metadata/README.md), включая `20261225000000_bucket_delete_outbox.sql`, и обновите все экземпляры Metadata, затем Gateway.
 Старый сервер игнорирует выбор версии при удалении.
 Neo4j запускается без скачивания плагинов. Для экспериментов с Graph Data Science задайте в окружении Compose `NEO4J_PLUGINS='["graph-data-science"]'`. Для этого нужен доступ к серверу плагинов.
 Kafka ожидает успешной проверки готовности ZooKeeper перед запуском.
-Автоматическая проверка PUT/GET/HEAD/DELETE: `make smoke-gateway` (создаёт свой тестовый bucket). Перед ручным PUT
-создайте тестовый bucket по [инструкции Gateway](services/gateway/README.md#примеры-использования).
-Владелец бакета может вызвать [ListObjectsV2](services/gateway/README.md#список-объектов) через boto3. Сначала обновите Metadata, затем Gateway.
+Автоматическая проверка PUT/GET/HEAD/DELETE: `make smoke-gateway` (создаёт свой тестовый bucket). Перед ручным PUT создайте бакет через `s3.create_bucket(Bucket=...)` по [примеру boto3](services/gateway/README.md#статический-ключ-администратора). Для загрузки объектов пока нужен ключ администратора.
+Владелец бакета может вызвать [ListObjectsV2](services/gateway/README.md#список-объектов) через boto3.
 Объекты доступны по `/{bucket}/{key}`. `make up-gateway` создаёт `.gateway.env` и `.auth.local.env` автоматически. При прямом запуске Compose сначала выполните `make gateway-keys`. Без секретов JWT сервис Auth не стартует. [Проверка входа пользователя](services/gateway/README.md#временные-ключи-пользователя) использует локальные порты Users и Auth. Без ключей `/readyz` вернёт 503. Не публикуйте файлы или вывод `docker compose config` с секретами.
 
 Миграторы в норме завершаются с кодом 0. Долгоживущие контейнеры должны быть в

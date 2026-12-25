@@ -66,8 +66,9 @@ Wire-контракт: [metadata.proto](../../shared/api/metadata/v1/metadata.pr
 | `GetBucket` | bucket_name → BucketInfo |
 | `HeadBucket` | bucket_name → exists, bucket_id, owner_id |
 | `ListBuckets` | owner_id → список принадлежащих ему buckets |
-| `DeleteBucket` | bucket_name → success после проверки числа objects |
-| `CreateObjectVersion` | bucket_name, key, blob_id, size_bytes, etag, content_type → object_id, version_id |
+| `DeleteBucket` | внутренний вызов по имени для доверенных клиентов |
+| `DeleteOwnedBucket` | Gateway передаёт bucket_name, owner_id и bucket_id. Удалить можно только своё пустое поколение бакета |
+| `CreateObjectVersion` | bucket_name, bucket_id (из HeadBucket для Gateway), key, blob_id, size_bytes, etag, content_type → object_id, version_id |
 | `GetObjectMeta` | bucket_name, key, необязательный version_id → blob_id и metadata |
 | `ListObjects` | bucket_name, prefix, continuation_token, max_keys, необязательная пара owner_id и bucket_id → объекты и следующий token |
 | `DeleteObjectMeta` | bucket_name + key + опциональный version_id → object_id, version_id, blob_id, delete_marker, success |
@@ -103,7 +104,7 @@ buckets (id, name UNIQUE, owner_id, versioning_enabled)
 
 Текущий `CreateObjectVersion` выполняет в одной READ COMMITTED транзакции:
 
-1. Upsert объекта по bucket/key.
+1. Проверку поколения бакета под FOR KEY SHARE и upsert объекта по bucket/key.
 2. Блокировку строки объекта и выделение `MAX(version_number)+1`.
 3. Insert committed blob version с `committed_at`.
 4. Обновление `current_version_id`.
@@ -124,7 +125,7 @@ Metadata version и только после этого возвращает вн
 | Topic из development config | Key | JSON payload | Текущая доставка |
 |---|---|---|---|
 | `object-deleted` | object_id | event_id, generation, object_id, version_id, blob_id, retire_object | transactional outbox, возможны повторы |
-| `bucket-deleted` | bucket_id | `bucket_id`, `bucket_name` | после DB commit; best-effort |
+| `bucket-deleted` | bucket_id | `event_id`, `bucket_id`, `generation`, `bucket_name` | transactional outbox, возможны повторы |
 
 При создании бакета задайте `versioning_enabled: true`, если требуется история
 после DELETE. По умолчанию флаг выключен, включая существующие бакеты.
@@ -147,7 +148,29 @@ DELETE без версии создаёт новый текущий маркер
 После подтверждения брокера контролируйте отставание обеих групп потребителей.
 Срок хранения Kafka должен превышать возможный простой обработчиков. Старые
 сообщения без поколения пропускаются с предупреждением.
-Для удаления бакетов сохраняется отдельная схема best-effort.
+
+### Удаление бакета и конкурентный PUT
+
+Примените [миграцию очереди](migrations/20261225000000_bucket_delete_outbox.sql)
+до обновления Metadata. Обновите все экземпляры Metadata перед Gateway.
+
+DeleteOwnedBucket блокирует строку бакета через FOR UPDATE, сверяет UUID и владельца,
+затем отдельным запросом проверяет все строки objects. Любая версия, маркер или
+незавершённая запись сохраняет строку объекта и блокирует удаление. Внутренние
+multipart-сессии Storage пока не привязаны к бакету. Публичный multipart появится в #58.
+
+Создание версии берёт FOR KEY SHARE на бакет с UUID, который Gateway получил до
+передачи файла. Если удаление выиграло гонку, запись не переходит в новый бакет.
+Metadata резервирует ещё не зарегистрированный blob в registered_blobs и ставит
+в object_delete_outbox команду с отдельными UUID отклонённой записи и версии,
+`retire_object=false`. Повтор не удалит уже опубликованный файл. Если Metadata
+вообще не получила запрос, сверка потерянных файлов остаётся задачей #81.
+
+Удаление бакета и вставка в bucket_delete_outbox фиксируются вместе.
+Отдельный обработчик отправляет событие в Kafka с ключом UUID бакета и удаляет
+запись после подтверждения. Повтор сохраняет event_id и generation. Потребитель
+не должен разрешать имя заново. Storage удаляет только конкретные blob по командам
+object-deleted. Удалять по имени бакета в файловой системе нечего.
 
 ## Конфигурация
 

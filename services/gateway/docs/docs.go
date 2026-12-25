@@ -15,6 +15,37 @@ const docTemplate = `{
     "host": "{{.Host}}",
     "basePath": "{{.BasePath}}",
     "paths": {
+        "/": {
+            "get": {
+                "produces": [
+                    "text/xml"
+                ],
+                "tags": [
+                    "buckets"
+                ],
+                "summary": "List buckets owned by the SigV4 user",
+                "responses": {
+                    "200": {
+                        "description": "ListAllMyBucketsResult XML",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "400": {
+                        "description": "InvalidArgument",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            }
+        },
         "/objects/{bucket}/{key}": {
             "get": {
                 "description": "SigV4 required. Streams object bytes; range is not supported.",
@@ -343,6 +374,133 @@ const docTemplate = `{
                         }
                     }
                 }
+            },
+            "put": {
+                "description": "Accepts an empty body in us-east-1.",
+                "tags": [
+                    "buckets"
+                ],
+                "summary": "Create a bucket owned by the SigV4 user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bucket name",
+                        "name": "bucket",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "headers": {
+                            "Location": {
+                                "type": "string",
+                                "description": "Bucket path"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "InvalidBucketName or InvalidRequest",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "BucketAlreadyExists or BucketAlreadyOwnedByYou",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "delete": {
+                "produces": [
+                    "text/xml"
+                ],
+                "tags": [
+                    "buckets"
+                ],
+                "summary": "Delete an empty bucket owned by the SigV4 user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bucket name",
+                        "name": "bucket",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No Content"
+                    },
+                    "400": {
+                        "description": "InvalidBucketName or InvalidRequest",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "403": {
+                        "description": "AccessDenied",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "404": {
+                        "description": "NoSuchBucket",
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    "409": {
+                        "description": "BucketNotEmpty",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                }
+            },
+            "head": {
+                "tags": [
+                    "buckets"
+                ],
+                "summary": "Check for a bucket owned by the SigV4 user",
+                "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Bucket name",
+                        "name": "bucket",
+                        "in": "path",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "headers": {
+                            "x-amz-bucket-region": {
+                                "type": "string",
+                                "description": "Bucket region"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Bad Request"
+                    },
+                    "403": {
+                        "description": "Forbidden"
+                    },
+                    "404": {
+                        "description": "Not Found"
+                    }
+                }
             }
         },
         "/{bucket}/{key}": {
@@ -599,7 +757,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/",
 	Schemes:          []string{"http"},
 	Title:            "Grask Gateway",
-	Description:      "Object PUT/GET/HEAD/DELETE and ListObjectsV2 with S3 SigV4 headers (us-east-1). Swagger UI does not sign requests.",
+	Description:      "Bucket lifecycle, object PUT/GET/HEAD/DELETE and ListObjectsV2 with S3 SigV4 headers (us-east-1). Swagger UI does not sign requests.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

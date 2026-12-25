@@ -52,6 +52,10 @@ docs/                       сгенерированная Swagger/OpenAPI 2.0 �
 
 | Метод и путь | Результат |
 |---|---|
+| `PUT /{bucket}` | CreateBucket, 200 и Location |
+| `HEAD /{bucket}` | HeadBucket, 200 и регион, без тела |
+| `GET /` | ListBuckets, 200 и XML со своими бакетами |
+| `DELETE /{bucket}` | DeleteBucket, 204 для пустого бакета |
 | `GET /{bucket}?list-type=2` | список текущих ключей в XML с размером, ETag и временем изменения |
 | `PUT /{bucket}/{key}` | сохранить тело и зарегистрировать текущую версию; `200`, `ETag`, `X-Object-Version-Id` |
 | `GET /{bucket}/{key}` | вернуть байты текущей или выбранной версии, `Content-Type`, `Content-Length`, `ETag` |
@@ -65,6 +69,24 @@ docs/                       сгенерированная Swagger/OpenAPI 2.0 �
 | `GET /readyz` | 200 при наличии ключей и успешных HealthCheck Metadata, Storage и AuthZ, иначе 503 |
 | `PUT /_grask/grants/{objectUUID}/{userUUID}` | выдать прямое право READ, 204 |
 | `DELETE /_grask/grants/{objectUUID}/{userUUID}` | удалить прямую связь HAS_PERMISSION, 204 |
+
+### Управление бакетами
+
+Подпишите запрос ключом пользователя. Gateway берёт UUID владельца из ключа.
+Создание принимает пустое тело в регионе `us-east-1`. Версионирование выключено.
+Если имя занято, ответ 409 содержит `BucketAlreadyOwnedByYou` для того же владельца
+или `BucketAlreadyExists` для другого. ListBuckets возвращает собственные бакеты
+без фильтрации и пагинации. Общий доступ к файлу не добавляет бакет в этот список.
+
+Имена следуют [правилам AWS для обычных бакетов](https://docs.aws.amazon.com/AmazonS3/latest/userguide/bucketnamingrules.html)
+в общем пространстве имён. Используйте 3–63 символа, строчные латинские буквы,
+цифры, точки и дефисы. Первый и последний символы должны быть буквами или цифрами.
+Grask дополнительно резервирует пути `healthz`, `readyz`, `swagger`, `objects` и `_grask`.
+
+Чужой бакет даёт 403 при HEAD и DELETE, отсутствующий — 404.
+Непустой бакет даёт 409 `BucketNotEmpty`, даже если ListObjectsV2 скрывает все
+ключи за маркерами удаления. Удалите все версии и маркеры. После успешного
+DELETE имя можно использовать снова. Новому бакету назначается другой UUID.
 
 ### Список объектов
 
@@ -90,6 +112,8 @@ Gateway сверяет SHA-256 в конце потока до завершен�
 
 | Операция | Условие доступа |
 |---|---|
+| CreateBucket и ListBuckets | Любой действующий ключ пользователя. Владелец определяется по UUID ключа |
+| HeadBucket и DeleteBucket | Только владелец, включая запросы администратора |
 | ListObjectsV2 | Только владелец бакета. READ на объект и флаг администратора сами по себе не дают доступ к списку |
 | GET и HEAD текущего объекта | Администратор или `Check(user:<UUID>, READ, object:<UUID из Metadata>)`. Gateway читает именно проверенную версию |
 | GET и HEAD с `versionId` | Только администратор |
@@ -110,9 +134,10 @@ Gateway сверяет SHA-256 в конце потока до завершен�
 
 ## Данные и основные сценарии
 
-PUT проверяет существование bucket через Metadata `HeadBucket`, отправляет тело
+PUT запоминает UUID бакета из `HeadBucket`, отправляет тело
 потоком в Storage `StoreObject`, затем вызывает Metadata `CreateObjectVersion` с
-полученным `blob_id`, размером и MD5. HTTP-успех возвращается после ответа
+этим UUID, полученным `blob_id`, размером и MD5. Если бакет успели пересоздать,
+Metadata отклоняет запись и ставит неопубликованный файл в очередь очистки. HTTP-успех возвращается после ответа
 Metadata. Регистрация версии после записи blob не отменяется разрывом
 HTTP-соединения; её ограничивает только `METADATA_RPC_TIMEOUT`. GET получает
 текущий `blob_id` через `GetObjectMeta` и передаёт ответ Storage
@@ -203,7 +228,7 @@ docker compose --profile services ps gateway metadata storage authz auth users
 ```
 
 Команда поднимает Gateway, Auth, Users, AuthZ, Metadata, Storage, оба обработчика удаления,
-`authz-invalidator` и их зависимости. Kafka запускается после проверки готовности ZooKeeper. Bucket должен быть создан заранее через Metadata. Для запуска вне
+`authz-invalidator` и их зависимости. Kafka запускается после проверки готовности ZooKeeper. Бакет можно создать через boto3. Для включения версионирования при создании нужен внутренний RPC Metadata. Для запуска вне
 Docker поднимите Metadata, Storage и AuthZ. Для обмена JWT запустите также Auth с Redis и Users. Затем выполните команды из корня проекта.
 
 ```bash
@@ -256,20 +281,6 @@ PYTHONPATH=. python services/gateway/tests/identity.py <имя-бакета>
 
 ### Статический ключ администратора
 
-Создайте тестовый bucket через существующий Metadata RPC (нужен `grpcurl`):
-
-```bash
-owner=$(python3 - <<'PY'
-import json
-from pathlib import Path
-keys = json.loads(Path(".gateway.env").read_text().split("=", 1)[1].strip().strip("'"))
-print(next(k["user"] for k in keys if k["admin"]))
-PY
-)
-grpcurl -plaintext -d "{\"name\":\"gateway-demo\",\"owner_id\":\"$owner\"}" \
-  localhost:50052 opens3.metadata.v1.MetadataService/CreateBucket
-```
-
 Проверено с **boto3 1.45.7** и локальными ключами из `make gateway-keys`.
 Выполните из корня репозитория в виртуальном окружении Python.
 
@@ -291,7 +302,13 @@ s3 = boto3.client(
                   request_checksum_calculation="when_required",
                   response_checksum_validation="when_required"),
 )
-obj = dict(Bucket="gateway-demo", Key="example.txt")
+from uuid import uuid4
+
+bucket = "grask-demo-" + uuid4().hex
+s3.create_bucket(Bucket=bucket)
+s3.head_bucket(Bucket=bucket)
+print(s3.list_buckets()["Buckets"])
+obj = dict(Bucket=bucket, Key="example.txt")
 s3.put_object(**obj, Body=b"hello")
 for page in s3.get_paginator("list_objects_v2").paginate(Bucket=obj["Bucket"], Prefix="ex"):
     for entry in page.get("Contents", []):
@@ -299,12 +316,13 @@ for page in s3.get_paginator("list_objects_v2").paginate(Bucket=obj["Bucket"], P
 print(s3.head_object(**obj)["ContentLength"])
 print(s3.get_object(**obj)["Body"].read())
 s3.delete_object(**obj)
+s3.delete_bucket(Bucket=bucket)
 PYTHON
 ```
 
 Для повторения проверки двух пользователей запустите `make smoke-gateway` и
 передайте имя из строки `Smoke bucket` в `python services/gateway/tests/s3.py <имя-бакета>`.
-Тест проверяет подмену тела, выдачу и отзыв READ, страницы ListObjectsV2,
+Тест проверяет создание и удаление бакетов двумя владельцами, запрет удаления непустого бакета, повторное использование имени, подмену тела, выдачу и отзыв READ, страницы ListObjectsV2,
 Unicode и видимость ключей сразу после PUT и DELETE. Получив READ на один файл,
 пользователь по-прежнему получает 403 при запросе списка чужого бакета. Управление правами через `/_grask/` использует botocore.
 
@@ -374,7 +392,7 @@ go run ./services/gateway/cmd/smoke -gateway http://127.0.0.1:8080 -metadata 127
 
 Проверены одиночные операции с объектами. Virtual-host style, presigned URL,
 `UNSIGNED-PAYLOAD`, `aws-chunked`, дополнительные контрольные суммы S3, Range,
-multipart, создание и удаление бакетов через HTTP пока не поддерживаются. Для обычного HTTP chunked
+multipart и настройка версионирования бакета через HTTP пока не поддерживаются. Для обычного HTTP chunked
 нужен заранее вычисленный SHA-256. Временные ключи рассчитаны на одну реплику Gateway.
 Gateway пока не резервирует Quota и не гарантирует атомарность Storage с Metadata.
 Следующий шаг для жизненного цикла версии: `operation_id`, создание

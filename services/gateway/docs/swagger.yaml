@@ -1,12 +1,63 @@
 basePath: /
 info:
   contact: {}
-  description: Object PUT/GET/HEAD/DELETE and ListObjectsV2 with S3 SigV4 headers
-    (us-east-1). Swagger UI does not sign requests.
+  description: Bucket lifecycle, object PUT/GET/HEAD/DELETE and ListObjectsV2 with
+    S3 SigV4 headers (us-east-1). Swagger UI does not sign requests.
   title: Grask Gateway
   version: 0.1.0
 paths:
+  /:
+    get:
+      produces:
+      - text/xml
+      responses:
+        "200":
+          description: ListAllMyBucketsResult XML
+          schema:
+            type: string
+        "400":
+          description: InvalidArgument
+          schema:
+            type: string
+        "403":
+          description: AccessDenied
+          schema:
+            type: string
+      summary: List buckets owned by the SigV4 user
+      tags:
+      - buckets
   /{bucket}:
+    delete:
+      parameters:
+      - description: Bucket name
+        in: path
+        name: bucket
+        required: true
+        type: string
+      produces:
+      - text/xml
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: InvalidBucketName or InvalidRequest
+          schema:
+            type: string
+        "403":
+          description: AccessDenied
+          schema:
+            type: string
+        "404":
+          description: NoSuchBucket
+          schema:
+            type: string
+        "409":
+          description: BucketNotEmpty
+          schema:
+            type: string
+      summary: Delete an empty bucket owned by the SigV4 user
+      tags:
+      - buckets
     get:
       parameters:
       - description: Bucket name
@@ -64,6 +115,59 @@ paths:
       summary: List current objects in a bucket owned by the SigV4 user
       tags:
       - objects
+    head:
+      parameters:
+      - description: Bucket name
+        in: path
+        name: bucket
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          headers:
+            x-amz-bucket-region:
+              description: Bucket region
+              type: string
+        "400":
+          description: Bad Request
+        "403":
+          description: Forbidden
+        "404":
+          description: Not Found
+      summary: Check for a bucket owned by the SigV4 user
+      tags:
+      - buckets
+    put:
+      description: Accepts an empty body in us-east-1.
+      parameters:
+      - description: Bucket name
+        in: path
+        name: bucket
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          headers:
+            Location:
+              description: Bucket path
+              type: string
+        "400":
+          description: InvalidBucketName or InvalidRequest
+          schema:
+            type: string
+        "403":
+          description: AccessDenied
+          schema:
+            type: string
+        "409":
+          description: BucketAlreadyExists or BucketAlreadyOwnedByYou
+          schema:
+            type: string
+      summary: Create a bucket owned by the SigV4 user
+      tags:
+      - buckets
   /{bucket}/{key}:
     delete:
       parameters:
