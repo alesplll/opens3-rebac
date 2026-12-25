@@ -97,6 +97,7 @@ def check_listing(owner, obj, special):
     owner.put_object(**versioned, Body=b"history")
     assert listed_keys(owner.list_objects_v2(**filtered)) == [obj["Key"]]
     assert owner.delete_object(**versioned)["DeleteMarker"]
+    denied(owner.delete_bucket, dict(Bucket=versioned["Bucket"]), "BucketNotEmpty")
     assert not listed_keys(owner.list_objects_v2(**filtered))
 
     owner.delete_object(**special)
@@ -104,10 +105,45 @@ def check_listing(owner, obj, special):
     assert listed_keys(after_delete) == [obj["Key"]], after_delete
 
 
+def check_buckets(owner, guest):
+    def names(s3):
+        return {entry["Name"] for entry in s3.list_buckets().get("Buckets", [])}
+
+    bucket = f"grask-sdk-{uuid4()}"
+    args = dict(Bucket=bucket)
+    created = owner.create_bucket(**args)
+    assert created["Location"] == f"/{bucket}", created
+    assert bucket in names(owner) and bucket not in names(guest)
+    assert owner.head_bucket(**args)["BucketRegion"] == REGION
+    denied(guest.head_bucket, args, "403")
+    denied(guest.delete_bucket, args)
+    denied(owner.create_bucket, args, "BucketAlreadyOwnedByYou")
+    denied(guest.create_bucket, args, "BucketAlreadyExists")
+    obj = dict(args, Key="nested/test")
+    owner.put_object(**obj, Body=b"hello")
+    denied(owner.delete_bucket, args, "BucketNotEmpty")
+    assert owner.get_object(**obj)["Body"].read() == b"hello"
+    owner.delete_object(**obj)
+    assert owner.delete_bucket(**args)["ResponseMetadata"]["HTTPStatusCode"] == 204
+    assert bucket not in names(owner)
+    denied(owner.head_bucket, args, "404")
+    denied(owner.delete_bucket, args, "NoSuchBucket")
+
+    # Reuse the name under a different owner. Even an admin only lists their own buckets.
+    guest.create_bucket(**args)
+    assert bucket in names(guest) and bucket not in names(owner)
+    denied(owner.delete_bucket, args)
+    assert not listed_keys(guest.list_objects_v2(**args))
+    guest.delete_bucket(**args)
+    assert bucket not in names(guest)
+    print("PASS boto3 bucket creation, ownership, nonempty delete, name reuse and listing")
+
+
 def main(bucket):
     assert bucket.startswith("gateway-smoke-")
     admin, reader = json.loads(Path(".gateway.env").read_text().split("=", 1)[1].strip().strip("'"))
     owner, guest = client(admin), client(reader)
+    check_buckets(owner, guest)
     obj = dict(Bucket=bucket, Key=f"sdk/{uuid4()}")
     special = dict(Bucket=bucket, Key=obj["Key"] + "/путь +%.txt")
     denied(guest.list_objects_v2, dict(Bucket=bucket))

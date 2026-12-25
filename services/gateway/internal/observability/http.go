@@ -27,9 +27,6 @@ func NewHTTPHandler(next http.Handler) (http.Handler, error) {
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		route := routeName(r.URL.Path)
-		if r.Method == http.MethodGet && r.URL.Query().Has("list-type") && strings.Count(strings.TrimSuffix(r.URL.Path, "/"), "/") == 1 {
-			route = "/{bucket}"
-		}
 		method := methodLabel(r.Method)
 		ctx := otel.GetTextMapPropagator().Extract(r.Context(), propagation.HeaderCarrier(r.Header))
 		ctx, span := tracer.Start(ctx, method+" "+route, trace.WithSpanKind(trace.SpanKindServer))
@@ -74,6 +71,8 @@ func methodLabel(method string) string {
 
 func routeName(path string) string {
 	switch {
+	case path == "/":
+		return "/"
 	case path == "/readyz":
 		return "/readyz"
 	case strings.HasPrefix(path, "/_grask/"):
@@ -82,6 +81,8 @@ func routeName(path string) string {
 		return "/healthz"
 	case strings.HasPrefix(path, "/swagger/"):
 		return "/swagger/*"
+	case strings.Count(strings.TrimSuffix(path, "/"), "/") == 1:
+		return "/{bucket}"
 	case strings.HasPrefix(path, "/objects/") && strings.Contains(strings.TrimPrefix(path, "/objects/"), "/"):
 		return "/objects/{bucket}/{key}"
 	case strings.Count(path, "/") >= 2:

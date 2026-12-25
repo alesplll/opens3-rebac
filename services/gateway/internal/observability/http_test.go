@@ -46,3 +46,10 @@ func TestMethodLabel(t *testing.T) {
 		})
 	}
 }
+
+func TestBucketRouteDoesNotExposeName(t *testing.T) {
+	require.Equal(t, "/", routeName("/"))
+	require.Equal(t, "/{bucket}", routeName("/private"))
+	require.Equal(t, "/{bucket}", routeName("/private/"))
+	require.Equal(t, "/{bucket}/{key}", routeName("/private/file"))
+}
