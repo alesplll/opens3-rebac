@@ -18,11 +18,16 @@ func (c *client) Store(ctx context.Context, body io.Reader, size *int64, content
 
 	streamCtx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	stream, err := c.grpc.StoreObject(streamCtx)
+	blobID := model.Scope(ctx).BlobID
+	open := c.grpc.StoreObject
+	if blobID != "" {
+		open = c.grpc.StoreOwnedObject
+	}
+	stream, err := open(streamCtx)
 	if err != nil {
 		return model.StoredObject{}, err
 	}
-	header := &storagev1.StoreObjectHeader{ContentType: contentType, Size: size}
+	header := &storagev1.StoreObjectHeader{BlobId: blobID, ContentType: contentType, Size: size}
 	if err := stream.Send(&storagev1.StoreObjectRequest{Payload: &storagev1.StoreObjectRequest_Header{Header: header}}); err != nil {
 		return model.StoredObject{}, storeSendError(stream, err)
 	}
@@ -58,6 +63,9 @@ func (c *client) Store(ctx context.Context, body io.Reader, size *int64, content
 	response, err := stream.CloseAndRecv()
 	if err != nil {
 		return model.StoredObject{}, err
+	}
+	if blobID != "" && response.GetBlobId() != blobID {
+		return model.StoredObject{}, errors.New("storage acknowledged another blob")
 	}
 	return model.StoredObject{BlobID: response.GetBlobId(), ETag: response.GetChecksumMd5(), Size: total}, nil
 }

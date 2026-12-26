@@ -14,11 +14,12 @@ UI, нормализованные HTTP-метрики и трассировка
 ```text
 HTTP client → Gateway → Metadata gRPC (bucket и версии)
                       → Storage gRPC (байты blob)
+                      → Quota gRPC (резерв при PUT и компенсация)
                       → AuthZ gRPC (проверка чтения и управление правами)
                       → Auth.GetIdentity (выпуск и отзыв временных ключей)
 ```
 
-Для работы с объектами нужны Metadata, один Storage и AuthZ. Kafka и
+Для работы с объектами нужны Metadata, один Storage и AuthZ. Для PUT также нужна Quota. Kafka и
 PostgreSQL остаются зависимостями Metadata, но Gateway к ним напрямую не
 подключается. Внутренние gRPC-соединения в Docker Compose используют plaintext.
 
@@ -66,7 +67,7 @@ docs/                       сгенерированная Swagger/OpenAPI 2.0 �
 | `GET /swagger/doc.json` | Swagger/OpenAPI 2.0 схема |
 | `POST /_grask/credentials` | 200 и временная пара ключей по access JWT |
 | `DELETE /_grask/credentials` | 204, отзыв временного ключа текущего пользователя |
-| `GET /readyz` | 200 при наличии ключей и успешных HealthCheck Metadata, Storage и AuthZ, иначе 503 |
+| `GET /readyz` | 200 при наличии ключей и успешных HealthCheck Metadata, Storage, Quota и AuthZ, иначе 503 |
 | `PUT /_grask/grants/{objectUUID}/{userUUID}` | выдать прямое право READ, 204 |
 | `DELETE /_grask/grants/{objectUUID}/{userUUID}` | удалить прямую связь HAS_PERMISSION, 204 |
 
@@ -182,13 +183,22 @@ else:
 и выбранной версии в одном снимке. GET и HEAD фиксируют версию до проверки READ.
 Для выдачи и отзыва прав Gateway находит владельца по UUID объекта.
 
-PUT запоминает UUID бакета и объекта либо отсутствие ключа, отправляет тело
-потоком в Storage `StoreObject`, затем вызывает Metadata `CreateOwnedObjectVersion` с
-проверенными идентификаторами, полученным `blob_id`, размером и MD5. Если бакет или объект успели пересоздать,
-Metadata отклоняет запись и ставит неопубликованный файл в очередь очистки. При смене объекта возвращается 409 `OperationAborted`, при смене бакета — 404 `NoSuchBucket`.
-DELETE использует такую же проверку в `DeleteOwnedObject`. HTTP-успех возвращается после ответа
-Metadata. Регистрация версии после записи blob не отменяется разрывом
-HTTP-соединения; её ограничивает только `METADATA_RPC_TIMEOUT`. GET получает
+Для каждого HTTP PUT Gateway создаёт собственные UUID операции и файла.
+`X-Grask-Operation-Id` связывает ответ с записью в журнале Metadata.
+`BeginUpload` сохраняет идентификаторы владельца, бакета и объекта либо отсутствие ключа.
+Старая версия остаётся видимой до фиксации новой.
+
+1. `CheckQuota` резервирует одну сохраняемую версию и её размер для `user:<UUID>` и `bucket:<UUID>`. Без Content-Length байты резервируются перед отправкой каждой порции. Превышение лимита даёт 507 `QuotaExceeded`, недоступность Quota — 503.
+2. Gateway проверяет SHA-256 и необязательный `Content-MD5` (Base64). Некорректный формат даёт 400 `InvalidDigest`, несовпадение — 400 `BadDigest`. Storage завершает `StoreOwnedObject` только после получения всего потока.
+3. `CommitUpload` проверяет поколение и одной транзакцией публикует версию и сохраняет результат. При смене объекта возвращается 409 `OperationAborted`, при смене бакета — 404 `NoSuchBucket`. Только после подтверждения Gateway отправляет 200. Повторного списания нет.
+4. После потери ответа Gateway один раз повторяет `CommitUpload` с тем же ID. `AbortUpload` возвращает уже зафиксированную версию либо запрещает позднюю фиксацию и ставит файл в очередь очистки. При подтверждённой неудаче Gateway компенсирует известный резерв через отрицательный `UpdateUsage`.
+
+Отмена клиентского запроса не прерывает завершение записи уже принятого файла.
+Если после попытки фиксации исход неизвестен, Gateway сохраняет резерв и отвечает 503.
+Повтор HTTP PUT создаёт новую операцию даже при одинаковых байтах. Сначала проверьте
+состояние ключа. Для DELETE действует проверка поколения в `DeleteOwnedObject`.
+
+GET получает
 текущий `blob_id` через `GetObjectMeta` и передаёт ответ Storage
 `RetrieveObject` клиенту потоком. Последний байт удерживается до
 успешного завершения потока Storage; при ошибке или неверном размере HTTP-ответ
@@ -197,18 +207,6 @@ HTTP-соединения; её ограничивает только `METADATA_
 Принудительный Flush после каждого сообщения не используется. В тесте
 `TestGetStreamsBeforeStorageEOF` клиент получает начало файла размером 9 МиБ,
 пока Storage удерживает второй чанк. Отмена запроса останавливает поток.
-
-Этот путь использует существующий `CreateObjectVersion`, который сразу создаёт
-committed-версию. `pending/committed/aborted` orchestration, operation ID и
-восстановление после разрыва между записью blob и Metadata ещё не реализованы.
-При ошибке Metadata после успешной записи в Storage может остаться blob без
-ссылки в каталоге.
-
-Если Metadata успела зарегистрировать версию, но её ответ потерян, PUT тоже
-завершится ошибкой, хотя новая версия уже доступна. Поэтому ошибка PUT после
-записи blob не определяет итог операции. Автоматический повтор может создать
-ещё одну версию: идемпотентность и проверка результата по operation ID пока
-отсутствуют.
 
 GET, HEAD и DELETE принимают `?versionId=<UUID>`. DELETE с этим параметром
 окончательно удаляет выбранную версию. Без параметра DELETE очищает ключ либо
@@ -228,6 +226,7 @@ GET, HEAD и DELETE принимают `?versionId=<UUID>`. DELETE с этим �
 | `AUTHZ_GRPC_ADDR` | `localhost:50051` | `authz:50051` |
 | `GATEWAY_MAX_OBJECT_BYTES` | `5368709120` (5 GiB) | 1–5368709120 байт на PUT, GET и HEAD |
 | `GATEWAY_HTTP_ADDR` | `127.0.0.1:8080` | `:8080` |
+| `QUOTA_GRPC_ADDR` | `localhost:50055` | `quota:50055` |
 | `METADATA_GRPC_ADDR` | `localhost:50052` | `metadata:50052` |
 | `METADATA_RPC_TIMEOUT` | `5s` | `${METADATA_RPC_TIMEOUT:-5s}` |
 | `STORAGE_GRPC_ADDR` | `localhost:50053` | `storage:50053` |
@@ -242,10 +241,9 @@ GET, HEAD и DELETE принимают `?versionId=<UUID>`. DELETE с этим �
 | `OTEL_ENVIRONMENT` | `local` | `${GATEWAY_ENVIRONMENT:-local}` |
 | `OTEL_METRICS_PUSH_TIMEOUT` | `30s` | `${GATEWAY_METRICS_PUSH_TIMEOUT:-30s}` |
 
-Каждый Metadata RPC ограничен `METADATA_RPC_TIMEOUT` (положительная duration).
+Каждый RPC Metadata и Quota ограничен `METADATA_RPC_TIMEOUT` (положительная duration).
 Более короткий deadline исходного контекста сохраняется. Таймаут действует
-отдельно на HeadBucket, CreateObjectVersion и GetObjectMeta, не на передачу
-байтов Storage; зависший Metadata возвращает HTTP 504. Таймаут регистрации
+отдельно на каждый вызов. Передача байтов в Storage не ограничена этим таймаутом. Таймаут регистрации
 после записи blob по-прежнему может означать неизвестный итог PUT.
 
 Gateway читает переменные окружения и при наличии файл `.env` из текущего
@@ -276,12 +274,12 @@ Logger, tracing и metrics загружаются отдельными конф�
 
 ```bash
 make up-gateway
-docker compose --profile services ps gateway metadata storage authz auth users
+docker compose --profile services ps gateway metadata storage quota authz auth users
 ```
 
-Команда поднимает Gateway, Auth, Users, AuthZ, Metadata, Storage, оба обработчика удаления,
+Команда поднимает Gateway, Auth, Users, AuthZ, Metadata, Storage, Quota, оба обработчика удаления,
 `authz-invalidator` и их зависимости. Kafka запускается после проверки готовности ZooKeeper. Бакет можно создать через boto3. Для включения версионирования при создании нужен внутренний RPC Metadata. Для запуска вне
-Docker поднимите Metadata, Storage и AuthZ. Для обмена JWT запустите также Auth с Redis и Users. Затем выполните команды из корня проекта.
+Docker поднимите Metadata, Storage, Quota и AuthZ. Для обмена JWT запустите также Auth с Redis и Users. Затем выполните команды из корня проекта.
 
 ```bash
 make gateway-keys
@@ -382,6 +380,10 @@ Unicode и видимость ключей сразу после PUT и DELETE. 
 Тест создаёт две учётные записи и проверяет обмен ключей, выдачу READ,
 немедленный отказ после отзыва, повторное создание файла и смену владельца при повторном использовании имени бакета.
 
+После запуска стека из корня выполните `PYTHONPATH=. python services/gateway/tests/upload_quota.py`.
+Тест создаёт отдельный бакет, задаёт лимит 8 байт и проверяет компенсацию,
+две самостоятельные загрузки, отказ при превышении лимита и сохранность данных.
+
 ## Наблюдаемость и диагностика
 
 Ошибки downstream gRPC отображаются в HTTP 400/404/503/504/507 или 502:
@@ -450,10 +452,10 @@ go run ./services/gateway/cmd/smoke -gateway http://127.0.0.1:8080 -metadata 127
 `UNSIGNED-PAYLOAD`, `aws-chunked`, дополнительные контрольные суммы S3, несколько диапазонов,
 multipart и настройка версионирования бакета через HTTP пока не поддерживаются. Для обычного HTTP chunked
 нужен заранее вычисленный SHA-256. Временные ключи рассчитаны на одну реплику Gateway.
-Gateway пока не резервирует Quota и не гарантирует атомарность Storage с Metadata.
-Следующий шаг для жизненного цикла версии: `operation_id`, создание
-pending-версии и отдельная фиксация в Metadata. После этого можно добавить
-восстановление зависших операций.
+Резервы Quota пока не защищены от потери ответа самого CheckQuota или UpdateUsage.
+Сверка после аварии и освобождение квоты при DELETE относятся к #80.
+Незавершённые загрузки старше 24 часов Metadata отменяет с очисткой файла.
+Срок хранения окончательных результатов журнала предстоит определить в #64.
 
 ## Связанные документы
 

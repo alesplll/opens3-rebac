@@ -72,7 +72,7 @@ generate-metadata-go:
 		--plugin=protoc-gen-go=$(LOCAL_BIN)/protoc-gen-go \
 		--go-grpc_out=$(GO_PROTO_OUT)/metadata/v1 --go-grpc_opt=paths=source_relative \
 		--plugin=protoc-gen-go-grpc=$(LOCAL_BIN)/protoc-gen-go-grpc \
-		shared/api/metadata/v1/metadata.proto
+		shared/api/metadata/v1/metadata.proto shared/api/metadata/v1/upload.proto
 
 generate-user-py:
 	mkdir -p $(PY_PROTO_OUT)/user/v1
@@ -110,9 +110,10 @@ generate-metadata-py:
 		--proto_path=shared/api/metadata/v1 \
 		--python_out=$(PY_PROTO_OUT)/metadata/v1 \
 		--grpc_python_out=$(PY_PROTO_OUT)/metadata/v1 \
-		shared/api/metadata/v1/metadata.proto
+		shared/api/metadata/v1/metadata.proto shared/api/metadata/v1/upload.proto
 	touch shared/__init__.py shared/pkg/__init__.py $(PY_PROTO_OUT)/__init__.py $(PY_PROTO_OUT)/metadata/__init__.py $(PY_PROTO_OUT)/metadata/v1/__init__.py
 	perl -0pi -e 's/^import metadata_pb2 as metadata__pb2/from . import metadata_pb2 as metadata__pb2/m' $(PY_PROTO_OUT)/metadata/v1/metadata_pb2_grpc.py
+	perl -0pi -e 's/^import upload_pb2 as upload__pb2/from . import upload_pb2 as upload__pb2/m' $(PY_PROTO_OUT)/metadata/v1/upload_pb2_grpc.py
 
 generate-authz-py:
 	mkdir -p $(PY_PROTO_OUT)/authz/v1
@@ -185,7 +186,7 @@ up-services: gateway-keys
 	docker compose --profile services up -d
 
 up-gateway: gateway-keys
-	docker compose --profile services up --build -d gateway metadata storage authz storage-cleanup authz-cleanup authz-invalidator
+	docker compose --profile services up --build -d gateway metadata storage quota authz storage-cleanup authz-cleanup authz-invalidator
 
 up-e2e:
 	docker compose --env-file e2e/.env --profile e2e up -d --wait --force-recreate postgres-metadata-e2e

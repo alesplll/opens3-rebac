@@ -3,6 +3,9 @@ package domainerrors
 import "errors"
 
 var (
+	ErrQuotaExceeded       = errors.New("upload quota exceeded")
+	ErrQuotaUnavailable    = errors.New("quota service unavailable")
+	ErrBadDigest           = errors.New("content MD5 mismatch")
 	ErrBucketNotFound      = errors.New("bucket not found")
 	ErrBodyRead            = errors.New("could not read request body")
 	ErrEmptyStorageStream  = errors.New("storage returned an empty stream")

@@ -16,6 +16,38 @@ import (
 	"google.golang.org/grpc/status"
 )
 
+func TestStoreOwnedObject_ForwardsAssignedBlobID(t *testing.T) {
+	const blobID = "9c2a0792-2ed8-41a3-be59-849592f5826a"
+	svc := testStorageService{
+		storeOwnedObjectFn: func(ctx context.Context, id string, reader io.Reader, size *int64, contentType string) (*model.BlobMeta, error) {
+			require.Equal(t, blobID, id)
+			require.Equal(t, int64Ptr(5), size)
+			require.Equal(t, "text/plain", contentType)
+			body, err := io.ReadAll(reader)
+			require.NoError(t, err)
+			require.Equal(t, "hello", string(body))
+			return &model.BlobMeta{BlobID: id, ChecksumMD5: "5d41402abc4b2a76b9719d911017c592"}, nil
+		},
+	}
+	stream := &storeObjectServerMock{
+		ctx: context.Background(),
+		requests: []*desc.StoreObjectRequest{
+			{
+				Payload: &desc.StoreObjectRequest_Header{Header: &desc.StoreObjectHeader{
+					BlobId: blobID, Size: int64Ptr(5), ContentType: "text/plain", Data: []byte("he"),
+				}},
+			},
+			{
+				Payload: &desc.StoreObjectRequest_Chunk{Chunk: &desc.StoreObjectChunk{Data: []byte("llo")}},
+			},
+		},
+	}
+	handler := handlerStorage.NewHandler(svc, 1<<20)
+	require.NoError(t, handler.StoreOwnedObject(stream))
+	require.Equal(t, blobID, stream.closedWith.GetBlobId())
+	require.Equal(t, "5d41402abc4b2a76b9719d911017c592", stream.closedWith.GetChecksumMd5())
+}
+
 func TestStoreObject_StreamsAllChunksToService(t *testing.T) {
 	t.Parallel()
 
@@ -198,8 +230,9 @@ func int64Ptr(v int64) *int64 {
 }
 
 type testStorageService struct {
-	storeObjectFn func(ctx context.Context, reader io.Reader, size *int64, contentType string) (*model.BlobMeta, error)
-	uploadPartFn  func(ctx context.Context, uploadID string, partNumber int32, reader io.Reader) (string, error)
+	storeOwnedObjectFn func(ctx context.Context, blobID string, reader io.Reader, size *int64, contentType string) (*model.BlobMeta, error)
+	storeObjectFn      func(ctx context.Context, reader io.Reader, size *int64, contentType string) (*model.BlobMeta, error)
+	uploadPartFn       func(ctx context.Context, uploadID string, partNumber int32, reader io.Reader) (string, error)
 }
 
 var _ service.StorageService = testStorageService{}
@@ -209,6 +242,10 @@ func (s testStorageService) StoreObject(ctx context.Context, reader io.Reader, s
 		return nil, nil
 	}
 	return s.storeObjectFn(ctx, reader, size, contentType)
+}
+
+func (s testStorageService) StoreOwnedObject(ctx context.Context, blobID string, reader io.Reader, size *int64, contentType string) (*model.BlobMeta, error) {
+	return s.storeOwnedObjectFn(ctx, blobID, reader, size, contentType)
 }
 
 func (s testStorageService) RetrieveObject(ctx context.Context, blobID string, offset, length int64) (io.ReadCloser, int64, error) {

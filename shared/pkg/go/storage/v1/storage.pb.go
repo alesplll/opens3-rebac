@@ -78,7 +78,9 @@ type StoreObjectHeader struct {
 	// MIME тип (напр. "image/jpeg", "application/octet-stream").
 	ContentType string `protobuf:"bytes,2,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"`
 	// Первые байты файла, если клиент хочет начать загрузку уже в header.
-	Data          []byte `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	Data []byte `protobuf:"bytes,3,opt,name=data,proto3" json:"data,omitempty"`
+	// Заранее назначенный UUID для StoreOwnedObject.
+	BlobId        string `protobuf:"bytes,4,opt,name=blob_id,json=blobId,proto3" json:"blob_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -132,6 +134,13 @@ func (x *StoreObjectHeader) GetData() []byte {
 		return x.Data
 	}
 	return nil
+}
+
+func (x *StoreObjectHeader) GetBlobId() string {
+	if x != nil {
+		return x.BlobId
+	}
+	return ""
 }
 
 type StoreObjectChunk struct {
@@ -1203,11 +1212,12 @@ var File_storage_proto protoreflect.FileDescriptor
 
 const file_storage_proto_rawDesc = "" +
 	"\n" +
-	"\rstorage.proto\x12\x11opens3.storage.v1\"l\n" +
+	"\rstorage.proto\x12\x11opens3.storage.v1\"\x85\x01\n" +
 	"\x11StoreObjectHeader\x12\x17\n" +
 	"\x04size\x18\x01 \x01(\x03H\x00R\x04size\x88\x01\x01\x12!\n" +
 	"\fcontent_type\x18\x02 \x01(\tR\vcontentType\x12\x12\n" +
-	"\x04data\x18\x03 \x01(\fR\x04dataB\a\n" +
+	"\x04data\x18\x03 \x01(\fR\x04data\x12\x17\n" +
+	"\ablob_id\x18\x04 \x01(\tR\x06blobIdB\a\n" +
 	"\x05_size\"&\n" +
 	"\x10StoreObjectChunk\x12\x12\n" +
 	"\x04data\x18\x01 \x01(\fR\x04data\"\x9c\x01\n" +
@@ -1269,9 +1279,10 @@ const file_storage_proto_rawDesc = "" +
 	"\rServingStatus\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\v\n" +
 	"\aSERVING\x10\x01\x12\x0f\n" +
-	"\vNOT_SERVING\x10\x022\xf8\x06\n" +
+	"\vNOT_SERVING\x10\x022\xdd\a\n" +
 	"\x12DataStorageService\x12^\n" +
-	"\vStoreObject\x12%.opens3.storage.v1.StoreObjectRequest\x1a&.opens3.storage.v1.StoreObjectResponse(\x01\x12g\n" +
+	"\vStoreObject\x12%.opens3.storage.v1.StoreObjectRequest\x1a&.opens3.storage.v1.StoreObjectResponse(\x01\x12c\n" +
+	"\x10StoreOwnedObject\x12%.opens3.storage.v1.StoreObjectRequest\x1a&.opens3.storage.v1.StoreObjectResponse(\x01\x12g\n" +
 	"\x0eRetrieveObject\x12(.opens3.storage.v1.RetrieveObjectRequest\x1a).opens3.storage.v1.RetrieveObjectResponse0\x01\x12_\n" +
 	"\fDeleteObject\x12&.opens3.storage.v1.DeleteObjectRequest\x1a'.opens3.storage.v1.DeleteObjectResponse\x12\x80\x01\n" +
 	"\x17InitiateMultipartUpload\x121.opens3.storage.v1.InitiateMultipartUploadRequest\x1a2.opens3.storage.v1.InitiateMultipartUploadResponse\x12[\n" +
@@ -1327,23 +1338,25 @@ var file_storage_proto_depIdxs = []int32{
 	15, // 4: opens3.storage.v1.CompleteMultipartUploadRequest.parts:type_name -> opens3.storage.v1.PartInfo
 	0,  // 5: opens3.storage.v1.HealthCheckResponse.status:type_name -> opens3.storage.v1.HealthCheckResponse.ServingStatus
 	3,  // 6: opens3.storage.v1.DataStorageService.StoreObject:input_type -> opens3.storage.v1.StoreObjectRequest
-	5,  // 7: opens3.storage.v1.DataStorageService.RetrieveObject:input_type -> opens3.storage.v1.RetrieveObjectRequest
-	7,  // 8: opens3.storage.v1.DataStorageService.DeleteObject:input_type -> opens3.storage.v1.DeleteObjectRequest
-	9,  // 9: opens3.storage.v1.DataStorageService.InitiateMultipartUpload:input_type -> opens3.storage.v1.InitiateMultipartUploadRequest
-	13, // 10: opens3.storage.v1.DataStorageService.UploadPart:input_type -> opens3.storage.v1.UploadPartRequest
-	16, // 11: opens3.storage.v1.DataStorageService.CompleteMultipartUpload:input_type -> opens3.storage.v1.CompleteMultipartUploadRequest
-	18, // 12: opens3.storage.v1.DataStorageService.AbortMultipartUpload:input_type -> opens3.storage.v1.AbortMultipartUploadRequest
-	20, // 13: opens3.storage.v1.DataStorageService.HealthCheck:input_type -> opens3.storage.v1.HealthCheckRequest
-	4,  // 14: opens3.storage.v1.DataStorageService.StoreObject:output_type -> opens3.storage.v1.StoreObjectResponse
-	6,  // 15: opens3.storage.v1.DataStorageService.RetrieveObject:output_type -> opens3.storage.v1.RetrieveObjectResponse
-	8,  // 16: opens3.storage.v1.DataStorageService.DeleteObject:output_type -> opens3.storage.v1.DeleteObjectResponse
-	10, // 17: opens3.storage.v1.DataStorageService.InitiateMultipartUpload:output_type -> opens3.storage.v1.InitiateMultipartUploadResponse
-	14, // 18: opens3.storage.v1.DataStorageService.UploadPart:output_type -> opens3.storage.v1.UploadPartResponse
-	17, // 19: opens3.storage.v1.DataStorageService.CompleteMultipartUpload:output_type -> opens3.storage.v1.CompleteMultipartUploadResponse
-	19, // 20: opens3.storage.v1.DataStorageService.AbortMultipartUpload:output_type -> opens3.storage.v1.AbortMultipartUploadResponse
-	21, // 21: opens3.storage.v1.DataStorageService.HealthCheck:output_type -> opens3.storage.v1.HealthCheckResponse
-	14, // [14:22] is the sub-list for method output_type
-	6,  // [6:14] is the sub-list for method input_type
+	3,  // 7: opens3.storage.v1.DataStorageService.StoreOwnedObject:input_type -> opens3.storage.v1.StoreObjectRequest
+	5,  // 8: opens3.storage.v1.DataStorageService.RetrieveObject:input_type -> opens3.storage.v1.RetrieveObjectRequest
+	7,  // 9: opens3.storage.v1.DataStorageService.DeleteObject:input_type -> opens3.storage.v1.DeleteObjectRequest
+	9,  // 10: opens3.storage.v1.DataStorageService.InitiateMultipartUpload:input_type -> opens3.storage.v1.InitiateMultipartUploadRequest
+	13, // 11: opens3.storage.v1.DataStorageService.UploadPart:input_type -> opens3.storage.v1.UploadPartRequest
+	16, // 12: opens3.storage.v1.DataStorageService.CompleteMultipartUpload:input_type -> opens3.storage.v1.CompleteMultipartUploadRequest
+	18, // 13: opens3.storage.v1.DataStorageService.AbortMultipartUpload:input_type -> opens3.storage.v1.AbortMultipartUploadRequest
+	20, // 14: opens3.storage.v1.DataStorageService.HealthCheck:input_type -> opens3.storage.v1.HealthCheckRequest
+	4,  // 15: opens3.storage.v1.DataStorageService.StoreObject:output_type -> opens3.storage.v1.StoreObjectResponse
+	4,  // 16: opens3.storage.v1.DataStorageService.StoreOwnedObject:output_type -> opens3.storage.v1.StoreObjectResponse
+	6,  // 17: opens3.storage.v1.DataStorageService.RetrieveObject:output_type -> opens3.storage.v1.RetrieveObjectResponse
+	8,  // 18: opens3.storage.v1.DataStorageService.DeleteObject:output_type -> opens3.storage.v1.DeleteObjectResponse
+	10, // 19: opens3.storage.v1.DataStorageService.InitiateMultipartUpload:output_type -> opens3.storage.v1.InitiateMultipartUploadResponse
+	14, // 20: opens3.storage.v1.DataStorageService.UploadPart:output_type -> opens3.storage.v1.UploadPartResponse
+	17, // 21: opens3.storage.v1.DataStorageService.CompleteMultipartUpload:output_type -> opens3.storage.v1.CompleteMultipartUploadResponse
+	19, // 22: opens3.storage.v1.DataStorageService.AbortMultipartUpload:output_type -> opens3.storage.v1.AbortMultipartUploadResponse
+	21, // 23: opens3.storage.v1.DataStorageService.HealthCheck:output_type -> opens3.storage.v1.HealthCheckResponse
+	15, // [15:24] is the sub-list for method output_type
+	6,  // [6:15] is the sub-list for method input_type
 	6,  // [6:6] is the sub-list for extension type_name
 	6,  // [6:6] is the sub-list for extension extendee
 	0,  // [0:6] is the sub-list for field type_name

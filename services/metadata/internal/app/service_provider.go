@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/IBM/sarama"
 	"github.com/alesplll/grask/services/metadata/internal/config"
@@ -23,6 +24,7 @@ import (
 	kafkaProducer "github.com/alesplll/grask/shared/pkg/go-kit/kafka/producer"
 	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
+	"go.uber.org/zap"
 )
 
 type serviceProvider struct {
@@ -177,6 +179,10 @@ func (s *serviceProvider) ObjectService(ctx context.Context) service.ObjectServi
 	return s.objectService
 }
 
+func (s *serviceProvider) UploadHandler(ctx context.Context) metadatav1.UploadServiceServer {
+	return metadataHandler.NewUploadHandler(s.PGClient(ctx).DB(), s.TxManager(ctx), s.ObjectRepository(ctx), s.MetadataHandler(ctx))
+}
+
 func (s *serviceProvider) MetadataHandler(ctx context.Context) metadatav1.MetadataServiceServer {
 	if s.metadataHandler == nil {
 		s.metadataHandler = metadataHandler.NewHandler(
@@ -197,6 +203,21 @@ func (s *serviceProvider) startDeleteRelay(ctx context.Context) {
 	var workers sync.WaitGroup
 	workers.Go(func() { objects.Run(runCtx) })
 	workers.Go(func() { buckets.Run(runCtx) })
+	workers.Go(func() {
+		journal := objectRepo.UploadJournal{DB: database}
+		ticker := time.NewTicker(time.Minute)
+		defer ticker.Stop()
+		for runCtx.Err() == nil {
+			if err := journal.ExpirePending(runCtx); err != nil && runCtx.Err() == nil {
+				logger.Error(runCtx, "expire pending uploads", zap.Error(err))
+			}
+			select {
+			case <-runCtx.Done():
+				return
+			case <-ticker.C:
+			}
+		}
+	})
 	done := make(chan struct{})
 	go func() {
 		defer close(done)

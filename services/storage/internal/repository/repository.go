@@ -9,6 +9,7 @@ import (
 
 type StorageRepository interface {
 	StoreBlob(ctx context.Context, blobID string, reader io.Reader) (*model.BlobMeta, error)
+	StoreOwnedBlob(ctx context.Context, blobID string, reader io.Reader, size *int64) (*model.BlobMeta, error)
 	RetrieveBlob(ctx context.Context, blobID string) (io.ReadCloser, int64, error)
 	RetrieveBlobRange(ctx context.Context, blobID string, offset, length int64) (io.ReadCloser, int64, error)
 	DeleteBlob(ctx context.Context, blobID string) error

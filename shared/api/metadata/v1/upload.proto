@@ -1,0 +1,52 @@
+syntax = "proto3";
+
+package opens3.metadata.v1;
+
+option go_package = "github.com/alesplll/grask/shared/pkg/go/metadata/v1;metadatav1";
+
+service UploadService {
+  rpc BeginUpload(BeginUploadRequest) returns (UploadResult);
+  rpc CommitUpload(CommitUploadRequest) returns (UploadResult);
+  rpc AbortUpload(AbortUploadRequest) returns (UploadResult);
+}
+
+message BeginUploadRequest {
+  string operation_id = 1;
+  UploadObject object = 2;
+}
+
+message CommitUploadRequest {
+  string operation_id = 1;
+  UploadObject object = 2;
+}
+
+message AbortUploadRequest {
+  string operation_id = 1;
+}
+
+message UploadResult {
+  bool committed = 1;
+  bool aborted = 2;
+  UploadVersion version = 3;
+}
+
+message UploadObject {
+  string bucket_name = 1;
+  string key = 2;
+  string blob_id = 3;
+  // Expected size at BeginUpload (-1 if unknown), actual size at CommitUpload.
+  int64 size_bytes = 4;
+  // Empty at BeginUpload, required at CommitUpload.
+  string etag = 5;
+  string content_type = 6;
+  string bucket_id = 7;
+  string owner_id = 8;
+  // Empty requires an absent key at publication.
+  string expected_object_id = 9;
+}
+
+message UploadVersion {
+  string object_id = 1;
+  string version_id = 2;
+  int64 created_at = 3; // Unix timestamp in milliseconds.
+}

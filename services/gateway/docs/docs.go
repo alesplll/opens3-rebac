@@ -166,7 +166,7 @@ const docTemplate = `{
                 }
             },
             "put": {
-                "description": "Requires bucket owner SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.",
+                "description": "Reserves owner and bucket quota. A new HTTP PUT creates a separate upload. A 503 may indicate an unknown publication outcome.",
                 "consumes": [
                     "application/octet-stream"
                 ],
@@ -175,6 +175,12 @@ const docTemplate = `{
                 ],
                 "summary": "Store an object in an existing bucket",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Base64 MD5 of the request body",
+                        "name": "Content-MD5",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "Bucket name",
@@ -716,7 +722,7 @@ const docTemplate = `{
                 }
             },
             "put": {
-                "description": "Requires bucket owner SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.",
+                "description": "Reserves owner and bucket quota. A new HTTP PUT creates a separate upload. A 503 may indicate an unknown publication outcome.",
                 "consumes": [
                     "application/octet-stream"
                 ],
@@ -725,6 +731,12 @@ const docTemplate = `{
                 ],
                 "summary": "Store an object in an existing bucket",
                 "parameters": [
+                    {
+                        "type": "string",
+                        "description": "Base64 MD5 of the request body",
+                        "name": "Content-MD5",
+                        "in": "header"
+                    },
                     {
                         "type": "string",
                         "description": "Bucket name",

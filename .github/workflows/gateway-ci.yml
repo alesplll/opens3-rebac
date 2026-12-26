@@ -34,6 +34,7 @@ jobs:
           bucket=$(awk '/^Smoke bucket:/ {print $3}' "$RUNNER_TEMP/gateway-smoke.log")
           "$RUNNER_TEMP/sdk/bin/python" services/gateway/tests/s3.py "$bucket"
           PYTHONPATH=. "$RUNNER_TEMP/sdk/bin/python" services/gateway/tests/identity.py "$bucket"
+          PYTHONPATH=. "$RUNNER_TEMP/sdk/bin/python" services/gateway/tests/upload_quota.py
       - name: Logs on failure
         if: failure()
         run: docker compose --profile services logs --no-color --tail 150

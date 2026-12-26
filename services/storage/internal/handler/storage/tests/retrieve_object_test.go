@@ -75,6 +75,10 @@ func (s testRetrieveStorageService) StoreObject(ctx context.Context, reader io.R
 	panic("unexpected call")
 }
 
+func (s testRetrieveStorageService) StoreOwnedObject(ctx context.Context, blobID string, reader io.Reader, size *int64, contentType string) (*model.BlobMeta, error) {
+	panic("unexpected call")
+}
+
 func (s testRetrieveStorageService) RetrieveObject(ctx context.Context, blobID string, offset, length int64) (io.ReadCloser, int64, error) {
 	if s.retrieveObjectFn == nil {
 		panic("unexpected call")

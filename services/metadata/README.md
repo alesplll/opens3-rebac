@@ -101,11 +101,19 @@ buckets (id, name UNIQUE, owner_id, versioning_enabled)
 
 [Миграция](migrations/20260423000000_init.sql) определяет `kind=blob/delete_marker`,
 `state=pending/committed/aborted`, deferred FK указателей версий и уникальность
-`(object_id, version_number)`. RPC finalize/abort пока отсутствуют.
+`(object_id, version_number)`. Журнал PUT хранится отдельно от состояния версий.
 
 ### Регистрация версии
 
-Gateway использует проверяемые операции `CreateOwnedObjectVersion` и `DeleteOwnedObject`.
+[UploadService](../../shared/api/metadata/v1/upload.proto) использует [журнал PUT](migrations/20261226000000_upload_operations.sql).
+`BeginUpload` резервирует пару UUID операции и файла. `CommitUpload` блокирует строку
+операции, вызывает `CreateOwnedObjectVersion` и сохраняет исход в той же транзакции.
+Повтор с теми же данными возвращает прежний результат. Изменение параметров
+для того же ID вызывает конфликт. `AbortUpload` возвращает опубликованную версию
+или отменяет операцию и записывает команду очистки. Раз в минуту Metadata
+отменяет до 100 незавершённых операций старше 24 часов. Записи о завершении
+сохраняются после удаления бакета. Для DELETE используется `DeleteOwnedObject`.
+
 Metadata сверяет владельца и UUID бакета, затем блокирует строку ключа и сверяет
 её UUID в транзакции изменения. Пустой `expected_object_id` требует отсутствия
 ключа. В этом случае блокировка бакета исключает конкурентную вставку на время

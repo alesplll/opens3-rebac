@@ -18,6 +18,7 @@ import (
 	authv1 "github.com/alesplll/grask/shared/pkg/go/auth/v1"
 	authzv1 "github.com/alesplll/grask/shared/pkg/go/authz/v1"
 	metadatav1 "github.com/alesplll/grask/shared/pkg/go/metadata/v1"
+	quota "github.com/alesplll/grask/shared/pkg/go/quota/v1"
 	storagev1 "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -26,6 +27,7 @@ import (
 type serviceProvider struct {
 	config *config.Config
 
+	quotaConn      *grpc.ClientConn
 	authConn       *grpc.ClientConn
 	authzConn      *grpc.ClientConn
 	metadataConn   *grpc.ClientConn
@@ -88,10 +90,12 @@ func (s *serviceProvider) ObjectService() (service.ObjectService, error) {
 		if err != nil {
 			return nil, err
 		}
-		s.objectService = objectservice.NewService(
-			metadata,
-			storage,
-		)
+		conn, err := grpc.NewClient(s.config.QuotaAddress, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithUnaryInterceptor(tracing.UnaryClientInterceptor("gateway.quota")))
+		if err != nil {
+			return nil, fmt.Errorf("create Quota client: %w", err)
+		}
+		s.quotaConn = conn
+		s.objectService = objectservice.NewGatewayService(metadata, storage, metadatav1.NewUploadServiceClient(s.metadataConn), quota.NewQuotaServiceClient(conn), s.config.Metadata.Timeout())
 	}
 	return s.objectService, nil
 }
@@ -120,6 +124,10 @@ func (s *serviceProvider) ObjectHandler() (http.Handler, error) {
 			if err != nil || st.GetStatus() != storagev1.HealthCheckResponse_SERVING {
 				return false
 			}
+			q, err := quota.NewQuotaServiceClient(s.quotaConn).HealthCheck(ctx, &quota.HealthCheckRequest{})
+			if err != nil || q.GetStatus() != quota.HealthCheckResponse_SERVING {
+				return false
+			}
 			a, err := permissions.HealthCheck(ctx, &authzv1.HealthCheckRequest{})
 			return err == nil && a.GetStatus() == authzv1.HealthCheckResponse_SERVING
 		}
@@ -137,6 +145,9 @@ func (s *serviceProvider) ObjectHandler() (http.Handler, error) {
 func (s *serviceProvider) Close() error {
 	s.closeOnce.Do(func() {
 		var errs []error
+		if s.quotaConn != nil {
+			errs = append(errs, s.quotaConn.Close())
+		}
 		if s.authConn != nil {
 			errs = append(errs, s.authConn.Close())
 		}

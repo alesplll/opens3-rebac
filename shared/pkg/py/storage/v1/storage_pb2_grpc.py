@@ -54,6 +54,11 @@ class DataStorageServiceStub(object):
                 request_serializer=storage__pb2.StoreObjectRequest.SerializeToString,
                 response_deserializer=storage__pb2.StoreObjectResponse.FromString,
                 _registered_method=True)
+        self.StoreOwnedObject = channel.stream_unary(
+                '/opens3.storage.v1.DataStorageService/StoreOwnedObject',
+                request_serializer=storage__pb2.StoreObjectRequest.SerializeToString,
+                response_deserializer=storage__pb2.StoreObjectResponse.FromString,
+                _registered_method=True)
         self.RetrieveObject = channel.unary_stream(
                 '/opens3.storage.v1.DataStorageService/RetrieveObject',
                 request_serializer=storage__pb2.RetrieveObjectRequest.SerializeToString,
@@ -115,6 +120,15 @@ class DataStorageServiceServicer(object):
         Header содержит metadata и может также содержать первые байты файла.
         Возвращает blob_id (UUID) и MD5 для последующей регистрации в Metadata.
         Ошибки: RESOURCE_EXHAUSTED (недостаточно места), INTERNAL.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def StoreOwnedObject(self, request_iterator, context):
+        """StoreOwnedObject сохраняет объект по UUID, заранее назначенному Gateway.
+        В первом сообщении обязателен канонический ненулевой blob_id.
+        Если blob_id уже занят, возвращает ALREADY_EXISTS.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -195,6 +209,11 @@ def add_DataStorageServiceServicer_to_server(servicer, server):
                     request_deserializer=storage__pb2.StoreObjectRequest.FromString,
                     response_serializer=storage__pb2.StoreObjectResponse.SerializeToString,
             ),
+            'StoreOwnedObject': grpc.stream_unary_rpc_method_handler(
+                    servicer.StoreOwnedObject,
+                    request_deserializer=storage__pb2.StoreObjectRequest.FromString,
+                    response_serializer=storage__pb2.StoreObjectResponse.SerializeToString,
+            ),
             'RetrieveObject': grpc.unary_stream_rpc_method_handler(
                     servicer.RetrieveObject,
                     request_deserializer=storage__pb2.RetrieveObjectRequest.FromString,
@@ -271,6 +290,33 @@ class DataStorageService(object):
             request_iterator,
             target,
             '/opens3.storage.v1.DataStorageService/StoreObject',
+            storage__pb2.StoreObjectRequest.SerializeToString,
+            storage__pb2.StoreObjectResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def StoreOwnedObject(request_iterator,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.stream_unary(
+            request_iterator,
+            target,
+            '/opens3.storage.v1.DataStorageService/StoreOwnedObject',
             storage__pb2.StoreObjectRequest.SerializeToString,
             storage__pb2.StoreObjectResponse.FromString,
             options,
