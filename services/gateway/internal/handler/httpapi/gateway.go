@@ -5,7 +5,6 @@ import (
 	"crypto/rand"
 	"encoding/xml"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -111,7 +110,8 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	if r.Header.Get("Range") != "" || r.Header.Get("If-Match") != "" || r.Header.Get("If-None-Match") != "" || r.Header.Get("If-Modified-Since") != "" || r.Header.Get("If-Unmodified-Since") != "" {
+	_, bucketOnly := bucketPath(r.URL.Path)
+	if hasReadHeaders(r) && ((r.Method != http.MethodGet && r.Method != http.MethodHead) || bucketOnly || r.URL.Query().Has("list-type")) {
 		fail(w, r, 501, "NotImplemented")
 		return
 	}
@@ -136,7 +136,13 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	// AWS SDKs may add an operation ID as a query parameter.
 	q.Del("x-id")
-	if len(q) > 0 && (len(q) != 1 || !q.Has("versionId") || r.Method == http.MethodPut) {
+	for param := range q {
+		if param == "versionId" && r.Method != http.MethodPut {
+			continue
+		}
+		if r.Method == http.MethodGet && strings.HasPrefix(param, "response-") && validReadOverrides(q) {
+			continue
+		}
 		fail(w, r, 400, "InvalidArgument")
 		return
 	}
@@ -165,12 +171,22 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if !owner && !g.allowRead(w, r, key.User, a) {
 			return
 		}
+		if a.DeleteMarkerId != "" {
+			w.Header().Set("X-Amz-Delete-Marker", "true")
+			w.Header().Set("X-Amz-Version-Id", a.DeleteMarkerId)
+			if version != "" {
+				w.Header().Set("Last-Modified", time.UnixMilli(a.MarkerModifiedMs).UTC().Format(http.TimeFormat))
+				fail(w, r, 405, "MethodNotAllowed")
+				return
+			}
+		}
 		if a.VersionId == "" {
 			writeObjectError(w, r, status.Error(codes.NotFound, "version not found"))
 			return
 		}
 		// Pin the exact version, including for owners. Never re-resolve the latest key after Check.
-		r.URL.RawQuery = url.Values{"versionId": {a.VersionId}}.Encode()
+		q.Set("versionId", a.VersionId)
+		r.URL.RawQuery = q.Encode()
 	} else {
 		if !owner {
 			fail(w, r, 403, "AccessDenied")
@@ -208,9 +224,17 @@ func (g *Gateway) resolve(w http.ResponseWriter, r *http.Request, req *metadatav
 		}
 		return nil
 	}
+	selected := a.GetVersionId()
+	if a.GetDeleteMarkerId() != "" {
+		if selected != "" {
+			fail(w, r, 502, "InternalError")
+			return nil
+		}
+		selected = a.DeleteMarkerId
+	}
 	if !validID(a.GetOwnerId()) || !validID(a.GetBucketId()) || (a.ObjectId != "" && !validID(a.ObjectId)) ||
-		(a.VersionId != "" && (!validID(a.VersionId) || a.ObjectId == "")) || (req.ObjectId != "" && req.ObjectId != a.ObjectId) ||
-		(req.VersionId != "" && a.VersionId != "" && !strings.EqualFold(req.VersionId, a.VersionId)) {
+		(selected != "" && (!validID(selected) || a.ObjectId == "")) || (req.ObjectId != "" && req.ObjectId != a.ObjectId) ||
+		(req.VersionId != "" && selected != "" && !strings.EqualFold(req.VersionId, selected)) {
 		fail(w, r, 502, "InternalError")
 		return nil
 	}

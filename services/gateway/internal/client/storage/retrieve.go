@@ -7,6 +7,7 @@ import (
 	"io"
 
 	domainerrors "github.com/alesplll/grask/services/gateway/internal/errors/domain_errors"
+	"github.com/alesplll/grask/services/gateway/internal/model"
 
 	storagev1 "github.com/alesplll/grask/shared/pkg/go/storage/v1"
 	"google.golang.org/grpc"
@@ -15,10 +16,11 @@ import (
 const storageMessageOverheadSize = 64 * 1024
 
 func (c *client) Retrieve(ctx context.Context, blobID string, expectedSize int64) (io.ReadCloser, error) {
+	offset, length := model.ReadRangeFrom(ctx)
 	streamCtx, cancel := context.WithCancel(ctx)
 	stream, err := c.grpc.RetrieveObject(
 		streamCtx,
-		&storagev1.RetrieveObjectRequest{BlobId: blobID},
+		&storagev1.RetrieveObjectRequest{BlobId: blobID, Offset: offset, Length: length},
 		grpc.MaxCallRecvMsgSize(c.retrieveChunkSizeBytes+storageMessageOverheadSize),
 	)
 	if err != nil {

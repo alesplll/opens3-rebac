@@ -200,7 +200,7 @@ paths:
       tags:
       - objects
     get:
-      description: SigV4 required. Streams object bytes; range is not supported.
+      description: SigV4 required. Streams the selected version or a single byte range.
       parameters:
       - description: Bucket name
         in: path
@@ -211,6 +211,26 @@ paths:
         in: path
         name: key
         required: true
+        type: string
+      - description: Single bytes range
+        in: header
+        name: Range
+        type: string
+      - description: ETag precondition
+        in: header
+        name: If-Match
+        type: string
+      - description: ETag cache validator
+        in: header
+        name: If-None-Match
+        type: string
+      - description: HTTP date
+        in: header
+        name: If-Modified-Since
+        type: string
+      - description: HTTP date
+        in: header
+        name: If-Unmodified-Since
         type: string
       - description: Version UUID (bucket owner only)
         in: query
@@ -223,6 +243,10 @@ paths:
           description: OK
           schema:
             type: file
+        "206":
+          description: Partial Content
+        "304":
+          description: Not Modified
         "400":
           description: Bad Request
           schema:
@@ -233,6 +257,12 @@ paths:
           description: Not Found
           schema:
             type: string
+        "405":
+          description: Method Not Allowed
+        "412":
+          description: Precondition Failed
+        "416":
+          description: Requested Range Not Satisfiable
         "502":
           description: Bad Gateway
           schema:
@@ -260,6 +290,26 @@ paths:
         name: key
         required: true
         type: string
+      - description: Single bytes range
+        in: header
+        name: Range
+        type: string
+      - description: ETag precondition
+        in: header
+        name: If-Match
+        type: string
+      - description: ETag cache validator
+        in: header
+        name: If-None-Match
+        type: string
+      - description: HTTP date
+        in: header
+        name: If-Modified-Since
+        type: string
+      - description: HTTP date
+        in: header
+        name: If-Unmodified-Since
+        type: string
       - description: Version UUID (bucket owner only)
         in: query
         name: versionId
@@ -267,10 +317,20 @@ paths:
       responses:
         "200":
           description: OK
+        "206":
+          description: Partial Content
+        "304":
+          description: Not Modified
         "403":
           description: Forbidden
         "404":
           description: Not Found
+        "405":
+          description: Method Not Allowed
+        "412":
+          description: Precondition Failed
+        "416":
+          description: Requested Range Not Satisfiable
       summary: Read object metadata without fetching the blob
       tags:
       - objects
@@ -366,7 +426,7 @@ paths:
       tags:
       - objects
     get:
-      description: SigV4 required. Streams object bytes; range is not supported.
+      description: SigV4 required. Streams the selected version or a single byte range.
       parameters:
       - description: Bucket name
         in: path
@@ -377,6 +437,26 @@ paths:
         in: path
         name: key
         required: true
+        type: string
+      - description: Single bytes range
+        in: header
+        name: Range
+        type: string
+      - description: ETag precondition
+        in: header
+        name: If-Match
+        type: string
+      - description: ETag cache validator
+        in: header
+        name: If-None-Match
+        type: string
+      - description: HTTP date
+        in: header
+        name: If-Modified-Since
+        type: string
+      - description: HTTP date
+        in: header
+        name: If-Unmodified-Since
         type: string
       - description: Version UUID (bucket owner only)
         in: query
@@ -389,6 +469,10 @@ paths:
           description: OK
           schema:
             type: file
+        "206":
+          description: Partial Content
+        "304":
+          description: Not Modified
         "400":
           description: Bad Request
           schema:
@@ -399,6 +483,12 @@ paths:
           description: Not Found
           schema:
             type: string
+        "405":
+          description: Method Not Allowed
+        "412":
+          description: Precondition Failed
+        "416":
+          description: Requested Range Not Satisfiable
         "502":
           description: Bad Gateway
           schema:
@@ -426,6 +516,26 @@ paths:
         name: key
         required: true
         type: string
+      - description: Single bytes range
+        in: header
+        name: Range
+        type: string
+      - description: ETag precondition
+        in: header
+        name: If-Match
+        type: string
+      - description: ETag cache validator
+        in: header
+        name: If-None-Match
+        type: string
+      - description: HTTP date
+        in: header
+        name: If-Modified-Since
+        type: string
+      - description: HTTP date
+        in: header
+        name: If-Unmodified-Since
+        type: string
       - description: Version UUID (bucket owner only)
         in: query
         name: versionId
@@ -433,10 +543,20 @@ paths:
       responses:
         "200":
           description: OK
+        "206":
+          description: Partial Content
+        "304":
+          description: Not Modified
         "403":
           description: Forbidden
         "404":
           description: Not Found
+        "405":
+          description: Method Not Allowed
+        "412":
+          description: Precondition Failed
+        "416":
+          description: Requested Range Not Satisfiable
       summary: Read object metadata without fetching the blob
       tags:
       - objects

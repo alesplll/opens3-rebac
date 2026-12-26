@@ -1,14 +1,18 @@
 package model
 
-import "io"
+import (
+	"io"
+	"time"
+)
 
 type ObjectMeta struct {
-	ObjectID    string
-	BlobID      string
-	VersionID   string
-	Size        int64
-	ETag        string
-	ContentType string
+	LastModified time.Time
+	ObjectID     string
+	BlobID       string
+	VersionID    string
+	Size         int64
+	ETag         string
+	ContentType  string
 }
 
 type StoredObject struct {
@@ -24,11 +28,12 @@ type PutResult struct {
 
 // GetResult transfers ownership of Body to the caller, which must close it.
 type GetResult struct {
-	Body        io.ReadCloser
-	Size        int64
-	ETag        string
-	VersionID   string
-	ContentType string
+	LastModified time.Time
+	Body         io.ReadCloser
+	Size         int64
+	ETag         string
+	VersionID    string
+	ContentType  string
 }
 
 type DeleteResult struct {

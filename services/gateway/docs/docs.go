@@ -48,7 +48,7 @@ const docTemplate = `{
         },
         "/objects/{bucket}/{key}": {
             "get": {
-                "description": "SigV4 required. Streams object bytes; range is not supported.",
+                "description": "SigV4 required. Streams the selected version or a single byte range.",
                 "produces": [
                     "application/octet-stream"
                 ],
@@ -73,6 +73,36 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "Single bytes range",
+                        "name": "Range",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "ETag precondition",
+                        "name": "If-Match",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "ETag cache validator",
+                        "name": "If-None-Match",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "HTTP date",
+                        "name": "If-Modified-Since",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "HTTP date",
+                        "name": "If-Unmodified-Since",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
                         "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
@@ -84,6 +114,12 @@ const docTemplate = `{
                         "schema": {
                             "type": "file"
                         }
+                    },
+                    "206": {
+                        "description": "Partial Content"
+                    },
+                    "304": {
+                        "description": "Not Modified"
                     },
                     "400": {
                         "description": "Bad Request",
@@ -99,6 +135,15 @@ const docTemplate = `{
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed"
+                    },
+                    "412": {
+                        "description": "Precondition Failed"
+                    },
+                    "416": {
+                        "description": "Requested Range Not Satisfiable"
                     },
                     "502": {
                         "description": "Bad Gateway",
@@ -275,6 +320,36 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "Single bytes range",
+                        "name": "Range",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "ETag precondition",
+                        "name": "If-Match",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "ETag cache validator",
+                        "name": "If-None-Match",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "HTTP date",
+                        "name": "If-Modified-Since",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "HTTP date",
+                        "name": "If-Unmodified-Since",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
                         "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
@@ -284,11 +359,26 @@ const docTemplate = `{
                     "200": {
                         "description": "OK"
                     },
+                    "206": {
+                        "description": "Partial Content"
+                    },
+                    "304": {
+                        "description": "Not Modified"
+                    },
                     "403": {
                         "description": "Forbidden"
                     },
                     "404": {
                         "description": "Not Found"
+                    },
+                    "405": {
+                        "description": "Method Not Allowed"
+                    },
+                    "412": {
+                        "description": "Precondition Failed"
+                    },
+                    "416": {
+                        "description": "Requested Range Not Satisfiable"
                     }
                 }
             }
@@ -508,7 +598,7 @@ const docTemplate = `{
         },
         "/{bucket}/{key}": {
             "get": {
-                "description": "SigV4 required. Streams object bytes; range is not supported.",
+                "description": "SigV4 required. Streams the selected version or a single byte range.",
                 "produces": [
                     "application/octet-stream"
                 ],
@@ -533,6 +623,36 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "Single bytes range",
+                        "name": "Range",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "ETag precondition",
+                        "name": "If-Match",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "ETag cache validator",
+                        "name": "If-None-Match",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "HTTP date",
+                        "name": "If-Modified-Since",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "HTTP date",
+                        "name": "If-Unmodified-Since",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
                         "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
@@ -544,6 +664,12 @@ const docTemplate = `{
                         "schema": {
                             "type": "file"
                         }
+                    },
+                    "206": {
+                        "description": "Partial Content"
+                    },
+                    "304": {
+                        "description": "Not Modified"
                     },
                     "400": {
                         "description": "Bad Request",
@@ -559,6 +685,15 @@ const docTemplate = `{
                         "schema": {
                             "type": "string"
                         }
+                    },
+                    "405": {
+                        "description": "Method Not Allowed"
+                    },
+                    "412": {
+                        "description": "Precondition Failed"
+                    },
+                    "416": {
+                        "description": "Requested Range Not Satisfiable"
                     },
                     "502": {
                         "description": "Bad Gateway",
@@ -735,6 +870,36 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
+                        "description": "Single bytes range",
+                        "name": "Range",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "ETag precondition",
+                        "name": "If-Match",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "ETag cache validator",
+                        "name": "If-None-Match",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "HTTP date",
+                        "name": "If-Modified-Since",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
+                        "description": "HTTP date",
+                        "name": "If-Unmodified-Since",
+                        "in": "header"
+                    },
+                    {
+                        "type": "string",
                         "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
@@ -744,11 +909,26 @@ const docTemplate = `{
                     "200": {
                         "description": "OK"
                     },
+                    "206": {
+                        "description": "Partial Content"
+                    },
+                    "304": {
+                        "description": "Not Modified"
+                    },
                     "403": {
                         "description": "Forbidden"
                     },
                     "404": {
                         "description": "Not Found"
+                    },
+                    "405": {
+                        "description": "Method Not Allowed"
+                    },
+                    "412": {
+                        "description": "Precondition Failed"
+                    },
+                    "416": {
+                        "description": "Requested Range Not Satisfiable"
                     }
                 }
             }

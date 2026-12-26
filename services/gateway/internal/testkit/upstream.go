@@ -351,8 +351,11 @@ func (s *storageServer) RetrieveObject(req *storagev1.RetrieveObjectRequest, str
 	if !ok {
 		return status.Error(codes.NotFound, "blob not found")
 	}
-	if len(data) == 0 {
-		return s.u.FailRetrieve
+	totalSize := int64(len(data))
+	start := min(max(req.GetOffset(), 0), totalSize)
+	data = data[start:]
+	if length := req.GetLength(); length > 0 && length < int64(len(data)) {
+		data = data[:length]
 	}
 	for offset := 0; offset < len(data); offset += RetrieveChunkSize {
 		if offset > 0 && s.u.BeforeNextChunk != nil {
@@ -361,7 +364,11 @@ func (s *storageServer) RetrieveObject(req *storagev1.RetrieveObjectRequest, str
 			}
 		}
 		end := min(offset+RetrieveChunkSize, len(data))
-		if err := stream.Send(&storagev1.RetrieveObjectResponse{Data: data[offset:end], TotalSize: int64(len(data))}); err != nil {
+		response := &storagev1.RetrieveObjectResponse{Data: data[offset:end]}
+		if offset == 0 {
+			response.TotalSize = totalSize
+		}
+		if err := stream.Send(response); err != nil {
 			return err
 		}
 	}

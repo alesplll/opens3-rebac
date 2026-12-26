@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	domainerrors "github.com/alesplll/grask/services/gateway/internal/errors/domain_errors"
+	"github.com/alesplll/grask/services/gateway/internal/model"
 	"github.com/alesplll/grask/services/gateway/internal/testkit"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -102,6 +103,21 @@ func TestRetrieveErrors(t *testing.T) {
 		_, err = io.ReadAll(body)
 		require.Equal(t, codes.Internal, status.Code(err))
 	})
+}
+
+func TestRetrieveRange(t *testing.T) {
+	upstream := testkit.New()
+	upstream.Blobs["blob"] = []byte("abcdefgh")
+	_, storage := upstream.Clients(t)
+
+	ctx := model.WithReadRange(context.Background(), 2, 3)
+	body, err := storage.Retrieve(ctx, "blob", 3)
+	require.NoError(t, err)
+	defer body.Close()
+
+	data, err := io.ReadAll(body)
+	require.NoError(t, err)
+	require.Equal(t, "cde", string(data))
 }
 
 type errReader struct{}

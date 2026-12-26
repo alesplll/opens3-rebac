@@ -143,6 +143,39 @@ Gateway не проверяет старые права по пути `object:<b
 Примеры кодов — 403 `AccessDenied`, 404 `NoSuchKey` или `NoSuchVersion`,
 400 `XAmzContentSHA256Mismatch`, 413 `EntityTooLarge`.
 
+### Диапазоны и условное чтение
+
+GET и HEAD принимают один диапазон `bytes=N-M`, `bytes=N-` или `bytes=-N`.
+В ответе 206 есть `Content-Range`, размер выбранного участка и ETag полной версии.
+Для недостижимого диапазона Gateway возвращает 416 с `Content-Range: bytes */размер`.
+Ошибочный формат и несколько диапазонов дают 400. HEAD не обращается в Storage.
+
+После проверки доступа Gateway сравнивает `If-Match` и `If-None-Match` с ETag
+выбранной версии. Поддерживаются списки и `*`. Условия по ETag имеют приоритет
+над соответствующими датами `If-Unmodified-Since` и `If-Modified-Since`.
+Условия проверяются до Range. Ответы 304 и 412 не требуют чтения байтов.
+Пример для существующего объекта и настроенного клиента boto3
+
+```python
+from botocore.exceptions import ClientError
+
+etag = s3.head_object(**obj)["ETag"]
+try:
+    result = s3.get_object(**obj, IfNoneMatch=etag)
+except ClientError as exc:
+    if exc.response["ResponseMetadata"]["HTTPStatusCode"] != 304:
+        raise
+    print("Версия не изменилась")
+else:
+    result["Body"].close()
+```
+
+Для полного GET со статусом 200 подписанные параметры `response-content-type`,
+`response-content-disposition`, `response-content-encoding`, `response-content-language`,
+`response-cache-control` и `response-expires` меняют соответствующие заголовки.
+Явный выбор маркера удаления владельцем даёт 405 с `Last-Modified` и
+`X-Amz-Delete-Marker: true`. Текущий маркер без выбора версии даёт 404.
+
 ## Данные и основные сценарии
 
 Перед операцией `ResolveObjectAccess` возвращает владельца, UUID бакета, объекта
@@ -160,7 +193,10 @@ HTTP-соединения; её ограничивает только `METADATA_
 `RetrieveObject` клиенту потоком. Последний байт удерживается до
 успешного завершения потока Storage; при ошибке или неверном размере HTTP-ответ
 обрывается до передачи полного Content-Length. Для пустого объекта EOF
-проверяется до отправки успешного ответа.
+проверяется до отправки успешного ответа. Gateway передаёт смещение и длину в Storage.
+Принудительный Flush после каждого сообщения не используется. В тесте
+`TestGetStreamsBeforeStorageEOF` клиент получает начало файла размером 9 МиБ,
+пока Storage удерживает второй чанк. Отмена запроса останавливает поток.
 
 Этот путь использует существующий `CreateObjectVersion`, который сразу создаёт
 committed-версию. `pending/committed/aborted` orchestration, operation ID и
@@ -411,7 +447,7 @@ go run ./services/gateway/cmd/smoke -gateway http://127.0.0.1:8080 -metadata 127
 ## Ограничения и дальнейшие работы
 
 Проверены одиночные операции с объектами. Virtual-host style, presigned URL,
-`UNSIGNED-PAYLOAD`, `aws-chunked`, дополнительные контрольные суммы S3, Range,
+`UNSIGNED-PAYLOAD`, `aws-chunked`, дополнительные контрольные суммы S3, несколько диапазонов,
 multipart и настройка версионирования бакета через HTTP пока не поддерживаются. Для обычного HTTP chunked
 нужен заранее вычисленный SHA-256. Временные ключи рассчитаны на одну реплику Gateway.
 Gateway пока не резервирует Quota и не гарантирует атомарность Storage с Metadata.

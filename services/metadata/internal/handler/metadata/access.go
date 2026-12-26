@@ -12,7 +12,7 @@ func (h *handler) ResolveObjectAccess(ctx context.Context, r *pb.ResolveObjectAc
 	if err != nil {
 		return nil, err
 	}
-	return &pb.ResolveObjectAccessResponse{BucketId: a.BucketID, OwnerId: a.OwnerID, ObjectId: a.ObjectID, VersionId: a.VersionID}, nil
+	return &pb.ResolveObjectAccessResponse{BucketId: a.BucketID, OwnerId: a.OwnerID, ObjectId: a.ObjectID, VersionId: a.VersionID, DeleteMarkerId: a.DeleteMarkerID, MarkerModifiedMs: a.MarkerModifiedMS}, nil
 }
 
 func (h *handler) CreateOwnedObjectVersion(ctx context.Context, r *pb.CreateObjectVersionRequest) (*pb.CreateObjectVersionResponse, error) {

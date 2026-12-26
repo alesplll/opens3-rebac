@@ -13,9 +13,11 @@ import (
 type AccessRepository struct{ DB db.DB }
 
 func (r AccessRepository) Resolve(ctx context.Context, bucket, key, version, id string) (model.Access, error) {
-	const fields = `SELECT b.id::text, b.owner_id::text, coalesce(o.id::text,''), coalesce(v.id::text,'')
+	const fields = `SELECT b.id::text, b.owner_id::text, coalesce(o.id::text,''), CASE WHEN v.kind='blob' THEN v.id::text ELSE '' END,
+ CASE WHEN v.kind='delete_marker' THEN v.id::text ELSE '' END,
+ CASE WHEN v.kind='delete_marker' THEN floor(extract(epoch from v.created_at)*1000)::bigint ELSE 0 END
  FROM buckets b `
-	const visible = ` AND v.object_id=o.id AND o.status='active' AND v.kind='blob' AND v.state='committed' `
+	const visible = ` AND v.object_id=o.id AND o.status='active' AND v.state='committed' `
 	q := db.Query{Name: "object_repository:ResolveAccess", QueryRaw: fields + `
  LEFT JOIN objects o ON o.bucket_id=b.id AND o.key=$2
  LEFT JOIN versions v ON v.id=coalesce(nullif($3,'')::uuid,o.current_version_id)` + visible + `WHERE b.name=$1`}
@@ -28,7 +30,7 @@ func (r AccessRepository) Resolve(ctx context.Context, bucket, key, version, id 
 		missing = domainerrors.ErrObjectNotFound
 	}
 	var a model.Access
-	err := r.DB.QueryRowContext(ctx, q, args...).Scan(&a.BucketID, &a.OwnerID, &a.ObjectID, &a.VersionID)
+	err := r.DB.QueryRowContext(ctx, q, args...).Scan(&a.BucketID, &a.OwnerID, &a.ObjectID, &a.VersionID, &a.DeleteMarkerID, &a.MarkerModifiedMS)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, missing
 	}
