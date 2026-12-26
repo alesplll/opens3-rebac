@@ -51,6 +51,21 @@ func (s *storageService) StoreObject(ctx context.Context, reader io.Reader, size
 		return nil, domainerrors.ErrInvalidBlobSize
 	}
 
+	return recordStoredBlob(ctx, meta, contentType), nil
+}
+
+func (s *storageService) StoreOwnedObject(ctx context.Context, blobID string, reader io.Reader, size *int64, contentType string) (*model.BlobMeta, error) {
+	meta, err := s.repo.StoreOwnedBlob(ctx, blobID, reader, size)
+	if err != nil {
+		return nil, err
+	}
+	if contentType == "" {
+		contentType = defaultContentType
+	}
+	return recordStoredBlob(ctx, meta, contentType), nil
+}
+
+func recordStoredBlob(ctx context.Context, meta *model.BlobMeta, contentType string) *model.BlobMeta {
 	meta.ContentType = contentType
 	observability.AddWriteBytes(ctx, meta.SizeBytes)
 	logger.Info(
@@ -60,5 +75,5 @@ func (s *storageService) StoreObject(ctx context.Context, reader io.Reader, size
 		zap.Int64("size_bytes", meta.SizeBytes),
 		zap.String("content_type", meta.ContentType),
 	)
-	return meta, nil
+	return meta
 }

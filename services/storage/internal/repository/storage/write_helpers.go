@@ -34,22 +34,11 @@ func writeAtomically(ctx context.Context, finalPath string, reader io.Reader, en
 		return nil, err
 	}
 
-	hasher := md5.New()
-	written, copyErr := io.Copy(io.MultiWriter(file, hasher), newContextReader(ctx, reader))
-	if copyErr != nil {
+	result, err := writeAndSync(ctx, file, reader, entity)
+	if err != nil {
 		_ = file.Close()
 		_ = os.Remove(tempPath)
-		if isDiskFull(copyErr) {
-			return nil, domainDiskFull(copyErr)
-		}
-
-		return nil, fmt.Errorf("write %s data: %w", entity, copyErr)
-	}
-
-	if err := file.Sync(); err != nil {
-		_ = file.Close()
-		_ = os.Remove(tempPath)
-		return nil, fmt.Errorf("sync temp %s file: %w", entity, err)
+		return nil, err
 	}
 
 	if err := file.Close(); err != nil {
@@ -60,6 +49,23 @@ func writeAtomically(ctx context.Context, finalPath string, reader io.Reader, en
 	if err := os.Rename(tempPath, finalPath); err != nil {
 		_ = os.Remove(tempPath)
 		return nil, fmt.Errorf("commit %s file: %w", entity, err)
+	}
+
+	return result, nil
+}
+
+func writeAndSync(ctx context.Context, file *os.File, reader io.Reader, entity string) (*writeResult, error) {
+	hasher := md5.New()
+	written, err := io.Copy(io.MultiWriter(file, hasher), newContextReader(ctx, reader))
+	if err != nil {
+		if isDiskFull(err) {
+			return nil, domainDiskFull(err)
+		}
+		return nil, fmt.Errorf("write %s data: %w", entity, err)
+	}
+
+	if err := file.Sync(); err != nil {
+		return nil, fmt.Errorf("sync temp %s file: %w", entity, err)
 	}
 
 	return &writeResult{

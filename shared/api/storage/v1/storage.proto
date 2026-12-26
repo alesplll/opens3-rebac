@@ -27,6 +27,11 @@ service DataStorageService {
   // Ошибки: RESOURCE_EXHAUSTED (недостаточно места), INTERNAL.
   rpc StoreObject(stream StoreObjectRequest) returns (StoreObjectResponse);
 
+  // StoreOwnedObject сохраняет объект по UUID, заранее назначенному Gateway.
+  // В первом сообщении обязателен канонический ненулевой blob_id.
+  // Если blob_id уже занят, возвращает ALREADY_EXISTS.
+  rpc StoreOwnedObject(stream StoreObjectRequest) returns (StoreObjectResponse);
+
   // RetrieveObject читает blob с диска и стримит байты в Gateway.
   // Server-streaming: сервис отправляет файл чанками.
   // Поддерживает range-запросы (для HTTP Range-заголовка).
@@ -77,6 +82,8 @@ message StoreObjectHeader {
   string content_type = 2;
   // Первые байты файла, если клиент хочет начать загрузку уже в header.
   bytes data = 3;
+  // Заранее назначенный UUID для StoreOwnedObject.
+  string blob_id = 4;
 }
 
 message StoreObjectChunk {

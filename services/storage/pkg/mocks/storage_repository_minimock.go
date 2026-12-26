@@ -68,6 +68,12 @@ type StorageRepositoryMock struct {
 	beforeStoreBlobCounter uint64
 	StoreBlobMock          mStorageRepositoryMockStoreBlob
 
+	funcStoreOwnedBlob          func(ctx context.Context, blobID string, reader io.Reader, size *int64) (bp1 *model.BlobMeta, err error)
+	inspectFuncStoreOwnedBlob   func(ctx context.Context, blobID string, reader io.Reader, size *int64)
+	afterStoreOwnedBlobCounter  uint64
+	beforeStoreOwnedBlobCounter uint64
+	StoreOwnedBlobMock          mStorageRepositoryMockStoreOwnedBlob
+
 	funcStorePart          func(ctx context.Context, uploadID string, partNumber int32, reader io.Reader) (checksumMD5 string, err error)
 	inspectFuncStorePart   func(ctx context.Context, uploadID string, partNumber int32, reader io.Reader)
 	afterStorePartCounter  uint64
@@ -106,6 +112,9 @@ func NewStorageRepositoryMock(t minimock.Tester) *StorageRepositoryMock {
 
 	m.StoreBlobMock = mStorageRepositoryMockStoreBlob{mock: m}
 	m.StoreBlobMock.callArgs = []*StorageRepositoryMockStoreBlobParams{}
+
+	m.StoreOwnedBlobMock = mStorageRepositoryMockStoreOwnedBlob{mock: m}
+	m.StoreOwnedBlobMock.callArgs = []*StorageRepositoryMockStoreOwnedBlobParams{}
 
 	m.StorePartMock = mStorageRepositoryMockStorePart{mock: m}
 	m.StorePartMock.callArgs = []*StorageRepositoryMockStorePartParams{}
@@ -1855,6 +1864,225 @@ func (m *StorageRepositoryMock) MinimockStoreBlobInspect() {
 	}
 }
 
+type mStorageRepositoryMockStoreOwnedBlob struct {
+	mock               *StorageRepositoryMock
+	defaultExpectation *StorageRepositoryMockStoreOwnedBlobExpectation
+	expectations       []*StorageRepositoryMockStoreOwnedBlobExpectation
+
+	callArgs []*StorageRepositoryMockStoreOwnedBlobParams
+	mutex    sync.RWMutex
+}
+
+// StorageRepositoryMockStoreOwnedBlobExpectation specifies expectation struct of the StorageRepository.StoreOwnedBlob
+type StorageRepositoryMockStoreOwnedBlobExpectation struct {
+	mock    *StorageRepositoryMock
+	params  *StorageRepositoryMockStoreOwnedBlobParams
+	results *StorageRepositoryMockStoreOwnedBlobResults
+	Counter uint64
+}
+
+// StorageRepositoryMockStoreOwnedBlobParams contains parameters of the StorageRepository.StoreOwnedBlob
+type StorageRepositoryMockStoreOwnedBlobParams struct {
+	ctx    context.Context
+	blobID string
+	reader io.Reader
+	size   *int64
+}
+
+// StorageRepositoryMockStoreOwnedBlobResults contains results of the StorageRepository.StoreOwnedBlob
+type StorageRepositoryMockStoreOwnedBlobResults struct {
+	bp1 *model.BlobMeta
+	err error
+}
+
+// Expect sets up expected params for StorageRepository.StoreOwnedBlob
+func (mmStoreOwnedBlob *mStorageRepositoryMockStoreOwnedBlob) Expect(ctx context.Context, blobID string, reader io.Reader, size *int64) *mStorageRepositoryMockStoreOwnedBlob {
+	if mmStoreOwnedBlob.mock.funcStoreOwnedBlob != nil {
+		mmStoreOwnedBlob.mock.t.Fatalf("StorageRepositoryMock.StoreOwnedBlob mock is already set by Set")
+	}
+
+	if mmStoreOwnedBlob.defaultExpectation == nil {
+		mmStoreOwnedBlob.defaultExpectation = &StorageRepositoryMockStoreOwnedBlobExpectation{}
+	}
+
+	mmStoreOwnedBlob.defaultExpectation.params = &StorageRepositoryMockStoreOwnedBlobParams{ctx, blobID, reader, size}
+	for _, e := range mmStoreOwnedBlob.expectations {
+		if minimock.Equal(e.params, mmStoreOwnedBlob.defaultExpectation.params) {
+			mmStoreOwnedBlob.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmStoreOwnedBlob.defaultExpectation.params)
+		}
+	}
+
+	return mmStoreOwnedBlob
+}
+
+// Inspect accepts an inspector function that has same arguments as the StorageRepository.StoreOwnedBlob
+func (mmStoreOwnedBlob *mStorageRepositoryMockStoreOwnedBlob) Inspect(f func(ctx context.Context, blobID string, reader io.Reader, size *int64)) *mStorageRepositoryMockStoreOwnedBlob {
+	if mmStoreOwnedBlob.mock.inspectFuncStoreOwnedBlob != nil {
+		mmStoreOwnedBlob.mock.t.Fatalf("Inspect function is already set for StorageRepositoryMock.StoreOwnedBlob")
+	}
+
+	mmStoreOwnedBlob.mock.inspectFuncStoreOwnedBlob = f
+
+	return mmStoreOwnedBlob
+}
+
+// Return sets up results that will be returned by StorageRepository.StoreOwnedBlob
+func (mmStoreOwnedBlob *mStorageRepositoryMockStoreOwnedBlob) Return(bp1 *model.BlobMeta, err error) *StorageRepositoryMock {
+	if mmStoreOwnedBlob.mock.funcStoreOwnedBlob != nil {
+		mmStoreOwnedBlob.mock.t.Fatalf("StorageRepositoryMock.StoreOwnedBlob mock is already set by Set")
+	}
+
+	if mmStoreOwnedBlob.defaultExpectation == nil {
+		mmStoreOwnedBlob.defaultExpectation = &StorageRepositoryMockStoreOwnedBlobExpectation{mock: mmStoreOwnedBlob.mock}
+	}
+	mmStoreOwnedBlob.defaultExpectation.results = &StorageRepositoryMockStoreOwnedBlobResults{bp1, err}
+	return mmStoreOwnedBlob.mock
+}
+
+// Set uses given function f to mock the StorageRepository.StoreOwnedBlob method
+func (mmStoreOwnedBlob *mStorageRepositoryMockStoreOwnedBlob) Set(f func(ctx context.Context, blobID string, reader io.Reader, size *int64) (bp1 *model.BlobMeta, err error)) *StorageRepositoryMock {
+	if mmStoreOwnedBlob.defaultExpectation != nil {
+		mmStoreOwnedBlob.mock.t.Fatalf("Default expectation is already set for the StorageRepository.StoreOwnedBlob method")
+	}
+
+	if len(mmStoreOwnedBlob.expectations) > 0 {
+		mmStoreOwnedBlob.mock.t.Fatalf("Some expectations are already set for the StorageRepository.StoreOwnedBlob method")
+	}
+
+	mmStoreOwnedBlob.mock.funcStoreOwnedBlob = f
+	return mmStoreOwnedBlob.mock
+}
+
+// When sets expectation for the StorageRepository.StoreOwnedBlob which will trigger the result defined by the following
+// Then helper
+func (mmStoreOwnedBlob *mStorageRepositoryMockStoreOwnedBlob) When(ctx context.Context, blobID string, reader io.Reader, size *int64) *StorageRepositoryMockStoreOwnedBlobExpectation {
+	if mmStoreOwnedBlob.mock.funcStoreOwnedBlob != nil {
+		mmStoreOwnedBlob.mock.t.Fatalf("StorageRepositoryMock.StoreOwnedBlob mock is already set by Set")
+	}
+
+	expectation := &StorageRepositoryMockStoreOwnedBlobExpectation{
+		mock:   mmStoreOwnedBlob.mock,
+		params: &StorageRepositoryMockStoreOwnedBlobParams{ctx, blobID, reader, size},
+	}
+	mmStoreOwnedBlob.expectations = append(mmStoreOwnedBlob.expectations, expectation)
+	return expectation
+}
+
+// Then sets up StorageRepository.StoreOwnedBlob return parameters for the expectation previously defined by the When method
+func (e *StorageRepositoryMockStoreOwnedBlobExpectation) Then(bp1 *model.BlobMeta, err error) *StorageRepositoryMock {
+	e.results = &StorageRepositoryMockStoreOwnedBlobResults{bp1, err}
+	return e.mock
+}
+
+// StoreOwnedBlob implements repository.StorageRepository
+func (mmStoreOwnedBlob *StorageRepositoryMock) StoreOwnedBlob(ctx context.Context, blobID string, reader io.Reader, size *int64) (bp1 *model.BlobMeta, err error) {
+	mm_atomic.AddUint64(&mmStoreOwnedBlob.beforeStoreOwnedBlobCounter, 1)
+	defer mm_atomic.AddUint64(&mmStoreOwnedBlob.afterStoreOwnedBlobCounter, 1)
+
+	if mmStoreOwnedBlob.inspectFuncStoreOwnedBlob != nil {
+		mmStoreOwnedBlob.inspectFuncStoreOwnedBlob(ctx, blobID, reader, size)
+	}
+
+	mm_params := StorageRepositoryMockStoreOwnedBlobParams{ctx, blobID, reader, size}
+
+	// Record call args
+	mmStoreOwnedBlob.StoreOwnedBlobMock.mutex.Lock()
+	mmStoreOwnedBlob.StoreOwnedBlobMock.callArgs = append(mmStoreOwnedBlob.StoreOwnedBlobMock.callArgs, &mm_params)
+	mmStoreOwnedBlob.StoreOwnedBlobMock.mutex.Unlock()
+
+	for _, e := range mmStoreOwnedBlob.StoreOwnedBlobMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.bp1, e.results.err
+		}
+	}
+
+	if mmStoreOwnedBlob.StoreOwnedBlobMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmStoreOwnedBlob.StoreOwnedBlobMock.defaultExpectation.Counter, 1)
+		mm_want := mmStoreOwnedBlob.StoreOwnedBlobMock.defaultExpectation.params
+		mm_got := StorageRepositoryMockStoreOwnedBlobParams{ctx, blobID, reader, size}
+		if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmStoreOwnedBlob.t.Errorf("StorageRepositoryMock.StoreOwnedBlob got unexpected parameters, want: %#v, got: %#v%s\n", *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmStoreOwnedBlob.StoreOwnedBlobMock.defaultExpectation.results
+		if mm_results == nil {
+			mmStoreOwnedBlob.t.Fatal("No results are set for the StorageRepositoryMock.StoreOwnedBlob")
+		}
+		return (*mm_results).bp1, (*mm_results).err
+	}
+	if mmStoreOwnedBlob.funcStoreOwnedBlob != nil {
+		return mmStoreOwnedBlob.funcStoreOwnedBlob(ctx, blobID, reader, size)
+	}
+	mmStoreOwnedBlob.t.Fatalf("Unexpected call to StorageRepositoryMock.StoreOwnedBlob. %v %v %v %v", ctx, blobID, reader, size)
+	return
+}
+
+// StoreOwnedBlobAfterCounter returns a count of finished StorageRepositoryMock.StoreOwnedBlob invocations
+func (mmStoreOwnedBlob *StorageRepositoryMock) StoreOwnedBlobAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmStoreOwnedBlob.afterStoreOwnedBlobCounter)
+}
+
+// StoreOwnedBlobBeforeCounter returns a count of StorageRepositoryMock.StoreOwnedBlob invocations
+func (mmStoreOwnedBlob *StorageRepositoryMock) StoreOwnedBlobBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmStoreOwnedBlob.beforeStoreOwnedBlobCounter)
+}
+
+// Calls returns a list of arguments used in each call to StorageRepositoryMock.StoreOwnedBlob.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmStoreOwnedBlob *mStorageRepositoryMockStoreOwnedBlob) Calls() []*StorageRepositoryMockStoreOwnedBlobParams {
+	mmStoreOwnedBlob.mutex.RLock()
+
+	argCopy := make([]*StorageRepositoryMockStoreOwnedBlobParams, len(mmStoreOwnedBlob.callArgs))
+	copy(argCopy, mmStoreOwnedBlob.callArgs)
+
+	mmStoreOwnedBlob.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockStoreOwnedBlobDone returns true if the count of the StoreOwnedBlob invocations corresponds
+// the number of defined expectations
+func (m *StorageRepositoryMock) MinimockStoreOwnedBlobDone() bool {
+	for _, e := range m.StoreOwnedBlobMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.StoreOwnedBlobMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterStoreOwnedBlobCounter) < 1 {
+		return false
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcStoreOwnedBlob != nil && mm_atomic.LoadUint64(&m.afterStoreOwnedBlobCounter) < 1 {
+		return false
+	}
+	return true
+}
+
+// MinimockStoreOwnedBlobInspect logs each unmet expectation
+func (m *StorageRepositoryMock) MinimockStoreOwnedBlobInspect() {
+	for _, e := range m.StoreOwnedBlobMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to StorageRepositoryMock.StoreOwnedBlob with params: %#v", *e.params)
+		}
+	}
+
+	// if default expectation was set then invocations count should be greater than zero
+	if m.StoreOwnedBlobMock.defaultExpectation != nil && mm_atomic.LoadUint64(&m.afterStoreOwnedBlobCounter) < 1 {
+		if m.StoreOwnedBlobMock.defaultExpectation.params == nil {
+			m.t.Error("Expected call to StorageRepositoryMock.StoreOwnedBlob")
+		} else {
+			m.t.Errorf("Expected call to StorageRepositoryMock.StoreOwnedBlob with params: %#v", *m.StoreOwnedBlobMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcStoreOwnedBlob != nil && mm_atomic.LoadUint64(&m.afterStoreOwnedBlobCounter) < 1 {
+		m.t.Error("Expected call to StorageRepositoryMock.StoreOwnedBlob")
+	}
+}
+
 type mStorageRepositoryMockStorePart struct {
 	mock               *StorageRepositoryMock
 	defaultExpectation *StorageRepositoryMockStorePartExpectation
@@ -2094,6 +2322,8 @@ func (m *StorageRepositoryMock) MinimockFinish() {
 
 			m.MinimockStoreBlobInspect()
 
+			m.MinimockStoreOwnedBlobInspect()
+
 			m.MinimockStorePartInspect()
 			m.t.FailNow()
 		}
@@ -2127,5 +2357,6 @@ func (m *StorageRepositoryMock) minimockDone() bool {
 		m.MinimockRetrieveBlobDone() &&
 		m.MinimockRetrieveBlobRangeDone() &&
 		m.MinimockStoreBlobDone() &&
+		m.MinimockStoreOwnedBlobDone() &&
 		m.MinimockStorePartDone()
 }

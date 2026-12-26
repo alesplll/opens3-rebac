@@ -20,6 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	DataStorageService_StoreObject_FullMethodName             = "/opens3.storage.v1.DataStorageService/StoreObject"
+	DataStorageService_StoreOwnedObject_FullMethodName        = "/opens3.storage.v1.DataStorageService/StoreOwnedObject"
 	DataStorageService_RetrieveObject_FullMethodName          = "/opens3.storage.v1.DataStorageService/RetrieveObject"
 	DataStorageService_DeleteObject_FullMethodName            = "/opens3.storage.v1.DataStorageService/DeleteObject"
 	DataStorageService_InitiateMultipartUpload_FullMethodName = "/opens3.storage.v1.DataStorageService/InitiateMultipartUpload"
@@ -57,6 +58,10 @@ type DataStorageServiceClient interface {
 	// Возвращает blob_id (UUID) и MD5 для последующей регистрации в Metadata.
 	// Ошибки: RESOURCE_EXHAUSTED (недостаточно места), INTERNAL.
 	StoreObject(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[StoreObjectRequest, StoreObjectResponse], error)
+	// StoreOwnedObject сохраняет объект по UUID, заранее назначенному Gateway.
+	// В первом сообщении обязателен канонический ненулевой blob_id.
+	// Если blob_id уже занят, возвращает ALREADY_EXISTS.
+	StoreOwnedObject(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[StoreObjectRequest, StoreObjectResponse], error)
 	// RetrieveObject читает blob с диска и стримит байты в Gateway.
 	// Server-streaming: сервис отправляет файл чанками.
 	// Поддерживает range-запросы (для HTTP Range-заголовка).
@@ -110,9 +115,22 @@ func (c *dataStorageServiceClient) StoreObject(ctx context.Context, opts ...grpc
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type DataStorageService_StoreObjectClient = grpc.ClientStreamingClient[StoreObjectRequest, StoreObjectResponse]
 
+func (c *dataStorageServiceClient) StoreOwnedObject(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[StoreObjectRequest, StoreObjectResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &DataStorageService_ServiceDesc.Streams[1], DataStorageService_StoreOwnedObject_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[StoreObjectRequest, StoreObjectResponse]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type DataStorageService_StoreOwnedObjectClient = grpc.ClientStreamingClient[StoreObjectRequest, StoreObjectResponse]
+
 func (c *dataStorageServiceClient) RetrieveObject(ctx context.Context, in *RetrieveObjectRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[RetrieveObjectResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &DataStorageService_ServiceDesc.Streams[1], DataStorageService_RetrieveObject_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &DataStorageService_ServiceDesc.Streams[2], DataStorageService_RetrieveObject_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -151,7 +169,7 @@ func (c *dataStorageServiceClient) InitiateMultipartUpload(ctx context.Context, 
 
 func (c *dataStorageServiceClient) UploadPart(ctx context.Context, opts ...grpc.CallOption) (grpc.ClientStreamingClient[UploadPartRequest, UploadPartResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &DataStorageService_ServiceDesc.Streams[2], DataStorageService_UploadPart_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &DataStorageService_ServiceDesc.Streams[3], DataStorageService_UploadPart_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -220,6 +238,10 @@ type DataStorageServiceServer interface {
 	// Возвращает blob_id (UUID) и MD5 для последующей регистрации в Metadata.
 	// Ошибки: RESOURCE_EXHAUSTED (недостаточно места), INTERNAL.
 	StoreObject(grpc.ClientStreamingServer[StoreObjectRequest, StoreObjectResponse]) error
+	// StoreOwnedObject сохраняет объект по UUID, заранее назначенному Gateway.
+	// В первом сообщении обязателен канонический ненулевой blob_id.
+	// Если blob_id уже занят, возвращает ALREADY_EXISTS.
+	StoreOwnedObject(grpc.ClientStreamingServer[StoreObjectRequest, StoreObjectResponse]) error
 	// RetrieveObject читает blob с диска и стримит байты в Gateway.
 	// Server-streaming: сервис отправляет файл чанками.
 	// Поддерживает range-запросы (для HTTP Range-заголовка).
@@ -262,6 +284,9 @@ type UnimplementedDataStorageServiceServer struct{}
 
 func (UnimplementedDataStorageServiceServer) StoreObject(grpc.ClientStreamingServer[StoreObjectRequest, StoreObjectResponse]) error {
 	return status.Error(codes.Unimplemented, "method StoreObject not implemented")
+}
+func (UnimplementedDataStorageServiceServer) StoreOwnedObject(grpc.ClientStreamingServer[StoreObjectRequest, StoreObjectResponse]) error {
+	return status.Error(codes.Unimplemented, "method StoreOwnedObject not implemented")
 }
 func (UnimplementedDataStorageServiceServer) RetrieveObject(*RetrieveObjectRequest, grpc.ServerStreamingServer[RetrieveObjectResponse]) error {
 	return status.Error(codes.Unimplemented, "method RetrieveObject not implemented")
@@ -311,6 +336,13 @@ func _DataStorageService_StoreObject_Handler(srv interface{}, stream grpc.Server
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type DataStorageService_StoreObjectServer = grpc.ClientStreamingServer[StoreObjectRequest, StoreObjectResponse]
+
+func _DataStorageService_StoreOwnedObject_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(DataStorageServiceServer).StoreOwnedObject(&grpc.GenericServerStream[StoreObjectRequest, StoreObjectResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type DataStorageService_StoreOwnedObjectServer = grpc.ClientStreamingServer[StoreObjectRequest, StoreObjectResponse]
 
 func _DataStorageService_RetrieveObject_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(RetrieveObjectRequest)
@@ -452,6 +484,11 @@ var DataStorageService_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "StoreObject",
 			Handler:       _DataStorageService_StoreObject_Handler,
+			ClientStreams: true,
+		},
+		{
+			StreamName:    "StoreOwnedObject",
+			Handler:       _DataStorageService_StoreOwnedObject_Handler,
 			ClientStreams: true,
 		},
 		{
