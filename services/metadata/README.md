@@ -68,7 +68,10 @@ Wire-контракт: [metadata.proto](../../shared/api/metadata/v1/metadata.pr
 | `ListBuckets` | owner_id → список принадлежащих ему buckets |
 | `DeleteBucket` | внутренний вызов по имени для доверенных клиентов |
 | `DeleteOwnedBucket` | Gateway передаёт bucket_name, owner_id и bucket_id. Удалить можно только своё пустое поколение бакета |
-| `CreateObjectVersion` | bucket_name, bucket_id (из HeadBucket для Gateway), key, blob_id, size_bytes, etag, content_type → object_id, version_id |
+| `ResolveObjectAccess` | bucket_name + key + опциональный version_id либо object_id → bucket_id, owner_id, object_id, version_id |
+| `CreateOwnedObjectVersion` | Параметры CreateObjectVersion, обязательные bucket_id и owner_id, expected_object_id → object_id, version_id, created_at |
+| `DeleteOwnedObject` | Параметры DeleteObjectMeta, bucket_id, owner_id, expected_object_id → результат удаления |
+| `CreateObjectVersion` | bucket_name, bucket_id, key, blob_id, size_bytes, etag, content_type → object_id, version_id |
 | `GetObjectMeta` | bucket_name, key, необязательный version_id → blob_id и metadata |
 | `ListObjects` | bucket_name, prefix, continuation_token, max_keys, необязательная пара owner_id и bucket_id → объекты и следующий token |
 | `DeleteObjectMeta` | bucket_name + key + опциональный version_id → object_id, version_id, blob_id, delete_marker, success |
@@ -101,6 +104,14 @@ buckets (id, name UNIQUE, owner_id, versioning_enabled)
 `(object_id, version_number)`. RPC finalize/abort пока отсутствуют.
 
 ### Регистрация версии
+
+Gateway использует проверяемые операции `CreateOwnedObjectVersion` и `DeleteOwnedObject`.
+Metadata сверяет владельца и UUID бакета, затем блокирует строку ключа и сверяет
+её UUID в транзакции изменения. Пустой `expected_object_id` требует отсутствия
+ключа. В этом случае блокировка бакета исключает конкурентную вставку на время
+проверки и изменения. При конфликте загруженный, но неопубликованный blob попадает
+в очередь очистки. Прямые RPC без проверки владельца предназначены для доверенных
+внутренних вызовов. Обновляйте Metadata перед Gateway.
 
 Текущий `CreateObjectVersion` выполняет в одной READ COMMITTED транзакции:
 
