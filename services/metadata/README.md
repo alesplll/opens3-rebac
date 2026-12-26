@@ -68,7 +68,7 @@ Wire-контракт: [metadata.proto](../../shared/api/metadata/v1/metadata.pr
 | `ListBuckets` | owner_id → список принадлежащих ему buckets |
 | `DeleteBucket` | внутренний вызов по имени для доверенных клиентов |
 | `DeleteOwnedBucket` | Gateway передаёт bucket_name, owner_id и bucket_id. Удалить можно только своё пустое поколение бакета |
-| `ResolveObjectAccess` | bucket_name + key + опциональный version_id либо object_id → bucket_id, owner_id, object_id, version_id |
+| `ResolveObjectAccess` | bucket_name + key + опциональный version_id либо object_id → bucket_id, owner_id, object_id, version_id либо delete_marker_id и marker_modified_ms для маркера |
 | `CreateOwnedObjectVersion` | Параметры CreateObjectVersion, обязательные bucket_id и owner_id, expected_object_id → object_id, version_id, created_at |
 | `DeleteOwnedObject` | Параметры DeleteObjectMeta, bucket_id, owner_id, expected_object_id → результат удаления |
 | `CreateObjectVersion` | bucket_name, bucket_id, key, blob_id, size_bytes, etag, content_type → object_id, version_id |
