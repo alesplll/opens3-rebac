@@ -177,6 +177,10 @@ func (s *serviceProvider) ObjectService(ctx context.Context) service.ObjectServi
 	return s.objectService
 }
 
+func (s *serviceProvider) UploadHandler(ctx context.Context) metadatav1.UploadServiceServer {
+	return metadataHandler.NewUploadHandler(s.PGClient(ctx).DB(), s.TxManager(ctx), s.ObjectRepository(ctx), s.MetadataHandler(ctx))
+}
+
 func (s *serviceProvider) MetadataHandler(ctx context.Context) metadatav1.MetadataServiceServer {
 	if s.metadataHandler == nil {
 		s.metadataHandler = metadataHandler.NewHandler(
