@@ -20,7 +20,7 @@ import (
 func TestMetadataTimeoutThroughHTTP(t *testing.T) {
 	tests := []struct{ name, operation, method string }{
 		{name: "ResolveObjectAccess", operation: "ResolveObjectAccess", method: http.MethodPut},
-		{name: "CreateObjectVersion", operation: testkit.OpCreateObjectVersion, method: http.MethodPut},
+		{name: "BeginUpload", operation: "BeginUpload", method: http.MethodPut},
 		{name: "GetObjectMeta", operation: testkit.OpGetObjectMeta, method: http.MethodGet},
 	}
 	for _, tt := range tests {

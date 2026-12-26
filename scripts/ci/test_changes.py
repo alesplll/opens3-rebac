@@ -10,6 +10,7 @@ class SelectionTest(unittest.TestCase):
             (["services/auth/internal/login.go"], {"auth"}, {"auth"}),
             (["services/users/get_test.go"], {"users"}, set()),
             (["services/quota/tests/redis.rs", "Cargo.lock"], {"quota"}, {"quota"}),
+            (["shared/api/quota/v1/quota.proto"], {"quota", "gateway", "proto"}, {"quota", "gateway"}),
             (["services/gateway/tests/identity.py"], {"gateway"}, set()),
             (["shared/pkg/go-kit/logger/log.go"], GO, GO),
             (["shared/api/auth/v1/auth.proto"], {"auth", "gateway", "proto"}, {"auth", "gateway"}),

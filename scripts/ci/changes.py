@@ -13,7 +13,7 @@ CONSUMERS = {
     "authz": {"authz", "gateway"},
     "metadata": {"metadata", "gateway", "authz"},
     "storage": {"storage", "gateway"},
-    "quota": {"quota"},
+    "quota": {"quota", "gateway"},
 }
 
 

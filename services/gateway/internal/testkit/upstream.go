@@ -51,6 +51,7 @@ const (
 // or under the embedded mutex.
 type Upstream struct {
 	sync.Mutex
+	Upload            UploadState
 	Blobs             map[string][]byte
 	Meta              map[string]*metadatav1.GetObjectMetaResponse // by object key
 	StoreCount        int
@@ -113,6 +114,7 @@ func (u *Upstream) Stats() (blobs, versions int) {
 
 func (u *Upstream) Register(registrar grpc.ServiceRegistrar) {
 	metadatav1.RegisterMetadataServiceServer(registrar, &metadataServer{u: u})
+	u.registerUploads(registrar)
 	storagev1.RegisterDataStorageServiceServer(registrar, &storageServer{u: u})
 }
 
@@ -338,7 +340,10 @@ func (s *storageServer) StoreObject(stream storagev1.DataStorageService_StoreObj
 	}
 	s.u.Lock()
 	s.u.StoreCount++
-	blobID := fmt.Sprintf("blob-%d", s.u.StoreCount)
+	blobID := first.GetHeader().GetBlobId()
+	if blobID == "" {
+		blobID = fmt.Sprintf("blob-%d", s.u.StoreCount)
+	}
 	s.u.Blobs[blobID] = bytes.Clone(content.Bytes())
 	s.u.Unlock()
 	return stream.SendAndClose(&storagev1.StoreObjectResponse{BlobId: blobID, ChecksumMd5: fmt.Sprintf("%x", md5.Sum(content.Bytes()))})
