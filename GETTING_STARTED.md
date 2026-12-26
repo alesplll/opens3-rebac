@@ -37,7 +37,7 @@ docker compose --profile services ps -a
 Старый сервер игнорирует выбор версии при удалении.
 Neo4j запускается без скачивания плагинов. Для экспериментов с Graph Data Science задайте в окружении Compose `NEO4J_PLUGINS='["graph-data-science"]'`. Для этого нужен доступ к серверу плагинов.
 Kafka ожидает успешной проверки готовности ZooKeeper перед запуском.
-Автоматическая проверка PUT/GET/HEAD/DELETE: `make smoke-gateway` (создаёт свой тестовый bucket). Перед ручным PUT создайте бакет через `s3.create_bucket(Bucket=...)` по [примеру boto3](services/gateway/README.md#статический-ключ-администратора). Для загрузки объектов пока нужен ключ администратора.
+Автоматическая проверка PUT/GET/HEAD/DELETE: `make smoke-gateway` (создаёт свой тестовый bucket). Перед ручным PUT создайте бакет через `s3.create_bucket(Bucket=...)` по [примеру boto3](services/gateway/README.md#статический-ключ-администратора). Подпишите загрузку ключом владельца бакета. Подойдёт и временный ключ из Auth.
 Владелец бакета может вызвать [ListObjectsV2](services/gateway/README.md#список-объектов) через boto3.
 Объекты доступны по `/{bucket}/{key}`. `make up-gateway` создаёт `.gateway.env` и `.auth.local.env` автоматически. При прямом запуске Compose сначала выполните `make gateway-keys`. Без секретов JWT сервис Auth не стартует. [Проверка входа пользователя](services/gateway/README.md#временные-ключи-пользователя) использует локальные порты Users и Auth. Без ключей `/readyz` вернёт 503. Не публикуйте файлы или вывод `docker compose config` с секретами.
 

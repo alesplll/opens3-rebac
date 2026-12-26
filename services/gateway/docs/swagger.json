@@ -69,7 +69,7 @@
                     },
                     {
                         "type": "string",
-                        "description": "Version UUID",
+                        "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
                     }
@@ -117,7 +117,7 @@
                 }
             },
             "put": {
-                "description": "Requires administrator SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.",
+                "description": "Requires bucket owner SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.",
                 "consumes": [
                     "application/octet-stream"
                 ],
@@ -175,6 +175,9 @@
                             "type": "string"
                         }
                     },
+                    "409": {
+                        "description": "Conflict"
+                    },
                     "502": {
                         "description": "Bad Gateway",
                         "schema": {
@@ -223,7 +226,7 @@
                     },
                     {
                         "type": "string",
-                        "description": "Version UUID",
+                        "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
                     }
@@ -268,7 +271,7 @@
                     },
                     {
                         "type": "string",
-                        "description": "Version UUID",
+                        "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
                     }
@@ -526,7 +529,7 @@
                     },
                     {
                         "type": "string",
-                        "description": "Version UUID",
+                        "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
                     }
@@ -574,7 +577,7 @@
                 }
             },
             "put": {
-                "description": "Requires administrator SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.",
+                "description": "Requires bucket owner SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.",
                 "consumes": [
                     "application/octet-stream"
                 ],
@@ -632,6 +635,9 @@
                             "type": "string"
                         }
                     },
+                    "409": {
+                        "description": "Conflict"
+                    },
                     "502": {
                         "description": "Bad Gateway",
                         "schema": {
@@ -680,7 +686,7 @@
                     },
                     {
                         "type": "string",
-                        "description": "Version UUID",
+                        "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
                     }
@@ -725,7 +731,7 @@
                     },
                     {
                         "type": "string",
-                        "description": "Version UUID",
+                        "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
                     }

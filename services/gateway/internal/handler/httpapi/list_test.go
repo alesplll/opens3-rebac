@@ -44,7 +44,7 @@ func TestListObjectsV2Owner(t *testing.T) {
 		}
 		return &meta.ListObjectsResponse{BucketId: id, IsTruncated: true, NextContinuationToken: last, Objects: []*meta.ObjectInfo{{Key: last, Etag: "abc", SizeBytes: 42, LastModified: 123}}}, nil
 	}
-	h := httpapi.NewGateway(nil, meta.NewMetadataServiceClient(u.Dial(t)), sigv4.Keys{owner.ID: owner, other.ID: other}, nil, nil, nil, 1)
+	h := httpapi.NewGateway(nil, meta.NewMetadataServiceClient(u.Dial(t)), sigv4.Keys{owner.ID: owner, other.ID: other}, nil, nil, nil, 1, time.Second)
 	const path = "/fixture/?list-type=2&max-keys=1&prefix=фото/&encoding-type=url"
 	rec := listRequest(t, h, owner, path)
 	require.Equal(t, 200, rec.Code, rec.Body.String())
@@ -104,7 +104,7 @@ func TestListObjectsV2Boundaries(t *testing.T) {
 			u.ListPage = func(*meta.ListObjectsRequest) (*meta.ListObjectsResponse, error) {
 				return &meta.ListObjectsResponse{}, nil
 			}
-			h := httpapi.NewGateway(nil, meta.NewMetadataServiceClient(u.Dial(t)), sigv4.Keys{key.ID: key}, nil, nil, nil, 1)
+			h := httpapi.NewGateway(nil, meta.NewMetadataServiceClient(u.Dial(t)), sigv4.Keys{key.ID: key}, nil, nil, nil, 1, time.Second)
 			rec := listRequest(t, h, key, tc.path)
 			require.Equal(t, tc.want, rec.Code, rec.Body.String())
 		})

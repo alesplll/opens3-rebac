@@ -134,6 +134,11 @@ def check_buckets(owner, guest):
     assert bucket in names(guest) and bucket not in names(owner)
     denied(owner.delete_bucket, args)
     assert not listed_keys(guest.list_objects_v2(**args))
+    guest.put_object(**obj, Body=b"private")
+    denied(owner.get_object, obj)
+    denied(owner.put_object, obj, Body=b"overwrite")
+    denied(owner.delete_object, obj)
+    guest.delete_object(**obj)
     guest.delete_bucket(**args)
     assert bucket not in names(guest)
     print("PASS boto3 bucket creation, ownership, nonempty delete, name reuse and listing")
@@ -148,6 +153,17 @@ def main(bucket):
     special = dict(Bucket=bucket, Key=obj["Key"] + "/путь +%.txt")
     denied(guest.list_objects_v2, dict(Bucket=bucket))
     denied(guest.put_object, obj, Body=b"new")
+    history = dict(Bucket=f"{bucket}-versioned", Key=f"history/{uuid4()}")
+    old = owner.put_object(**history, Body=b"old")["VersionId"]
+    owner.put_object(**history, Body=b"current")
+    history_id = owner.head_object(**history)["ResponseMetadata"]["HTTPHeaders"]["x-grask-object-id"]
+    history_grant = f"/_grask/grants/{history_id}/{reader['user']}"
+    signed(admin, "PUT", history_grant, 204)
+    assert guest.get_object(**history)["Body"].read() == b"current"
+    assert owner.get_object(**history, VersionId=old)["Body"].read() == b"old"
+    denied(guest.get_object, history, VersionId=old)
+    denied(guest.delete_object, history, VersionId=old)
+    signed(admin, "DELETE", history_grant, 204)
     owner.put_object(**obj, Body=b"data")
     owner.put_object(**special, Body=b"special")
     assert owner.get_object(**special)["Body"].read() == b"special"

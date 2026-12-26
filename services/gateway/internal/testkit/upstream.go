@@ -97,7 +97,7 @@ func (u *Upstream) Seed(key string, data []byte) {
 	defer u.Unlock()
 	blobID := "seed-" + key
 	u.Blobs[blobID] = data
-	u.Meta[key] = &metadatav1.GetObjectMetaResponse{BlobId: blobID, VersionId: "version-1", SizeBytes: int64(len(data))}
+	u.Meta[key] = &metadatav1.GetObjectMetaResponse{BlobId: blobID, ObjectId: uuid.NewString(), VersionId: uuid.NewString(), SizeBytes: int64(len(data))}
 }
 
 // Stats returns the number of stored blobs and published versions.
@@ -262,7 +262,7 @@ func (s *metadataServer) ListObjects(ctx context.Context, req *metadatav1.ListOb
 	return s.u.ListPage(req)
 }
 
-func (s *metadataServer) CreateObjectVersion(ctx context.Context, req *metadatav1.CreateObjectVersionRequest) (*metadatav1.CreateObjectVersionResponse, error) {
+func (s *metadataServer) CreateOwnedObjectVersion(ctx context.Context, req *metadatav1.CreateObjectVersionRequest) (*metadatav1.CreateObjectVersionResponse, error) {
 	if err := s.hook(ctx, OpCreateObjectVersion); err != nil {
 		return nil, err
 	}
@@ -292,7 +292,7 @@ func (s *metadataServer) GetObjectMeta(ctx context.Context, req *metadatav1.GetO
 	s.u.Lock()
 	defer s.u.Unlock()
 	b := s.u.bucket(req.GetBucketName())
-	if b == nil || b.objects[req.GetKey()] == nil {
+	if b == nil || b.objects[req.GetKey()] == nil || (req.VersionId != "" && b.objects[req.Key].VersionId != req.VersionId) {
 		return nil, status.Error(codes.NotFound, "object not found")
 	}
 	return b.objects[req.GetKey()], nil
@@ -366,4 +366,26 @@ func (s *storageServer) RetrieveObject(req *storagev1.RetrieveObjectRequest, str
 		}
 	}
 	return s.u.FailRetrieve
+}
+
+func (s *metadataServer) ResolveObjectAccess(ctx context.Context, req *metadatav1.ResolveObjectAccessRequest) (*metadatav1.ResolveObjectAccessResponse, error) {
+	if err := s.hook(ctx, "ResolveObjectAccess"); err != nil {
+		return nil, err
+	}
+	s.u.Lock()
+	defer s.u.Unlock()
+	b := s.u.bucket(req.BucketName)
+	if req.ObjectId != "" {
+		for _, o := range s.u.Meta {
+			if o.ObjectId == req.ObjectId {
+				return &metadatav1.ResolveObjectAccessResponse{BucketId: s.u.BucketID, OwnerId: s.u.OwnerID, ObjectId: o.ObjectId, VersionId: o.VersionId}, nil
+			}
+		}
+		return nil, status.Error(codes.NotFound, "unknown object")
+	}
+	if b == nil {
+		return nil, status.Error(codes.NotFound, "unknown bucket")
+	}
+	o := b.objects[req.Key]
+	return &metadatav1.ResolveObjectAccessResponse{BucketId: b.info.BucketId, OwnerId: b.info.OwnerId, ObjectId: o.GetObjectId(), VersionId: o.GetVersionId()}, nil
 }

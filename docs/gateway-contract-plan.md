@@ -1,7 +1,7 @@
 # Gateway: проект политики доступа и событий
 
 В #51 выбран SigV4. [Действующая таблица операций Gateway](../services/gateway/README.md#подпись-и-права)
-описывает локальные ключи, проверку READ по UUID поколения и права администратора.
+описывает статические и временные ключи, проверку READ по UUID поколения и права владельца (#78).
 В #55 Gateway проверяет владельца по UUID из ключа. Удаление бакета и запись в PostgreSQL outbox атомарны.
 Ниже приведён проект расширения политики от 11 сентября 2026 года. Сведения о
 событиях отражают состояние на ту дату, до реализации очистки в #56.
@@ -9,31 +9,30 @@
 ## Границы ответственности
 
 - Gateway аутентифицирует клиента, выводит identity и управляет запросом.
-- Auth проверяет credentials через Users и выпускает JWT; ValidateToken возвращает
-  Empty, поэтому передачу подтверждённой identity ещё нужно согласовать.
+- Auth проверяет credentials через Users и выпускает JWT; GetIdentity возвращает UUID пользователя и срок действия токена.
 - AuthZ принимает subject/action/resource, но не проверяет полномочия вызывающего
   WriteTuple/DeleteTuple. Gateway обязан защищать операции изменения графа.
 - Quota резервирует расход до записи; повторное положительное начисление запрещено.
 - Storage фиксирует байты, Metadata — видимую версию; общий success barrier
   проходит после обоих шагов.
 
-Для интеграции с Auth нужно связать ключи SigV4 с подтверждённым UUID пользователя.
+В #77 Gateway получил UUID пользователя через Auth.GetIdentity.
 
 ## Предлагаемый mapping операций
 
 Все subject берутся из подтверждённой identity, а не из произвольного тела запроса.
-Таблица — единое предложение; при принятии policy обновляются код, тесты и схемы.
+Таблица ниже описывает возможное делегирование дополнительных прав. В #78 владелец определяется по Metadata, делегируется только READ текущего объекта.
 
 | Операция | Ресурс | Предлагаемая проверка | Дополнительное условие |
 |---|---|---|---|
 | GetObject / HeadObject | `object:<metadata_object_uuid>` | READ | читать конкретную committed version |
-| ListObjects / HeadBucket | `bucket:<name>` | READ | не подменять object-проверкой |
-| Новый PutObject | `bucket:<name>` | CREATE | ресурс нового object ещё не существует |
+| ListObjects / HeadBucket | `bucket:<bucket_uuid>` | READ | не подменять object-проверкой |
+| Новый PutObject | `bucket:<bucket_uuid>` | CREATE | ресурс нового object ещё не существует |
 | Overwrite | `object:<metadata_object_uuid>` | WRITE | смена current pointer после Storage commit |
 | CreateBucket | ещё нет bucket | authenticated account policy | reserve bucket quota; без Check на вымышленном ресурсе |
 | ListBuckets | учётная запись | authenticated identity | owner_id из identity, не произвольный request |
 | DeleteObject | `object:<metadata_object_uuid>` | DELETE | отдельно выбрать unversioned/delete marker/permanent version delete |
-| DeleteBucket | `bucket:<name>` | ADMIN | lifecycle emptiness и запрет гонки с новыми записями |
+| DeleteBucket | `bucket:<bucket_uuid>` | ADMIN | lifecycle emptiness и запрет гонки с новыми записями |
 | Initiate multipart | bucket при новом key, object при overwrite | CREATE / WRITE соответственно | durable связь upload с key и initiator |
 | UploadPart / Complete | ресурс, сохранённый в upload intent | повторная CREATE / WRITE по типу загрузки | проверить initiator и допустимое состояние upload |
 | Abort multipart | ресурс из upload intent | initiator с правами на загрузку либо ADMIN | не отменять committed результат |

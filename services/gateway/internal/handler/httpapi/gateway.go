@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/alesplll/grask/services/gateway/internal/model"
 	"github.com/alesplll/grask/services/gateway/internal/service"
 	"github.com/alesplll/grask/services/gateway/internal/sigv4"
 	authv1 "github.com/alesplll/grask/shared/pkg/go/auth/v1"
@@ -21,21 +22,22 @@ import (
 )
 
 type Gateway struct {
-	catalog     metadatav1.MetadataServiceClient
-	cursorKey   []byte
-	auth        authv1.AuthV1Client
-	sessions    *sigv4.Sessions
-	objects     service.ObjectService
-	routes      http.Handler
-	keys        sigv4.Keys
-	permissions authz.PermissionServiceClient
-	ready       func(context.Context) bool
-	limit       int64
+	catalog        metadatav1.MetadataServiceClient
+	cursorKey      []byte
+	auth           authv1.AuthV1Client
+	sessions       *sigv4.Sessions
+	objects        service.ObjectService
+	routes         http.Handler
+	keys           sigv4.Keys
+	permissions    authz.PermissionServiceClient
+	ready          func(context.Context) bool
+	limit          int64
+	catalogTimeout time.Duration
 }
 
-func NewGateway(objects service.ObjectService, catalog metadatav1.MetadataServiceClient, keys sigv4.Keys, auth authv1.AuthV1Client, permissions authz.PermissionServiceClient, ready func(context.Context) bool, limit int64) http.Handler {
+func NewGateway(objects service.ObjectService, catalog metadatav1.MetadataServiceClient, keys sigv4.Keys, auth authv1.AuthV1Client, permissions authz.PermissionServiceClient, ready func(context.Context) bool, limit int64, timeout time.Duration) http.Handler {
 	return &Gateway{
-		catalog: catalog, cursorKey: []byte(rand.Text()),
+		catalog: catalog, catalogTimeout: timeout, cursorKey: []byte(rand.Text()),
 		auth: auth, sessions: sigv4.NewSessions(), keys: keys, permissions: permissions,
 		objects: objects, routes: newHandler(objects, limit), ready: ready, limit: limit,
 	}
@@ -139,23 +141,42 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	r.URL.RawQuery = q.Encode()
-	if _, ok := versionParam(w, r); !ok {
+	version, ok := versionParam(w, r)
+	if !ok {
 		return
 	}
 	switch r.Method {
-	case http.MethodGet, http.MethodHead:
-		if !key.Admin && !g.allowRead(w, r, key.User, bucket, name) {
-			return
-		}
-	case http.MethodPut, http.MethodDelete:
-		if !key.Admin {
-			fail(w, r, 403, "AccessDenied")
-			return
-		}
+	case http.MethodGet, http.MethodHead, http.MethodPut, http.MethodDelete:
 	default:
 		w.Header().Set("Allow", "GET, HEAD, PUT, DELETE")
 		fail(w, r, 405, "MethodNotAllowed")
 		return
+	}
+	if !validID(key.User) {
+		fail(w, r, 403, "AccessDenied")
+		return
+	}
+	a := g.resolve(w, r, &metadatav1.ResolveObjectAccessRequest{BucketName: bucket, Key: name, VersionId: version})
+	if a == nil {
+		return
+	}
+	owner := a.OwnerId == key.User
+	if r.Method == http.MethodGet || r.Method == http.MethodHead {
+		if !owner && !g.allowRead(w, r, key.User, a) {
+			return
+		}
+		if a.VersionId == "" {
+			writeObjectError(w, r, status.Error(codes.NotFound, "version not found"))
+			return
+		}
+		// Pin the exact version, including for owners. Never re-resolve the latest key after Check.
+		r.URL.RawQuery = url.Values{"versionId": {a.VersionId}}.Encode()
+	} else {
+		if !owner {
+			fail(w, r, 403, "AccessDenied")
+			return
+		}
+		r = r.WithContext(model.WithWriteScope(r.Context(), model.WriteScope{BucketID: a.BucketId, OwnerID: key.User, ObjectID: a.ObjectId}))
 	}
 	if r.Method == http.MethodPut {
 		if r.ContentLength > g.limit {
@@ -171,29 +192,39 @@ func emptyPayload(r *http.Request) bool {
 	return r.ContentLength == 0 && r.Header.Get("X-Amz-Content-Sha256") == sigv4.EmptyHash
 }
 
-// Readers may access only the current object. Pin the version selected before
-// Check, so a concurrent delete and re-create cannot redirect the read.
-func (g *Gateway) allowRead(w http.ResponseWriter, r *http.Request, user, bucket, name string) bool {
-	if r.URL.Query().Has("versionId") {
-		fail(w, r, 403, "AccessDenied")
-		return false
-	}
-	meta, err := g.objects.Head(r.Context(), bucket, name, "")
-	if status.Code(err) == codes.NotFound {
-		fail(w, r, 403, "AccessDenied")
-		return false
-	}
+func (g *Gateway) resolve(w http.ResponseWriter, r *http.Request, req *metadatav1.ResolveObjectAccessRequest) *metadatav1.ResolveObjectAccessResponse {
+	ctx, cancel := context.WithTimeout(r.Context(), g.catalogTimeout)
+	defer cancel()
+	a, err := g.catalog.ResolveObjectAccess(ctx, req)
 	if err != nil {
-		writeServiceError(w, r, err)
-		return false
+		if status.Code(err) == codes.ResourceExhausted {
+			fail(w, r, 503, "ServiceUnavailable")
+			return nil
+		}
+		if req.ObjectId != "" && status.Code(err) == codes.NotFound {
+			fail(w, r, 403, "AccessDenied")
+		} else {
+			writeServiceError(w, r, err)
+		}
+		return nil
 	}
-	if !validID(meta.ObjectID) || !validID(meta.VersionID) {
+	if !validID(a.GetOwnerId()) || !validID(a.GetBucketId()) || (a.ObjectId != "" && !validID(a.ObjectId)) ||
+		(a.VersionId != "" && (!validID(a.VersionId) || a.ObjectId == "")) || (req.ObjectId != "" && req.ObjectId != a.ObjectId) ||
+		(req.VersionId != "" && a.VersionId != "" && !strings.EqualFold(req.VersionId, a.VersionId)) {
 		fail(w, r, 502, "InternalError")
+		return nil
+	}
+	return a
+}
+
+func (g *Gateway) allowRead(w http.ResponseWriter, r *http.Request, user string, a *metadatav1.ResolveObjectAccessResponse) bool {
+	if r.URL.Query().Has("versionId") || a.VersionId == "" {
+		fail(w, r, 403, "AccessDenied")
 		return false
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)
 	defer cancel()
-	result, err := g.permissions.Check(ctx, &authz.CheckRequest{Subject: "user:" + user, Object: "object:" + meta.ObjectID, Action: authz.Action_ACTION_READ})
+	result, err := g.permissions.Check(ctx, &authz.CheckRequest{Subject: "user:" + user, Object: "object:" + a.ObjectId, Action: authz.Action_ACTION_READ})
 	if err != nil {
 		fail(w, r, 503, "ServiceUnavailable")
 		return false
@@ -202,7 +233,7 @@ func (g *Gateway) allowRead(w http.ResponseWriter, r *http.Request, user, bucket
 		fail(w, r, 403, "AccessDenied")
 		return false
 	}
-	r.URL.RawQuery = url.Values{"versionId": {meta.VersionID}}.Encode()
+
 	return true
 }
 
@@ -214,7 +245,7 @@ func validID(s string) bool {
 // The signed control route exposes a single relation and permission level.
 // No caller-controlled actor, wildcard resource or arbitrary tuple is accepted.
 func (g *Gateway) manage(w http.ResponseWriter, r *http.Request, k sigv4.Key) {
-	if !k.Admin {
+	if !validID(k.User) {
 		fail(w, r, 403, "AccessDenied")
 		return
 	}
@@ -222,6 +253,14 @@ func (g *Gateway) manage(w http.ResponseWriter, r *http.Request, k sigv4.Key) {
 	object, user, _ := strings.Cut(path, "/")
 	if !ok || !validID(object) || !validID(user) || r.URL.RawQuery != "" || !emptyPayload(r) {
 		fail(w, r, 400, "InvalidRequest")
+		return
+	}
+	a := g.resolve(w, r, &metadatav1.ResolveObjectAccessRequest{ObjectId: object})
+	if a == nil {
+		return
+	}
+	if a.OwnerId != k.User || (r.Method == http.MethodPut && a.VersionId == "") {
+		fail(w, r, 403, "AccessDenied")
 		return
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 3*time.Second)

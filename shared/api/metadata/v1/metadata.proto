@@ -49,6 +49,11 @@ service MetadataService {
 
   // ─── Object Management ────────────────────────────────────────────────────
 
+  // Separate methods ensure an older server cannot silently ignore ownership guards.
+  rpc ResolveObjectAccess(ResolveObjectAccessRequest) returns (ResolveObjectAccessResponse);
+  rpc CreateOwnedObjectVersion(CreateObjectVersionRequest) returns (CreateObjectVersionResponse);
+  rpc DeleteOwnedObject(DeleteObjectMetaRequest) returns (DeleteObjectMetaResponse);
+
   // CreateObjectVersion регистрирует новую committed-версию объекта после того,
   // как Storage уже сохранил blob. Текущая реализация сразу обновляет current_version_id.
   // Полный pending/finalize flow через pending_version_id ещё не реализован.
@@ -149,6 +154,21 @@ message HeadBucketResponse {
 
 // ─── Object ───────────────────────────────────────────────────────────────────
 
+message ResolveObjectAccessRequest {
+  // Select either bucket_name + key (+ optional version_id), or object_id alone.
+  string bucket_name = 1;
+  string key = 2;
+  string version_id = 3;
+  string object_id = 4;
+}
+
+message ResolveObjectAccessResponse {
+  string bucket_id = 1;
+  string owner_id = 2;
+  string object_id = 3; // Empty if the key does not exist.
+  string version_id = 4; // Empty if the selected version is not readable.
+}
+
 message CreateObjectVersionRequest {
   string bucket_name  = 1; // Имя бакета
   string key          = 2; // S3 ключ объекта (напр. "2024/january/cat.jpg")
@@ -158,6 +178,8 @@ message CreateObjectVersionRequest {
   string content_type = 6; // MIME тип (напр. "image/jpeg")
   // Bucket observed before streaming to Storage. Never attach a delayed PUT to a replacement.
   string bucket_id = 7;
+  string owner_id = 8;
+  string expected_object_id = 9; // Empty requires an absent key on guarded writes.
 }
 
 message CreateObjectVersionResponse {
@@ -185,6 +207,9 @@ message GetObjectMetaResponse {
 }
 
 message DeleteObjectMetaRequest {
+  string bucket_id = 4;
+  string owner_id = 5;
+  string expected_object_id = 6; // Empty requires an absent key on guarded deletes.
   string version_id = 3; // UUID для окончательного удаления одной версии.
   string bucket_name = 1;
   string key         = 2;

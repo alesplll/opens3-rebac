@@ -22,6 +22,56 @@ def rejected(token, expected):
     raise AssertionError("Unexpected token acceptance")
 
 
+def check_owner(reader_key):
+    email, password = f"{uuid4()}@example.com", secrets.token_hex(18) + "Pr!9"
+    uid = create_user("Bucket Owner", email, password)
+    session = Session()
+    session.login(email, password)
+    try:
+        key = credentials(session.access_token())
+        assert key["user"] == uid and not key["admin"]
+        owner, reader = client(key), client(reader_key)
+        args = dict(Bucket=f"grask-owned-{uuid4()}")
+        obj = dict(args, Key="private/report.txt")
+        owner.create_bucket(**args)
+        owner.put_object(**obj, Body=b"first")
+        oid = owner.head_object(**obj)["ResponseMetadata"]["HTTPHeaders"]["x-grask-object-id"]
+        grant = f"/_grask/grants/{oid}/{reader_key['user']}"
+        denied(reader.get_object, obj)
+        signed(key, "PUT", grant, 204)
+        assert reader.get_object(**obj)["Body"].read() == b"first"
+        version = owner.put_object(**obj, Body=b"second")["VersionId"]
+        assert reader.head_object(**obj)["ContentLength"] == 6
+        assert reader.get_object(**obj)["Body"].read() == b"second"
+        assert owner.get_object(**obj, VersionId=version)["Body"].read() == b"second"
+        denied(reader.get_object, obj, VersionId=version)
+        denied(reader.head_object, obj, "403", VersionId=version)
+        denied(reader.put_object, obj, Body=b"overwrite")
+        denied(reader.delete_object, obj)
+        signed(reader_key, "PUT", f"/_grask/grants/{oid}/{uuid4()}", 403)
+        signed(reader_key, "DELETE", grant, 403)
+        assert reader.get_object(**obj)["Body"].read() == b"second"
+        signed(key, "DELETE", grant, 204)
+        denied(reader.get_object, obj)
+        signed(key, "PUT", grant, 204)
+        owner.delete_object(**obj)
+        owner.put_object(**obj, Body=b"replacement")
+        denied(reader.get_object, obj)
+        signed(key, "PUT", grant, 403)
+        owner.delete_object(**obj)
+        owner.delete_bucket(**args)
+        reader.create_bucket(**args)
+        reader.put_object(**obj, Body=b"other owner")
+        denied(owner.get_object, obj)
+        denied(owner.delete_object, obj)
+        reader.delete_object(**obj)
+        reader.delete_bucket(**args)
+        session.logout()
+    finally:
+        session.close()
+    print("PASS two account owners, READ, immediate revoke, object and bucket reuse")
+
+
 def run(bucket):
     assert bucket.startswith("gateway-smoke-")
     email, password = f"{uuid4()}@example.com", secrets.token_hex(18) + "Pr!9"
@@ -38,7 +88,9 @@ def run(bucket):
         access = session.access_token()
         first = credentials(access)
         assert first["user"] == uid and not first["admin"] and first["expires_at"] > time.time()
-        guest = client(credentials(access))
+        reader_key = credentials(access)
+        check_owner(reader_key)
+        guest = client(reader_key)
         owner = client(admin)
         obj = dict(Bucket=bucket, Key=f"identity/{uuid4()}")
         denied(client(first).get_object, obj, "InvalidAccessKeyId")

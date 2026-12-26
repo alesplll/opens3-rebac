@@ -52,7 +52,7 @@ func TestCredentialExchange(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			c := &identityClient{code: tt.code}
-			h := httpapi.NewGateway(nil, nil, nil, c, nil, nil, 1)
+			h := httpapi.NewGateway(nil, nil, nil, c, nil, nil, 1, time.Second)
 			r := httptest.NewRequest("POST", "/_grask/credentials"+tt.query, strings.NewReader(tt.body))
 			r.Header.Set("Authorization", tt.token)
 			if tt.header != "" {

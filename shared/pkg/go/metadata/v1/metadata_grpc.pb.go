@@ -19,17 +19,20 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MetadataService_CreateBucket_FullMethodName        = "/opens3.metadata.v1.MetadataService/CreateBucket"
-	MetadataService_DeleteBucket_FullMethodName        = "/opens3.metadata.v1.MetadataService/DeleteBucket"
-	MetadataService_DeleteOwnedBucket_FullMethodName   = "/opens3.metadata.v1.MetadataService/DeleteOwnedBucket"
-	MetadataService_GetBucket_FullMethodName           = "/opens3.metadata.v1.MetadataService/GetBucket"
-	MetadataService_ListBuckets_FullMethodName         = "/opens3.metadata.v1.MetadataService/ListBuckets"
-	MetadataService_HeadBucket_FullMethodName          = "/opens3.metadata.v1.MetadataService/HeadBucket"
-	MetadataService_CreateObjectVersion_FullMethodName = "/opens3.metadata.v1.MetadataService/CreateObjectVersion"
-	MetadataService_GetObjectMeta_FullMethodName       = "/opens3.metadata.v1.MetadataService/GetObjectMeta"
-	MetadataService_DeleteObjectMeta_FullMethodName    = "/opens3.metadata.v1.MetadataService/DeleteObjectMeta"
-	MetadataService_ListObjects_FullMethodName         = "/opens3.metadata.v1.MetadataService/ListObjects"
-	MetadataService_HealthCheck_FullMethodName         = "/opens3.metadata.v1.MetadataService/HealthCheck"
+	MetadataService_CreateBucket_FullMethodName             = "/opens3.metadata.v1.MetadataService/CreateBucket"
+	MetadataService_DeleteBucket_FullMethodName             = "/opens3.metadata.v1.MetadataService/DeleteBucket"
+	MetadataService_DeleteOwnedBucket_FullMethodName        = "/opens3.metadata.v1.MetadataService/DeleteOwnedBucket"
+	MetadataService_GetBucket_FullMethodName                = "/opens3.metadata.v1.MetadataService/GetBucket"
+	MetadataService_ListBuckets_FullMethodName              = "/opens3.metadata.v1.MetadataService/ListBuckets"
+	MetadataService_HeadBucket_FullMethodName               = "/opens3.metadata.v1.MetadataService/HeadBucket"
+	MetadataService_ResolveObjectAccess_FullMethodName      = "/opens3.metadata.v1.MetadataService/ResolveObjectAccess"
+	MetadataService_CreateOwnedObjectVersion_FullMethodName = "/opens3.metadata.v1.MetadataService/CreateOwnedObjectVersion"
+	MetadataService_DeleteOwnedObject_FullMethodName        = "/opens3.metadata.v1.MetadataService/DeleteOwnedObject"
+	MetadataService_CreateObjectVersion_FullMethodName      = "/opens3.metadata.v1.MetadataService/CreateObjectVersion"
+	MetadataService_GetObjectMeta_FullMethodName            = "/opens3.metadata.v1.MetadataService/GetObjectMeta"
+	MetadataService_DeleteObjectMeta_FullMethodName         = "/opens3.metadata.v1.MetadataService/DeleteObjectMeta"
+	MetadataService_ListObjects_FullMethodName              = "/opens3.metadata.v1.MetadataService/ListObjects"
+	MetadataService_HealthCheck_FullMethodName              = "/opens3.metadata.v1.MetadataService/HealthCheck"
 )
 
 // MetadataServiceClient is the client API for MetadataService service.
@@ -74,6 +77,10 @@ type MetadataServiceClient interface {
 	ListBuckets(ctx context.Context, in *ListBucketsRequest, opts ...grpc.CallOption) (*ListBucketsResponse, error)
 	// HeadBucket проверяет, существует ли бакет (для S3 HEAD /{bucket}).
 	HeadBucket(ctx context.Context, in *HeadBucketRequest, opts ...grpc.CallOption) (*HeadBucketResponse, error)
+	// Separate methods ensure an older server cannot silently ignore ownership guards.
+	ResolveObjectAccess(ctx context.Context, in *ResolveObjectAccessRequest, opts ...grpc.CallOption) (*ResolveObjectAccessResponse, error)
+	CreateOwnedObjectVersion(ctx context.Context, in *CreateObjectVersionRequest, opts ...grpc.CallOption) (*CreateObjectVersionResponse, error)
+	DeleteOwnedObject(ctx context.Context, in *DeleteObjectMetaRequest, opts ...grpc.CallOption) (*DeleteObjectMetaResponse, error)
 	// CreateObjectVersion регистрирует новую committed-версию объекта после того,
 	// как Storage уже сохранил blob. Текущая реализация сразу обновляет current_version_id.
 	// Полный pending/finalize flow через pending_version_id ещё не реализован.
@@ -159,6 +166,36 @@ func (c *metadataServiceClient) HeadBucket(ctx context.Context, in *HeadBucketRe
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(HeadBucketResponse)
 	err := c.cc.Invoke(ctx, MetadataService_HeadBucket_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *metadataServiceClient) ResolveObjectAccess(ctx context.Context, in *ResolveObjectAccessRequest, opts ...grpc.CallOption) (*ResolveObjectAccessResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResolveObjectAccessResponse)
+	err := c.cc.Invoke(ctx, MetadataService_ResolveObjectAccess_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *metadataServiceClient) CreateOwnedObjectVersion(ctx context.Context, in *CreateObjectVersionRequest, opts ...grpc.CallOption) (*CreateObjectVersionResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateObjectVersionResponse)
+	err := c.cc.Invoke(ctx, MetadataService_CreateOwnedObjectVersion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *metadataServiceClient) DeleteOwnedObject(ctx context.Context, in *DeleteObjectMetaRequest, opts ...grpc.CallOption) (*DeleteObjectMetaResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteObjectMetaResponse)
+	err := c.cc.Invoke(ctx, MetadataService_DeleteOwnedObject_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -257,6 +294,10 @@ type MetadataServiceServer interface {
 	ListBuckets(context.Context, *ListBucketsRequest) (*ListBucketsResponse, error)
 	// HeadBucket проверяет, существует ли бакет (для S3 HEAD /{bucket}).
 	HeadBucket(context.Context, *HeadBucketRequest) (*HeadBucketResponse, error)
+	// Separate methods ensure an older server cannot silently ignore ownership guards.
+	ResolveObjectAccess(context.Context, *ResolveObjectAccessRequest) (*ResolveObjectAccessResponse, error)
+	CreateOwnedObjectVersion(context.Context, *CreateObjectVersionRequest) (*CreateObjectVersionResponse, error)
+	DeleteOwnedObject(context.Context, *DeleteObjectMetaRequest) (*DeleteObjectMetaResponse, error)
 	// CreateObjectVersion регистрирует новую committed-версию объекта после того,
 	// как Storage уже сохранил blob. Текущая реализация сразу обновляет current_version_id.
 	// Полный pending/finalize flow через pending_version_id ещё не реализован.
@@ -305,6 +346,15 @@ func (UnimplementedMetadataServiceServer) ListBuckets(context.Context, *ListBuck
 }
 func (UnimplementedMetadataServiceServer) HeadBucket(context.Context, *HeadBucketRequest) (*HeadBucketResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method HeadBucket not implemented")
+}
+func (UnimplementedMetadataServiceServer) ResolveObjectAccess(context.Context, *ResolveObjectAccessRequest) (*ResolveObjectAccessResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResolveObjectAccess not implemented")
+}
+func (UnimplementedMetadataServiceServer) CreateOwnedObjectVersion(context.Context, *CreateObjectVersionRequest) (*CreateObjectVersionResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateOwnedObjectVersion not implemented")
+}
+func (UnimplementedMetadataServiceServer) DeleteOwnedObject(context.Context, *DeleteObjectMetaRequest) (*DeleteObjectMetaResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteOwnedObject not implemented")
 }
 func (UnimplementedMetadataServiceServer) CreateObjectVersion(context.Context, *CreateObjectVersionRequest) (*CreateObjectVersionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateObjectVersion not implemented")
@@ -450,6 +500,60 @@ func _MetadataService_HeadBucket_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MetadataService_ResolveObjectAccess_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResolveObjectAccessRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MetadataServiceServer).ResolveObjectAccess(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MetadataService_ResolveObjectAccess_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MetadataServiceServer).ResolveObjectAccess(ctx, req.(*ResolveObjectAccessRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MetadataService_CreateOwnedObjectVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateObjectVersionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MetadataServiceServer).CreateOwnedObjectVersion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MetadataService_CreateOwnedObjectVersion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MetadataServiceServer).CreateOwnedObjectVersion(ctx, req.(*CreateObjectVersionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MetadataService_DeleteOwnedObject_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteObjectMetaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MetadataServiceServer).DeleteOwnedObject(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MetadataService_DeleteOwnedObject_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MetadataServiceServer).DeleteOwnedObject(ctx, req.(*DeleteObjectMetaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _MetadataService_CreateObjectVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateObjectVersionRequest)
 	if err := dec(in); err != nil {
@@ -570,6 +674,18 @@ var MetadataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "HeadBucket",
 			Handler:    _MetadataService_HeadBucket_Handler,
+		},
+		{
+			MethodName: "ResolveObjectAccess",
+			Handler:    _MetadataService_ResolveObjectAccess_Handler,
+		},
+		{
+			MethodName: "CreateOwnedObjectVersion",
+			Handler:    _MetadataService_CreateOwnedObjectVersion_Handler,
+		},
+		{
+			MethodName: "DeleteOwnedObject",
+			Handler:    _MetadataService_DeleteOwnedObject_Handler,
 		},
 		{
 			MethodName: "CreateObjectVersion",

@@ -18,7 +18,7 @@ import (
 // @Produce octet-stream
 // @Param bucket path string true "Bucket name"
 // @Param key path string true "Object key (may contain slashes)"
-// @Param versionId query string false "Version UUID"
+// @Param versionId query string false "Version UUID (bucket owner only)"
 // @Success 200 {file} binary
 // @Failure 400 {string} string
 // @Failure 404 {string} string
@@ -123,7 +123,7 @@ func writeHeaders(w http.ResponseWriter, contentType string, size int64, etag, v
 // @Tags objects
 // @Param bucket path string true "Bucket name"
 // @Param key path string true "Object key"
-// @Param versionId query string false "Version UUID"
+// @Param versionId query string false "Version UUID (bucket owner only)"
 // @Success 200
 // @Failure 404
 // @Failure 403

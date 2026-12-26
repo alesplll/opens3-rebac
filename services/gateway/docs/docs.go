@@ -73,7 +73,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Version UUID",
+                        "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
                     }
@@ -121,7 +121,7 @@ const docTemplate = `{
                 }
             },
             "put": {
-                "description": "Requires administrator SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.",
+                "description": "Requires bucket owner SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.",
                 "consumes": [
                     "application/octet-stream"
                 ],
@@ -179,6 +179,9 @@ const docTemplate = `{
                             "type": "string"
                         }
                     },
+                    "409": {
+                        "description": "Conflict"
+                    },
                     "502": {
                         "description": "Bad Gateway",
                         "schema": {
@@ -227,7 +230,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Version UUID",
+                        "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
                     }
@@ -272,7 +275,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Version UUID",
+                        "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
                     }
@@ -530,7 +533,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Version UUID",
+                        "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
                     }
@@ -578,7 +581,7 @@ const docTemplate = `{
                 }
             },
             "put": {
-                "description": "Requires administrator SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.",
+                "description": "Requires bucket owner SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.",
                 "consumes": [
                     "application/octet-stream"
                 ],
@@ -636,6 +639,9 @@ const docTemplate = `{
                             "type": "string"
                         }
                     },
+                    "409": {
+                        "description": "Conflict"
+                    },
                     "502": {
                         "description": "Bad Gateway",
                         "schema": {
@@ -684,7 +690,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Version UUID",
+                        "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
                     }
@@ -729,7 +735,7 @@ const docTemplate = `{
                     },
                     {
                         "type": "string",
-                        "description": "Version UUID",
+                        "description": "Version UUID (bucket owner only)",
                         "name": "versionId",
                         "in": "query"
                     }

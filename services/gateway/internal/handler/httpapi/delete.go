@@ -52,7 +52,7 @@ func writeObjectError(w http.ResponseWriter, r *http.Request, err error) {
 // @Tags objects
 // @Param bucket path string true "Bucket name"
 // @Param key path string true "Object key"
-// @Param versionId query string false "Version UUID"
+// @Param versionId query string false "Version UUID (bucket owner only)"
 // @Success 204
 // @Failure 400
 // @Failure 404
