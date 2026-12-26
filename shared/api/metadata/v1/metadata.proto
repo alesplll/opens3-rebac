@@ -167,6 +167,8 @@ message ResolveObjectAccessResponse {
   string owner_id = 2;
   string object_id = 3; // Empty if the key does not exist.
   string version_id = 4; // Empty if the selected version is not readable.
+  string delete_marker_id = 5; // Only for the selected committed delete marker.
+  int64 marker_modified_ms = 6;
 }
 
 message CreateObjectVersionRequest {

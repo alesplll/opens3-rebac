@@ -799,13 +799,15 @@ func (x *ResolveObjectAccessRequest) GetObjectId() string {
 }
 
 type ResolveObjectAccessResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	BucketId      string                 `protobuf:"bytes,1,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
-	OwnerId       string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
-	ObjectId      string                 `protobuf:"bytes,3,opt,name=object_id,json=objectId,proto3" json:"object_id,omitempty"`    // Empty if the key does not exist.
-	VersionId     string                 `protobuf:"bytes,4,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"` // Empty if the selected version is not readable.
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	BucketId         string                 `protobuf:"bytes,1,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
+	OwnerId          string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	ObjectId         string                 `protobuf:"bytes,3,opt,name=object_id,json=objectId,proto3" json:"object_id,omitempty"`                     // Empty if the key does not exist.
+	VersionId        string                 `protobuf:"bytes,4,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`                  // Empty if the selected version is not readable.
+	DeleteMarkerId   string                 `protobuf:"bytes,5,opt,name=delete_marker_id,json=deleteMarkerId,proto3" json:"delete_marker_id,omitempty"` // Only for the selected committed delete marker.
+	MarkerModifiedMs int64                  `protobuf:"varint,6,opt,name=marker_modified_ms,json=markerModifiedMs,proto3" json:"marker_modified_ms,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ResolveObjectAccessResponse) Reset() {
@@ -864,6 +866,20 @@ func (x *ResolveObjectAccessResponse) GetVersionId() string {
 		return x.VersionId
 	}
 	return ""
+}
+
+func (x *ResolveObjectAccessResponse) GetDeleteMarkerId() string {
+	if x != nil {
+		return x.DeleteMarkerId
+	}
+	return ""
+}
+
+func (x *ResolveObjectAccessResponse) GetMarkerModifiedMs() int64 {
+	if x != nil {
+		return x.MarkerModifiedMs
+	}
+	return 0
 }
 
 type CreateObjectVersionRequest struct {
@@ -1658,13 +1674,15 @@ const file_metadata_proto_rawDesc = "" +
 	"\x03key\x18\x02 \x01(\tR\x03key\x12\x1d\n" +
 	"\n" +
 	"version_id\x18\x03 \x01(\tR\tversionId\x12\x1b\n" +
-	"\tobject_id\x18\x04 \x01(\tR\bobjectId\"\x91\x01\n" +
+	"\tobject_id\x18\x04 \x01(\tR\bobjectId\"\xe9\x01\n" +
 	"\x1bResolveObjectAccessResponse\x12\x1b\n" +
 	"\tbucket_id\x18\x01 \x01(\tR\bbucketId\x12\x19\n" +
 	"\bowner_id\x18\x02 \x01(\tR\aownerId\x12\x1b\n" +
 	"\tobject_id\x18\x03 \x01(\tR\bobjectId\x12\x1d\n" +
 	"\n" +
-	"version_id\x18\x04 \x01(\tR\tversionId\"\xa4\x02\n" +
+	"version_id\x18\x04 \x01(\tR\tversionId\x12(\n" +
+	"\x10delete_marker_id\x18\x05 \x01(\tR\x0edeleteMarkerId\x12,\n" +
+	"\x12marker_modified_ms\x18\x06 \x01(\x03R\x10markerModifiedMs\"\xa4\x02\n" +
 	"\x1aCreateObjectVersionRequest\x12\x1f\n" +
 	"\vbucket_name\x18\x01 \x01(\tR\n" +
 	"bucketName\x12\x10\n" +
