@@ -6,6 +6,7 @@ import (
 )
 
 var (
+	ErrGenerationChanged      = sys.NewCommonError("object generation changed", codes.FailedPrecondition)
 	ErrObjectBusy             = sys.NewCommonError("object has a pending write", codes.FailedPrecondition)
 	ErrBucketPermissionDenied = sys.NewCommonError("bucket belongs to another owner", codes.PermissionDenied)
 	ErrBucketNotFound         = sys.NewCommonError("bucket not found", codes.NotFound)

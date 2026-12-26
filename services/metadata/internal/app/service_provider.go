@@ -182,6 +182,7 @@ func (s *serviceProvider) MetadataHandler(ctx context.Context) metadatav1.Metada
 		s.metadataHandler = metadataHandler.NewHandler(
 			s.BucketService(ctx),
 			s.ObjectService(ctx),
+			objectSvc.AccessService{Catalog: objectRepo.AccessRepository{DB: s.PGClient(ctx).DB()}, Objects: s.ObjectRepository(ctx), Tx: s.TxManager(ctx)},
 		)
 	}
 
