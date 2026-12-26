@@ -156,3 +156,22 @@ func (s *ObjectRepositorySuite) TestUploadCommitAndAbortSerialize() {
 		s.Equal(int64(1), s.MustCountWhere("object_delete_outbox", "blob_id=$1", begin.Object.BlobId))
 	}
 }
+
+func (s *ObjectRepositorySuite) TestUploadExpirationFencesDelayedCommit() {
+	ctx := s.Context()
+	begin, commit, _ := s.uploadRequests(10)
+	upload := s.uploadHandler()
+	_, err := upload.BeginUpload(ctx, begin)
+	s.Require().NoError(err)
+	journal := objectrepo.UploadJournal{DB: s.client.DB()}
+	s.Require().NoError(journal.ExpirePending(ctx))
+	s.Zero(s.MustCount("object_delete_outbox"))
+	s.MustExec("UPDATE upload_operations SET created_at=now()-interval '25 hours'")
+	s.Require().NoError(journal.ExpirePending(ctx))
+	s.Require().NoError(journal.ExpirePending(ctx))
+	result, err := upload.CommitUpload(ctx, commit)
+	s.Require().NoError(err)
+	s.True(result.GetAborted())
+	s.Zero(s.MustCount("versions"))
+	s.Equal(int64(1), s.MustCountWhere("object_delete_outbox", "blob_id=$1 AND NOT retire_object", begin.Object.BlobId))
+}

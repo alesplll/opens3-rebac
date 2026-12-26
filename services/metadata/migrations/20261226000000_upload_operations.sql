@@ -12,5 +12,8 @@ CREATE TABLE upload_operations (
     CHECK (NOT aborted OR version_result IS NULL)
 );
 
+CREATE INDEX upload_operations_pending ON upload_operations(created_at)
+    WHERE NOT aborted AND version_result IS NULL;
+
 -- +goose Down
 DROP TABLE upload_operations;
