@@ -61,6 +61,35 @@ def listed_keys(page):
     return keys
 
 
+def check_reads(owner, guest, obj):
+    head = owner.head_object(**obj)
+    tag, date = head["ETag"], head["LastModified"]
+    for value, expected, span in [
+        ("bytes=1-2", b"at", "1-2"), ("bytes=2-", b"ta", "2-3"),
+        ("bytes=-3", b"ata", "1-3"), ("bytes=3-99", b"a", "3-3"),
+    ]:
+        response = owner.get_object(**obj, Range=value, IfMatch=tag)
+        assert response["ResponseMetadata"]["HTTPStatusCode"] == 206
+        assert response["ContentRange"] == f"bytes {span}/4"
+        assert response["Body"].read() == expected
+        assert owner.head_object(**obj, Range=value)["ContentLength"] == len(expected)
+    denied(owner.get_object, obj, "InvalidRange", Range="bytes=4-")
+    denied(owner.get_object, obj, "InvalidArgument", Range="bytes=1-0")
+    denied(owner.get_object, obj, "InvalidArgument", Range="bytes=0-1,3-3")
+    denied(owner.get_object, obj, "304", IfNoneMatch=tag, Range="bytes=4-")
+    denied(owner.get_object, obj, "304", IfModifiedSince=date)
+    denied(owner.head_object, obj, "304", IfNoneMatch=tag)
+    denied(owner.head_object, obj, "412", IfMatch='"wrong"')
+    denied(owner.get_object, obj, "PreconditionFailed", IfMatch='"wrong"')
+    denied(guest.get_object, obj, IfNoneMatch=tag, ResponseContentType="text/plain")
+    denied(guest.head_object, obj, "403", Range="bytes=4-")
+    data = owner.get_object(**obj, ResponseContentType="text/plain",
+                            ResponseContentDisposition="attachment")
+    assert data["ContentType"] == "text/plain" and data["ContentDisposition"] == "attachment"
+    assert data["Body"].read() == b"data"
+    print("PASS signed ranges, date and ETag conditions, overrides and authorization")
+
+
 def check_listing(owner, obj, special):
     bucket = obj["Bucket"]
     listing = owner.list_objects_v2(Bucket=bucket)
@@ -96,7 +125,11 @@ def check_listing(owner, obj, special):
     assert not listed_keys(owner.list_objects_v2(**filtered))
     owner.put_object(**versioned, Body=b"history")
     assert listed_keys(owner.list_objects_v2(**filtered)) == [obj["Key"]]
-    assert owner.delete_object(**versioned)["DeleteMarker"]
+    marker = owner.delete_object(**versioned)
+    assert marker["DeleteMarker"]
+    denied(owner.get_object, versioned, "NoSuchKey")
+    denied(owner.get_object, versioned, "MethodNotAllowed", VersionId=marker["VersionId"])
+    denied(owner.head_object, versioned, "405", VersionId=marker["VersionId"])
     denied(owner.delete_bucket, dict(Bucket=versioned["Bucket"]), "BucketNotEmpty")
     assert not listed_keys(owner.list_objects_v2(**filtered))
 
@@ -167,6 +200,7 @@ def main(bucket):
     owner.put_object(**obj, Body=b"data")
     owner.put_object(**special, Body=b"special")
     assert owner.get_object(**special)["Body"].read() == b"special"
+    check_reads(owner, guest, obj)
     check_listing(owner, obj, special)
     meta = owner.head_object(**obj)["ResponseMetadata"]
     assert meta["RequestId"]

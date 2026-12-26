@@ -4,14 +4,13 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"io"
+	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/alesplll/grask/services/gateway/internal/model"
-	"io"
-	"net/http"
-	"strconv"
-
 	"github.com/alesplll/grask/shared/pkg/go-kit/logger"
 	"go.uber.org/zap"
 )

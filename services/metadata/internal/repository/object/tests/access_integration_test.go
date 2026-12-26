@@ -49,3 +49,23 @@ func (s *ObjectRepositorySuite) TestObjectGenerationGuard() {
 	s.mustRecreateBucket(s.FixtureUUID(name, "replacement"), name, s.ownerID())
 	s.ErrorIs(access.Mutate(ctx, name, "key", "", empty, unexpected), domainerrors.ErrBucketNotFound)
 }
+
+func (s *ObjectRepositorySuite) TestPendingVersionVisibility() {
+	ctx := s.Context()
+	id := s.objectID("pending")
+	s.mustRecreateObjectWithoutCurrentVersion(id, "key")
+	repo := objectrepo.AccessRepository{DB: s.client.DB()}
+	s.mustRecreateVersion(s.versionID("pending"), id, nil, 0, "", "", 2, "blob", "pending")
+	s.MustExec("UPDATE objects SET pending_version_id=$1 WHERE id=$2", s.versionID("pending"), id)
+	a, err := repo.Resolve(ctx, s.bucketName(), "key", "", "")
+	s.Require().NoError(err)
+	s.Empty(a.VersionID)
+	s.mustRecreateVersion(s.versionID("current"), id, strPtr(s.blobID("current")), 4, "etag", "text/plain", 1, "blob", "committed")
+	s.mustSetCurrentVersion(id, s.versionID("current"))
+	a, err = repo.Resolve(ctx, s.bucketName(), "key", "", "")
+	s.Require().NoError(err)
+	s.Equal(s.versionID("current"), a.VersionID)
+	a, err = repo.Resolve(ctx, s.bucketName(), "key", s.versionID("pending"), "")
+	s.Require().NoError(err)
+	s.Empty(a.VersionID)
+}

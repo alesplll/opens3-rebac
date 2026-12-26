@@ -224,9 +224,17 @@ func (g *Gateway) resolve(w http.ResponseWriter, r *http.Request, req *metadatav
 		}
 		return nil
 	}
-	if (a.GetDeleteMarkerId() != "" && (!validID(a.DeleteMarkerId) || a.VersionId != "" || a.ObjectId == "" || (req.VersionId != "" && !strings.EqualFold(req.VersionId, a.DeleteMarkerId)))) || !validID(a.GetOwnerId()) || !validID(a.GetBucketId()) || (a.ObjectId != "" && !validID(a.ObjectId)) ||
-		(a.VersionId != "" && (!validID(a.VersionId) || a.ObjectId == "")) || (req.ObjectId != "" && req.ObjectId != a.ObjectId) ||
-		(req.VersionId != "" && a.VersionId != "" && !strings.EqualFold(req.VersionId, a.VersionId)) {
+	selected := a.GetVersionId()
+	if a.GetDeleteMarkerId() != "" {
+		if selected != "" {
+			fail(w, r, 502, "InternalError")
+			return nil
+		}
+		selected = a.DeleteMarkerId
+	}
+	if !validID(a.GetOwnerId()) || !validID(a.GetBucketId()) || (a.ObjectId != "" && !validID(a.ObjectId)) ||
+		(selected != "" && (!validID(selected) || a.ObjectId == "")) || (req.ObjectId != "" && req.ObjectId != a.ObjectId) ||
+		(req.VersionId != "" && selected != "" && !strings.EqualFold(req.VersionId, selected)) {
 		fail(w, r, 502, "InternalError")
 		return nil
 	}
