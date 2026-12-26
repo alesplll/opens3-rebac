@@ -67,7 +67,7 @@ func (x HealthCheckResponse_ServingStatus) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use HealthCheckResponse_ServingStatus.Descriptor instead.
 func (HealthCheckResponse_ServingStatus) EnumDescriptor() ([]byte, []int) {
-	return file_metadata_proto_rawDescGZIP(), []int{21, 0}
+	return file_metadata_proto_rawDescGZIP(), []int{23, 0}
 }
 
 // BucketInfo — метаданные бакета.
@@ -729,6 +729,143 @@ func (x *HeadBucketResponse) GetOwnerId() string {
 	return ""
 }
 
+type ResolveObjectAccessRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Select either bucket_name + key (+ optional version_id), or object_id alone.
+	BucketName    string `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`
+	Key           string `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	VersionId     string `protobuf:"bytes,3,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`
+	ObjectId      string `protobuf:"bytes,4,opt,name=object_id,json=objectId,proto3" json:"object_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveObjectAccessRequest) Reset() {
+	*x = ResolveObjectAccessRequest{}
+	mi := &file_metadata_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveObjectAccessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveObjectAccessRequest) ProtoMessage() {}
+
+func (x *ResolveObjectAccessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_metadata_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveObjectAccessRequest.ProtoReflect.Descriptor instead.
+func (*ResolveObjectAccessRequest) Descriptor() ([]byte, []int) {
+	return file_metadata_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ResolveObjectAccessRequest) GetBucketName() string {
+	if x != nil {
+		return x.BucketName
+	}
+	return ""
+}
+
+func (x *ResolveObjectAccessRequest) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *ResolveObjectAccessRequest) GetVersionId() string {
+	if x != nil {
+		return x.VersionId
+	}
+	return ""
+}
+
+func (x *ResolveObjectAccessRequest) GetObjectId() string {
+	if x != nil {
+		return x.ObjectId
+	}
+	return ""
+}
+
+type ResolveObjectAccessResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BucketId      string                 `protobuf:"bytes,1,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
+	OwnerId       string                 `protobuf:"bytes,2,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	ObjectId      string                 `protobuf:"bytes,3,opt,name=object_id,json=objectId,proto3" json:"object_id,omitempty"`    // Empty if the key does not exist.
+	VersionId     string                 `protobuf:"bytes,4,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"` // Empty if the selected version is not readable.
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveObjectAccessResponse) Reset() {
+	*x = ResolveObjectAccessResponse{}
+	mi := &file_metadata_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveObjectAccessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveObjectAccessResponse) ProtoMessage() {}
+
+func (x *ResolveObjectAccessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_metadata_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveObjectAccessResponse.ProtoReflect.Descriptor instead.
+func (*ResolveObjectAccessResponse) Descriptor() ([]byte, []int) {
+	return file_metadata_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *ResolveObjectAccessResponse) GetBucketId() string {
+	if x != nil {
+		return x.BucketId
+	}
+	return ""
+}
+
+func (x *ResolveObjectAccessResponse) GetOwnerId() string {
+	if x != nil {
+		return x.OwnerId
+	}
+	return ""
+}
+
+func (x *ResolveObjectAccessResponse) GetObjectId() string {
+	if x != nil {
+		return x.ObjectId
+	}
+	return ""
+}
+
+func (x *ResolveObjectAccessResponse) GetVersionId() string {
+	if x != nil {
+		return x.VersionId
+	}
+	return ""
+}
+
 type CreateObjectVersionRequest struct {
 	state       protoimpl.MessageState `protogen:"open.v1"`
 	BucketName  string                 `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`    // Имя бакета
@@ -738,14 +875,16 @@ type CreateObjectVersionRequest struct {
 	Etag        string                 `protobuf:"bytes,5,opt,name=etag,proto3" json:"etag,omitempty"`                                  // ETag, как его нужно сохранить в metadata
 	ContentType string                 `protobuf:"bytes,6,opt,name=content_type,json=contentType,proto3" json:"content_type,omitempty"` // MIME тип (напр. "image/jpeg")
 	// Bucket observed before streaming to Storage. Never attach a delayed PUT to a replacement.
-	BucketId      string `protobuf:"bytes,7,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	BucketId         string `protobuf:"bytes,7,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
+	OwnerId          string `protobuf:"bytes,8,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	ExpectedObjectId string `protobuf:"bytes,9,opt,name=expected_object_id,json=expectedObjectId,proto3" json:"expected_object_id,omitempty"` // Empty requires an absent key on guarded writes.
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *CreateObjectVersionRequest) Reset() {
 	*x = CreateObjectVersionRequest{}
-	mi := &file_metadata_proto_msgTypes[12]
+	mi := &file_metadata_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -757,7 +896,7 @@ func (x *CreateObjectVersionRequest) String() string {
 func (*CreateObjectVersionRequest) ProtoMessage() {}
 
 func (x *CreateObjectVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metadata_proto_msgTypes[12]
+	mi := &file_metadata_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -770,7 +909,7 @@ func (x *CreateObjectVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateObjectVersionRequest.ProtoReflect.Descriptor instead.
 func (*CreateObjectVersionRequest) Descriptor() ([]byte, []int) {
-	return file_metadata_proto_rawDescGZIP(), []int{12}
+	return file_metadata_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CreateObjectVersionRequest) GetBucketName() string {
@@ -822,6 +961,20 @@ func (x *CreateObjectVersionRequest) GetBucketId() string {
 	return ""
 }
 
+func (x *CreateObjectVersionRequest) GetOwnerId() string {
+	if x != nil {
+		return x.OwnerId
+	}
+	return ""
+}
+
+func (x *CreateObjectVersionRequest) GetExpectedObjectId() string {
+	if x != nil {
+		return x.ExpectedObjectId
+	}
+	return ""
+}
+
 type CreateObjectVersionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ObjectId      string                 `protobuf:"bytes,1,opt,name=object_id,json=objectId,proto3" json:"object_id,omitempty"`     // UUID объекта (создаётся при первой загрузке, повторно используется)
@@ -833,7 +986,7 @@ type CreateObjectVersionResponse struct {
 
 func (x *CreateObjectVersionResponse) Reset() {
 	*x = CreateObjectVersionResponse{}
-	mi := &file_metadata_proto_msgTypes[13]
+	mi := &file_metadata_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -845,7 +998,7 @@ func (x *CreateObjectVersionResponse) String() string {
 func (*CreateObjectVersionResponse) ProtoMessage() {}
 
 func (x *CreateObjectVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_metadata_proto_msgTypes[13]
+	mi := &file_metadata_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -858,7 +1011,7 @@ func (x *CreateObjectVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateObjectVersionResponse.ProtoReflect.Descriptor instead.
 func (*CreateObjectVersionResponse) Descriptor() ([]byte, []int) {
-	return file_metadata_proto_rawDescGZIP(), []int{13}
+	return file_metadata_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CreateObjectVersionResponse) GetObjectId() string {
@@ -894,7 +1047,7 @@ type GetObjectMetaRequest struct {
 
 func (x *GetObjectMetaRequest) Reset() {
 	*x = GetObjectMetaRequest{}
-	mi := &file_metadata_proto_msgTypes[14]
+	mi := &file_metadata_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -906,7 +1059,7 @@ func (x *GetObjectMetaRequest) String() string {
 func (*GetObjectMetaRequest) ProtoMessage() {}
 
 func (x *GetObjectMetaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metadata_proto_msgTypes[14]
+	mi := &file_metadata_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -919,7 +1072,7 @@ func (x *GetObjectMetaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetObjectMetaRequest.ProtoReflect.Descriptor instead.
 func (*GetObjectMetaRequest) Descriptor() ([]byte, []int) {
-	return file_metadata_proto_rawDescGZIP(), []int{14}
+	return file_metadata_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *GetObjectMetaRequest) GetBucketName() string {
@@ -959,7 +1112,7 @@ type GetObjectMetaResponse struct {
 
 func (x *GetObjectMetaResponse) Reset() {
 	*x = GetObjectMetaResponse{}
-	mi := &file_metadata_proto_msgTypes[15]
+	mi := &file_metadata_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -971,7 +1124,7 @@ func (x *GetObjectMetaResponse) String() string {
 func (*GetObjectMetaResponse) ProtoMessage() {}
 
 func (x *GetObjectMetaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_metadata_proto_msgTypes[15]
+	mi := &file_metadata_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -984,7 +1137,7 @@ func (x *GetObjectMetaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetObjectMetaResponse.ProtoReflect.Descriptor instead.
 func (*GetObjectMetaResponse) Descriptor() ([]byte, []int) {
-	return file_metadata_proto_rawDescGZIP(), []int{15}
+	return file_metadata_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GetObjectMetaResponse) GetObjectId() string {
@@ -1037,17 +1190,20 @@ func (x *GetObjectMetaResponse) GetLastModified() int64 {
 }
 
 type DeleteObjectMetaRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	VersionId     string                 `protobuf:"bytes,3,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"` // UUID для окончательного удаления одной версии.
-	BucketName    string                 `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`
-	Key           string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	BucketId         string                 `protobuf:"bytes,4,opt,name=bucket_id,json=bucketId,proto3" json:"bucket_id,omitempty"`
+	OwnerId          string                 `protobuf:"bytes,5,opt,name=owner_id,json=ownerId,proto3" json:"owner_id,omitempty"`
+	ExpectedObjectId string                 `protobuf:"bytes,6,opt,name=expected_object_id,json=expectedObjectId,proto3" json:"expected_object_id,omitempty"` // Empty requires an absent key on guarded deletes.
+	VersionId        string                 `protobuf:"bytes,3,opt,name=version_id,json=versionId,proto3" json:"version_id,omitempty"`                        // UUID для окончательного удаления одной версии.
+	BucketName       string                 `protobuf:"bytes,1,opt,name=bucket_name,json=bucketName,proto3" json:"bucket_name,omitempty"`
+	Key              string                 `protobuf:"bytes,2,opt,name=key,proto3" json:"key,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *DeleteObjectMetaRequest) Reset() {
 	*x = DeleteObjectMetaRequest{}
-	mi := &file_metadata_proto_msgTypes[16]
+	mi := &file_metadata_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1059,7 +1215,7 @@ func (x *DeleteObjectMetaRequest) String() string {
 func (*DeleteObjectMetaRequest) ProtoMessage() {}
 
 func (x *DeleteObjectMetaRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metadata_proto_msgTypes[16]
+	mi := &file_metadata_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1072,7 +1228,28 @@ func (x *DeleteObjectMetaRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteObjectMetaRequest.ProtoReflect.Descriptor instead.
 func (*DeleteObjectMetaRequest) Descriptor() ([]byte, []int) {
-	return file_metadata_proto_rawDescGZIP(), []int{16}
+	return file_metadata_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *DeleteObjectMetaRequest) GetBucketId() string {
+	if x != nil {
+		return x.BucketId
+	}
+	return ""
+}
+
+func (x *DeleteObjectMetaRequest) GetOwnerId() string {
+	if x != nil {
+		return x.OwnerId
+	}
+	return ""
+}
+
+func (x *DeleteObjectMetaRequest) GetExpectedObjectId() string {
+	if x != nil {
+		return x.ExpectedObjectId
+	}
+	return ""
 }
 
 func (x *DeleteObjectMetaRequest) GetVersionId() string {
@@ -1109,7 +1286,7 @@ type DeleteObjectMetaResponse struct {
 
 func (x *DeleteObjectMetaResponse) Reset() {
 	*x = DeleteObjectMetaResponse{}
-	mi := &file_metadata_proto_msgTypes[17]
+	mi := &file_metadata_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1121,7 +1298,7 @@ func (x *DeleteObjectMetaResponse) String() string {
 func (*DeleteObjectMetaResponse) ProtoMessage() {}
 
 func (x *DeleteObjectMetaResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_metadata_proto_msgTypes[17]
+	mi := &file_metadata_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1134,7 +1311,7 @@ func (x *DeleteObjectMetaResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteObjectMetaResponse.ProtoReflect.Descriptor instead.
 func (*DeleteObjectMetaResponse) Descriptor() ([]byte, []int) {
-	return file_metadata_proto_rawDescGZIP(), []int{17}
+	return file_metadata_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *DeleteObjectMetaResponse) GetVersionId() string {
@@ -1191,7 +1368,7 @@ type ListObjectsRequest struct {
 
 func (x *ListObjectsRequest) Reset() {
 	*x = ListObjectsRequest{}
-	mi := &file_metadata_proto_msgTypes[18]
+	mi := &file_metadata_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1203,7 +1380,7 @@ func (x *ListObjectsRequest) String() string {
 func (*ListObjectsRequest) ProtoMessage() {}
 
 func (x *ListObjectsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metadata_proto_msgTypes[18]
+	mi := &file_metadata_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1216,7 +1393,7 @@ func (x *ListObjectsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListObjectsRequest.ProtoReflect.Descriptor instead.
 func (*ListObjectsRequest) Descriptor() ([]byte, []int) {
-	return file_metadata_proto_rawDescGZIP(), []int{18}
+	return file_metadata_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *ListObjectsRequest) GetBucketName() string {
@@ -1276,7 +1453,7 @@ type ListObjectsResponse struct {
 
 func (x *ListObjectsResponse) Reset() {
 	*x = ListObjectsResponse{}
-	mi := &file_metadata_proto_msgTypes[19]
+	mi := &file_metadata_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1288,7 +1465,7 @@ func (x *ListObjectsResponse) String() string {
 func (*ListObjectsResponse) ProtoMessage() {}
 
 func (x *ListObjectsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_metadata_proto_msgTypes[19]
+	mi := &file_metadata_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1301,7 +1478,7 @@ func (x *ListObjectsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListObjectsResponse.ProtoReflect.Descriptor instead.
 func (*ListObjectsResponse) Descriptor() ([]byte, []int) {
-	return file_metadata_proto_rawDescGZIP(), []int{19}
+	return file_metadata_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ListObjectsResponse) GetObjects() []*ObjectInfo {
@@ -1342,7 +1519,7 @@ type HealthCheckRequest struct {
 
 func (x *HealthCheckRequest) Reset() {
 	*x = HealthCheckRequest{}
-	mi := &file_metadata_proto_msgTypes[20]
+	mi := &file_metadata_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1354,7 +1531,7 @@ func (x *HealthCheckRequest) String() string {
 func (*HealthCheckRequest) ProtoMessage() {}
 
 func (x *HealthCheckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_metadata_proto_msgTypes[20]
+	mi := &file_metadata_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1367,7 +1544,7 @@ func (x *HealthCheckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthCheckRequest.ProtoReflect.Descriptor instead.
 func (*HealthCheckRequest) Descriptor() ([]byte, []int) {
-	return file_metadata_proto_rawDescGZIP(), []int{20}
+	return file_metadata_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *HealthCheckRequest) GetService() string {
@@ -1386,7 +1563,7 @@ type HealthCheckResponse struct {
 
 func (x *HealthCheckResponse) Reset() {
 	*x = HealthCheckResponse{}
-	mi := &file_metadata_proto_msgTypes[21]
+	mi := &file_metadata_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1398,7 +1575,7 @@ func (x *HealthCheckResponse) String() string {
 func (*HealthCheckResponse) ProtoMessage() {}
 
 func (x *HealthCheckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_metadata_proto_msgTypes[21]
+	mi := &file_metadata_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1411,7 +1588,7 @@ func (x *HealthCheckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HealthCheckResponse.ProtoReflect.Descriptor instead.
 func (*HealthCheckResponse) Descriptor() ([]byte, []int) {
-	return file_metadata_proto_rawDescGZIP(), []int{21}
+	return file_metadata_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *HealthCheckResponse) GetStatus() HealthCheckResponse_ServingStatus {
@@ -1474,7 +1651,20 @@ const file_metadata_proto_rawDesc = "" +
 	"\x12HeadBucketResponse\x12\x16\n" +
 	"\x06exists\x18\x01 \x01(\bR\x06exists\x12\x1b\n" +
 	"\tbucket_id\x18\x02 \x01(\tR\bbucketId\x12\x19\n" +
-	"\bowner_id\x18\x03 \x01(\tR\aownerId\"\xdb\x01\n" +
+	"\bowner_id\x18\x03 \x01(\tR\aownerId\"\x8b\x01\n" +
+	"\x1aResolveObjectAccessRequest\x12\x1f\n" +
+	"\vbucket_name\x18\x01 \x01(\tR\n" +
+	"bucketName\x12\x10\n" +
+	"\x03key\x18\x02 \x01(\tR\x03key\x12\x1d\n" +
+	"\n" +
+	"version_id\x18\x03 \x01(\tR\tversionId\x12\x1b\n" +
+	"\tobject_id\x18\x04 \x01(\tR\bobjectId\"\x91\x01\n" +
+	"\x1bResolveObjectAccessResponse\x12\x1b\n" +
+	"\tbucket_id\x18\x01 \x01(\tR\bbucketId\x12\x19\n" +
+	"\bowner_id\x18\x02 \x01(\tR\aownerId\x12\x1b\n" +
+	"\tobject_id\x18\x03 \x01(\tR\bobjectId\x12\x1d\n" +
+	"\n" +
+	"version_id\x18\x04 \x01(\tR\tversionId\"\xa4\x02\n" +
 	"\x1aCreateObjectVersionRequest\x12\x1f\n" +
 	"\vbucket_name\x18\x01 \x01(\tR\n" +
 	"bucketName\x12\x10\n" +
@@ -1484,7 +1674,9 @@ const file_metadata_proto_rawDesc = "" +
 	"size_bytes\x18\x04 \x01(\x03R\tsizeBytes\x12\x12\n" +
 	"\x04etag\x18\x05 \x01(\tR\x04etag\x12!\n" +
 	"\fcontent_type\x18\x06 \x01(\tR\vcontentType\x12\x1b\n" +
-	"\tbucket_id\x18\a \x01(\tR\bbucketId\"x\n" +
+	"\tbucket_id\x18\a \x01(\tR\bbucketId\x12\x19\n" +
+	"\bowner_id\x18\b \x01(\tR\aownerId\x12,\n" +
+	"\x12expected_object_id\x18\t \x01(\tR\x10expectedObjectId\"x\n" +
 	"\x1bCreateObjectVersionResponse\x12\x1b\n" +
 	"\tobject_id\x18\x01 \x01(\tR\bobjectId\x12\x1d\n" +
 	"\n" +
@@ -1506,8 +1698,11 @@ const file_metadata_proto_rawDesc = "" +
 	"size_bytes\x18\x04 \x01(\x03R\tsizeBytes\x12\x12\n" +
 	"\x04etag\x18\x05 \x01(\tR\x04etag\x12!\n" +
 	"\fcontent_type\x18\x06 \x01(\tR\vcontentType\x12#\n" +
-	"\rlast_modified\x18\a \x01(\x03R\flastModified\"k\n" +
-	"\x17DeleteObjectMetaRequest\x12\x1d\n" +
+	"\rlast_modified\x18\a \x01(\x03R\flastModified\"\xd1\x01\n" +
+	"\x17DeleteObjectMetaRequest\x12\x1b\n" +
+	"\tbucket_id\x18\x04 \x01(\tR\bbucketId\x12\x19\n" +
+	"\bowner_id\x18\x05 \x01(\tR\aownerId\x12,\n" +
+	"\x12expected_object_id\x18\x06 \x01(\tR\x10expectedObjectId\x12\x1d\n" +
 	"\n" +
 	"version_id\x18\x03 \x01(\tR\tversionId\x12\x1f\n" +
 	"\vbucket_name\x18\x01 \x01(\tR\n" +
@@ -1540,7 +1735,7 @@ const file_metadata_proto_rawDesc = "" +
 	"\rServingStatus\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\v\n" +
 	"\aSERVING\x10\x01\x12\x0f\n" +
-	"\vNOT_SERVING\x10\x022\xe3\b\n" +
+	"\vNOT_SERVING\x10\x022\xc8\v\n" +
 	"\x0fMetadataService\x12a\n" +
 	"\fCreateBucket\x12'.opens3.metadata.v1.CreateBucketRequest\x1a(.opens3.metadata.v1.CreateBucketResponse\x12a\n" +
 	"\fDeleteBucket\x12'.opens3.metadata.v1.DeleteBucketRequest\x1a(.opens3.metadata.v1.DeleteBucketResponse\x12f\n" +
@@ -1549,6 +1744,9 @@ const file_metadata_proto_rawDesc = "" +
 	"\vListBuckets\x12&.opens3.metadata.v1.ListBucketsRequest\x1a'.opens3.metadata.v1.ListBucketsResponse\x12[\n" +
 	"\n" +
 	"HeadBucket\x12%.opens3.metadata.v1.HeadBucketRequest\x1a&.opens3.metadata.v1.HeadBucketResponse\x12v\n" +
+	"\x13ResolveObjectAccess\x12..opens3.metadata.v1.ResolveObjectAccessRequest\x1a/.opens3.metadata.v1.ResolveObjectAccessResponse\x12{\n" +
+	"\x18CreateOwnedObjectVersion\x12..opens3.metadata.v1.CreateObjectVersionRequest\x1a/.opens3.metadata.v1.CreateObjectVersionResponse\x12n\n" +
+	"\x11DeleteOwnedObject\x12+.opens3.metadata.v1.DeleteObjectMetaRequest\x1a,.opens3.metadata.v1.DeleteObjectMetaResponse\x12v\n" +
 	"\x13CreateObjectVersion\x12..opens3.metadata.v1.CreateObjectVersionRequest\x1a/.opens3.metadata.v1.CreateObjectVersionResponse\x12d\n" +
 	"\rGetObjectMeta\x12(.opens3.metadata.v1.GetObjectMetaRequest\x1a).opens3.metadata.v1.GetObjectMetaResponse\x12m\n" +
 	"\x10DeleteObjectMeta\x12+.opens3.metadata.v1.DeleteObjectMetaRequest\x1a,.opens3.metadata.v1.DeleteObjectMetaResponse\x12^\n" +
@@ -1568,7 +1766,7 @@ func file_metadata_proto_rawDescGZIP() []byte {
 }
 
 var file_metadata_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_metadata_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
+var file_metadata_proto_msgTypes = make([]protoimpl.MessageInfo, 24)
 var file_metadata_proto_goTypes = []any{
 	(HealthCheckResponse_ServingStatus)(0), // 0: opens3.metadata.v1.HealthCheckResponse.ServingStatus
 	(*BucketInfo)(nil),                     // 1: opens3.metadata.v1.BucketInfo
@@ -1583,16 +1781,18 @@ var file_metadata_proto_goTypes = []any{
 	(*ListBucketsResponse)(nil),            // 10: opens3.metadata.v1.ListBucketsResponse
 	(*HeadBucketRequest)(nil),              // 11: opens3.metadata.v1.HeadBucketRequest
 	(*HeadBucketResponse)(nil),             // 12: opens3.metadata.v1.HeadBucketResponse
-	(*CreateObjectVersionRequest)(nil),     // 13: opens3.metadata.v1.CreateObjectVersionRequest
-	(*CreateObjectVersionResponse)(nil),    // 14: opens3.metadata.v1.CreateObjectVersionResponse
-	(*GetObjectMetaRequest)(nil),           // 15: opens3.metadata.v1.GetObjectMetaRequest
-	(*GetObjectMetaResponse)(nil),          // 16: opens3.metadata.v1.GetObjectMetaResponse
-	(*DeleteObjectMetaRequest)(nil),        // 17: opens3.metadata.v1.DeleteObjectMetaRequest
-	(*DeleteObjectMetaResponse)(nil),       // 18: opens3.metadata.v1.DeleteObjectMetaResponse
-	(*ListObjectsRequest)(nil),             // 19: opens3.metadata.v1.ListObjectsRequest
-	(*ListObjectsResponse)(nil),            // 20: opens3.metadata.v1.ListObjectsResponse
-	(*HealthCheckRequest)(nil),             // 21: opens3.metadata.v1.HealthCheckRequest
-	(*HealthCheckResponse)(nil),            // 22: opens3.metadata.v1.HealthCheckResponse
+	(*ResolveObjectAccessRequest)(nil),     // 13: opens3.metadata.v1.ResolveObjectAccessRequest
+	(*ResolveObjectAccessResponse)(nil),    // 14: opens3.metadata.v1.ResolveObjectAccessResponse
+	(*CreateObjectVersionRequest)(nil),     // 15: opens3.metadata.v1.CreateObjectVersionRequest
+	(*CreateObjectVersionResponse)(nil),    // 16: opens3.metadata.v1.CreateObjectVersionResponse
+	(*GetObjectMetaRequest)(nil),           // 17: opens3.metadata.v1.GetObjectMetaRequest
+	(*GetObjectMetaResponse)(nil),          // 18: opens3.metadata.v1.GetObjectMetaResponse
+	(*DeleteObjectMetaRequest)(nil),        // 19: opens3.metadata.v1.DeleteObjectMetaRequest
+	(*DeleteObjectMetaResponse)(nil),       // 20: opens3.metadata.v1.DeleteObjectMetaResponse
+	(*ListObjectsRequest)(nil),             // 21: opens3.metadata.v1.ListObjectsRequest
+	(*ListObjectsResponse)(nil),            // 22: opens3.metadata.v1.ListObjectsResponse
+	(*HealthCheckRequest)(nil),             // 23: opens3.metadata.v1.HealthCheckRequest
+	(*HealthCheckResponse)(nil),            // 24: opens3.metadata.v1.HealthCheckResponse
 }
 var file_metadata_proto_depIdxs = []int32{
 	1,  // 0: opens3.metadata.v1.GetBucketResponse.bucket:type_name -> opens3.metadata.v1.BucketInfo
@@ -1605,24 +1805,30 @@ var file_metadata_proto_depIdxs = []int32{
 	7,  // 7: opens3.metadata.v1.MetadataService.GetBucket:input_type -> opens3.metadata.v1.GetBucketRequest
 	9,  // 8: opens3.metadata.v1.MetadataService.ListBuckets:input_type -> opens3.metadata.v1.ListBucketsRequest
 	11, // 9: opens3.metadata.v1.MetadataService.HeadBucket:input_type -> opens3.metadata.v1.HeadBucketRequest
-	13, // 10: opens3.metadata.v1.MetadataService.CreateObjectVersion:input_type -> opens3.metadata.v1.CreateObjectVersionRequest
-	15, // 11: opens3.metadata.v1.MetadataService.GetObjectMeta:input_type -> opens3.metadata.v1.GetObjectMetaRequest
-	17, // 12: opens3.metadata.v1.MetadataService.DeleteObjectMeta:input_type -> opens3.metadata.v1.DeleteObjectMetaRequest
-	19, // 13: opens3.metadata.v1.MetadataService.ListObjects:input_type -> opens3.metadata.v1.ListObjectsRequest
-	21, // 14: opens3.metadata.v1.MetadataService.HealthCheck:input_type -> opens3.metadata.v1.HealthCheckRequest
-	4,  // 15: opens3.metadata.v1.MetadataService.CreateBucket:output_type -> opens3.metadata.v1.CreateBucketResponse
-	6,  // 16: opens3.metadata.v1.MetadataService.DeleteBucket:output_type -> opens3.metadata.v1.DeleteBucketResponse
-	6,  // 17: opens3.metadata.v1.MetadataService.DeleteOwnedBucket:output_type -> opens3.metadata.v1.DeleteBucketResponse
-	8,  // 18: opens3.metadata.v1.MetadataService.GetBucket:output_type -> opens3.metadata.v1.GetBucketResponse
-	10, // 19: opens3.metadata.v1.MetadataService.ListBuckets:output_type -> opens3.metadata.v1.ListBucketsResponse
-	12, // 20: opens3.metadata.v1.MetadataService.HeadBucket:output_type -> opens3.metadata.v1.HeadBucketResponse
-	14, // 21: opens3.metadata.v1.MetadataService.CreateObjectVersion:output_type -> opens3.metadata.v1.CreateObjectVersionResponse
-	16, // 22: opens3.metadata.v1.MetadataService.GetObjectMeta:output_type -> opens3.metadata.v1.GetObjectMetaResponse
-	18, // 23: opens3.metadata.v1.MetadataService.DeleteObjectMeta:output_type -> opens3.metadata.v1.DeleteObjectMetaResponse
-	20, // 24: opens3.metadata.v1.MetadataService.ListObjects:output_type -> opens3.metadata.v1.ListObjectsResponse
-	22, // 25: opens3.metadata.v1.MetadataService.HealthCheck:output_type -> opens3.metadata.v1.HealthCheckResponse
-	15, // [15:26] is the sub-list for method output_type
-	4,  // [4:15] is the sub-list for method input_type
+	13, // 10: opens3.metadata.v1.MetadataService.ResolveObjectAccess:input_type -> opens3.metadata.v1.ResolveObjectAccessRequest
+	15, // 11: opens3.metadata.v1.MetadataService.CreateOwnedObjectVersion:input_type -> opens3.metadata.v1.CreateObjectVersionRequest
+	19, // 12: opens3.metadata.v1.MetadataService.DeleteOwnedObject:input_type -> opens3.metadata.v1.DeleteObjectMetaRequest
+	15, // 13: opens3.metadata.v1.MetadataService.CreateObjectVersion:input_type -> opens3.metadata.v1.CreateObjectVersionRequest
+	17, // 14: opens3.metadata.v1.MetadataService.GetObjectMeta:input_type -> opens3.metadata.v1.GetObjectMetaRequest
+	19, // 15: opens3.metadata.v1.MetadataService.DeleteObjectMeta:input_type -> opens3.metadata.v1.DeleteObjectMetaRequest
+	21, // 16: opens3.metadata.v1.MetadataService.ListObjects:input_type -> opens3.metadata.v1.ListObjectsRequest
+	23, // 17: opens3.metadata.v1.MetadataService.HealthCheck:input_type -> opens3.metadata.v1.HealthCheckRequest
+	4,  // 18: opens3.metadata.v1.MetadataService.CreateBucket:output_type -> opens3.metadata.v1.CreateBucketResponse
+	6,  // 19: opens3.metadata.v1.MetadataService.DeleteBucket:output_type -> opens3.metadata.v1.DeleteBucketResponse
+	6,  // 20: opens3.metadata.v1.MetadataService.DeleteOwnedBucket:output_type -> opens3.metadata.v1.DeleteBucketResponse
+	8,  // 21: opens3.metadata.v1.MetadataService.GetBucket:output_type -> opens3.metadata.v1.GetBucketResponse
+	10, // 22: opens3.metadata.v1.MetadataService.ListBuckets:output_type -> opens3.metadata.v1.ListBucketsResponse
+	12, // 23: opens3.metadata.v1.MetadataService.HeadBucket:output_type -> opens3.metadata.v1.HeadBucketResponse
+	14, // 24: opens3.metadata.v1.MetadataService.ResolveObjectAccess:output_type -> opens3.metadata.v1.ResolveObjectAccessResponse
+	16, // 25: opens3.metadata.v1.MetadataService.CreateOwnedObjectVersion:output_type -> opens3.metadata.v1.CreateObjectVersionResponse
+	20, // 26: opens3.metadata.v1.MetadataService.DeleteOwnedObject:output_type -> opens3.metadata.v1.DeleteObjectMetaResponse
+	16, // 27: opens3.metadata.v1.MetadataService.CreateObjectVersion:output_type -> opens3.metadata.v1.CreateObjectVersionResponse
+	18, // 28: opens3.metadata.v1.MetadataService.GetObjectMeta:output_type -> opens3.metadata.v1.GetObjectMetaResponse
+	20, // 29: opens3.metadata.v1.MetadataService.DeleteObjectMeta:output_type -> opens3.metadata.v1.DeleteObjectMetaResponse
+	22, // 30: opens3.metadata.v1.MetadataService.ListObjects:output_type -> opens3.metadata.v1.ListObjectsResponse
+	24, // 31: opens3.metadata.v1.MetadataService.HealthCheck:output_type -> opens3.metadata.v1.HealthCheckResponse
+	18, // [18:32] is the sub-list for method output_type
+	4,  // [4:18] is the sub-list for method input_type
 	4,  // [4:4] is the sub-list for extension type_name
 	4,  // [4:4] is the sub-list for extension extendee
 	0,  // [0:4] is the sub-list for field type_name
@@ -1639,7 +1845,7 @@ func file_metadata_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_metadata_proto_rawDesc), len(file_metadata_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   22,
+			NumMessages:   24,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

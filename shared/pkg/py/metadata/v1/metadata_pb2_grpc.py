@@ -84,6 +84,21 @@ class MetadataServiceStub(object):
                 request_serializer=metadata__pb2.HeadBucketRequest.SerializeToString,
                 response_deserializer=metadata__pb2.HeadBucketResponse.FromString,
                 _registered_method=True)
+        self.ResolveObjectAccess = channel.unary_unary(
+                '/opens3.metadata.v1.MetadataService/ResolveObjectAccess',
+                request_serializer=metadata__pb2.ResolveObjectAccessRequest.SerializeToString,
+                response_deserializer=metadata__pb2.ResolveObjectAccessResponse.FromString,
+                _registered_method=True)
+        self.CreateOwnedObjectVersion = channel.unary_unary(
+                '/opens3.metadata.v1.MetadataService/CreateOwnedObjectVersion',
+                request_serializer=metadata__pb2.CreateObjectVersionRequest.SerializeToString,
+                response_deserializer=metadata__pb2.CreateObjectVersionResponse.FromString,
+                _registered_method=True)
+        self.DeleteOwnedObject = channel.unary_unary(
+                '/opens3.metadata.v1.MetadataService/DeleteOwnedObject',
+                request_serializer=metadata__pb2.DeleteObjectMetaRequest.SerializeToString,
+                response_deserializer=metadata__pb2.DeleteObjectMetaResponse.FromString,
+                _registered_method=True)
         self.CreateObjectVersion = channel.unary_unary(
                 '/opens3.metadata.v1.MetadataService/CreateObjectVersion',
                 request_serializer=metadata__pb2.CreateObjectVersionRequest.SerializeToString,
@@ -180,10 +195,29 @@ class MetadataServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def CreateObjectVersion(self, request, context):
+    def ResolveObjectAccess(self, request, context):
         """─── Object Management ────────────────────────────────────────────────────
 
-        CreateObjectVersion регистрирует новую committed-версию объекта после того,
+        Separate methods ensure an older server cannot silently ignore ownership guards.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CreateOwnedObjectVersion(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def DeleteOwnedObject(self, request, context):
+        """Missing associated documentation comment in .proto file."""
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def CreateObjectVersion(self, request, context):
+        """CreateObjectVersion регистрирует новую committed-версию объекта после того,
         как Storage уже сохранил blob. Текущая реализация сразу обновляет current_version_id.
         Полный pending/finalize flow через pending_version_id ещё не реализован.
         Ошибки: NOT_FOUND (бакет не существует), INVALID_ARGUMENT.
@@ -260,6 +294,21 @@ def add_MetadataServiceServicer_to_server(servicer, server):
                     servicer.HeadBucket,
                     request_deserializer=metadata__pb2.HeadBucketRequest.FromString,
                     response_serializer=metadata__pb2.HeadBucketResponse.SerializeToString,
+            ),
+            'ResolveObjectAccess': grpc.unary_unary_rpc_method_handler(
+                    servicer.ResolveObjectAccess,
+                    request_deserializer=metadata__pb2.ResolveObjectAccessRequest.FromString,
+                    response_serializer=metadata__pb2.ResolveObjectAccessResponse.SerializeToString,
+            ),
+            'CreateOwnedObjectVersion': grpc.unary_unary_rpc_method_handler(
+                    servicer.CreateOwnedObjectVersion,
+                    request_deserializer=metadata__pb2.CreateObjectVersionRequest.FromString,
+                    response_serializer=metadata__pb2.CreateObjectVersionResponse.SerializeToString,
+            ),
+            'DeleteOwnedObject': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteOwnedObject,
+                    request_deserializer=metadata__pb2.DeleteObjectMetaRequest.FromString,
+                    response_serializer=metadata__pb2.DeleteObjectMetaResponse.SerializeToString,
             ),
             'CreateObjectVersion': grpc.unary_unary_rpc_method_handler(
                     servicer.CreateObjectVersion,
@@ -469,6 +518,87 @@ class MetadataService(object):
             '/opens3.metadata.v1.MetadataService/HeadBucket',
             metadata__pb2.HeadBucketRequest.SerializeToString,
             metadata__pb2.HeadBucketResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def ResolveObjectAccess(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/opens3.metadata.v1.MetadataService/ResolveObjectAccess',
+            metadata__pb2.ResolveObjectAccessRequest.SerializeToString,
+            metadata__pb2.ResolveObjectAccessResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def CreateOwnedObjectVersion(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/opens3.metadata.v1.MetadataService/CreateOwnedObjectVersion',
+            metadata__pb2.CreateObjectVersionRequest.SerializeToString,
+            metadata__pb2.CreateObjectVersionResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteOwnedObject(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/opens3.metadata.v1.MetadataService/DeleteOwnedObject',
+            metadata__pb2.DeleteObjectMetaRequest.SerializeToString,
+            metadata__pb2.DeleteObjectMetaResponse.FromString,
             options,
             channel_credentials,
             insecure,
