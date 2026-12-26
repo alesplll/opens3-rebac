@@ -183,7 +183,24 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			fail(w, r, 413, "EntityTooLarge")
 			return
 		}
+		scope := model.Scope(r.Context())
+		scope.OperationID = id
+		scope.BlobID = uuid.NewString()
+		r = r.WithContext(model.WithWriteScope(r.Context(), scope))
+		w.Header().Set("X-Grask-Operation-Id", id)
 		r.Body = sigv4.VerifyBody(http.MaxBytesReader(w, r.Body, g.limit), r.Header.Get("X-Amz-Content-Sha256"))
+		if values := r.Header.Values("Content-MD5"); len(values) > 0 {
+			if len(values) != 1 {
+				fail(w, r, 400, "InvalidDigest")
+				return
+			}
+			checked, ok := verifyMD5(r.Body, values[0])
+			if !ok {
+				fail(w, r, 400, "InvalidDigest")
+				return
+			}
+			r.Body = checked
+		}
 	}
 	g.routes.ServeHTTP(w, r)
 }

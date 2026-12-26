@@ -42,6 +42,12 @@ func classifyServiceError(err error) (int, string) {
 		return 400, "XAmzContentSHA256Mismatch"
 	case errors.Is(err, domainerrors.ErrBucketNotFound):
 		return 404, "NoSuchBucket"
+	case errors.Is(err, domainerrors.ErrQuotaExceeded):
+		return 507, "QuotaExceeded"
+	case errors.Is(err, domainerrors.ErrQuotaUnavailable):
+		return 503, "ServiceUnavailable"
+	case errors.Is(err, domainerrors.ErrBadDigest):
+		return 400, "BadDigest"
 	case errors.Is(err, domainerrors.ErrBodyRead):
 		return 400, "InvalidRequest"
 	case errors.Is(err, domainerrors.ErrInsufficientStorage):

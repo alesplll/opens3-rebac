@@ -10,7 +10,9 @@ import (
 
 // PutObject godoc
 // @Summary Store an object in an existing bucket
-// @Description Requires bucket owner SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.
+// @Description Reserves owner and bucket quota. A new HTTP PUT creates a separate upload. A 503 may indicate an unknown publication outcome.
+// @Param Content-MD5 header string false "Base64 MD5 of the request body"
+// @Header 200 {string} X-Grask-Operation-Id "Server-generated upload UUID"
 // @Tags objects
 // @Accept octet-stream
 // @Param bucket path string true "Bucket name"

@@ -414,6 +414,7 @@ services:
       GATEWAY_MAX_OBJECT_BYTES: "${GATEWAY_MAX_OBJECT_BYTES:-5368709120}"
       AUTH_GRPC_ADDR: "auth:50050"
       AUTHZ_GRPC_ADDR: "authz:50051"
+      QUOTA_GRPC_ADDR: "quota:50055"
       METADATA_GRPC_ADDR: "metadata:50052"
       METADATA_RPC_TIMEOUT: "${METADATA_RPC_TIMEOUT:-5s}"
       STORAGE_GRPC_ADDR: "storage:50053"
@@ -431,6 +432,8 @@ services:
       - opens3-network
     restart: unless-stopped
     depends_on:
+      quota:
+        condition: service_healthy
       auth:
         condition: service_healthy
       authz:

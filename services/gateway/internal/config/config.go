@@ -14,6 +14,7 @@ type Config struct {
 	Keys           sigv4.Keys
 	AuthAddress    string
 	AuthZAddress   string
+	QuotaAddress   string
 	MaxObjectBytes int64
 	HTTP           HTTPConfig
 	Metadata       MetadataClientConfig
@@ -55,6 +56,7 @@ func Load(path ...string) (*Config, error) {
 	var gateway struct {
 		AuthAddress    string `env:"AUTH_GRPC_ADDR" envDefault:"localhost:50050"`
 		AuthZAddress   string `env:"AUTHZ_GRPC_ADDR" envDefault:"localhost:50051"`
+		QuotaAddress   string `env:"QUOTA_GRPC_ADDR" envDefault:"localhost:50055"`
 		MaxObjectBytes int64  `env:"GATEWAY_MAX_OBJECT_BYTES" envDefault:"5368709120"`
 	}
 	if err := envparse.Parse(&gateway); err != nil {
@@ -68,12 +70,16 @@ func Load(path ...string) (*Config, error) {
 		return nil, err
 	}
 	return &Config{
-		Keys: keys, AuthAddress: gateway.AuthAddress, AuthZAddress: gateway.AuthZAddress, MaxObjectBytes: gateway.MaxObjectBytes,
-		HTTP:     httpConfig,
-		Metadata: metadataConfig,
-		Storage:  storageConfig,
-		Logger:   loggerConfig,
-		Tracing:  tracingConfig,
-		Metrics:  metricsConfig,
+		Keys:           keys,
+		QuotaAddress:   gateway.QuotaAddress,
+		AuthAddress:    gateway.AuthAddress,
+		AuthZAddress:   gateway.AuthZAddress,
+		MaxObjectBytes: gateway.MaxObjectBytes,
+		HTTP:           httpConfig,
+		Metadata:       metadataConfig,
+		Storage:        storageConfig,
+		Logger:         loggerConfig,
+		Tracing:        tracingConfig,
+		Metrics:        metricsConfig,
 	}, nil
 }
