@@ -38,6 +38,7 @@ Source of truth: `shared/api/storage/v1/storage.proto`.
 
 | RPC | Тип | Назначение |
 |---|---|---|
+| `StoreOwnedObject` | client stream | сохранить файл по UUID из журнала Gateway без замены существующего файла |
 | `StoreObject` | client stream | сохранить blob, вернуть UUID и full-content MD5 |
 | `RetrieveObject` | server stream | читать blob целиком или по offset/length |
 | `DeleteObject` | unary | идемпотентно удалить blob |
@@ -59,7 +60,13 @@ service validation.
 
 ### Файловый commit
 
-Обычная запись получает blob ID в service до начала repository write. Repository
+Gateway вызывает `StoreOwnedObject` с заранее выделенным UUID. Storage пишет
+`<blob_id>.owned.tmp`, проверяет заявленный размер до публикации и создаёт
+жёсткую ссылку без замены существующего файла. Запись и удаление согласованы
+через блокировку каталога шарда. Файл и каталоги синхронизируются до ответа.
+Нужна файловая система с поддержкой hard links, flock и fsync каталогов.
+
+Прежний RPC `StoreObject` получает blob ID в service до начала repository write. Repository
 пишет staging file, вызывает `Sync`, закрывает его и выполняет rename в final path.
 Final file появляется после rename, а не при первом chunk. Проверка ожидаемого
 size выполняется service **после** repository commit; при mismatch он пытается

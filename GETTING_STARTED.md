@@ -31,9 +31,9 @@ docker compose --profile services ps -a
 - PostgreSQL для Users и Metadata, Redis, Neo4j, ZooKeeper и Kafka.
 
 Для запуска Gateway с одним узлом Storage используйте
-`make up-gateway`. Команда также поднимет Auth, Users, AuthZ, зависимости Metadata, оба обработчика
+`make up-gateway`. Команда также поднимет Auth, Users, AuthZ, Quota, зависимости Metadata, оба обработчика
 очистки, `authz-invalidator`, Neo4j и Redis. При обновлении сначала примените
-[миграции Metadata](services/metadata/README.md), включая `20261225000000_bucket_delete_outbox.sql`, и обновите все экземпляры Metadata, затем Gateway.
+[миграции Metadata](services/metadata/README.md), включая `20261226000000_upload_operations.sql`, обновите Metadata и Storage, запустите Quota и только затем обновите Gateway.
 Старый сервер игнорирует выбор версии при удалении.
 Neo4j запускается без скачивания плагинов. Для экспериментов с Graph Data Science задайте в окружении Compose `NEO4J_PLUGINS='["graph-data-science"]'`. Для этого нужен доступ к серверу плагинов.
 Kafka ожидает успешной проверки готовности ZooKeeper перед запуском.
