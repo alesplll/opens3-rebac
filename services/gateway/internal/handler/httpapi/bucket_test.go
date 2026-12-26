@@ -25,7 +25,7 @@ func TestBucketLifecycle(t *testing.T) {
 	u := testkit.New()
 	owner := sigv4.Key{ID: "owner", Secret: strings.Repeat("x", 32), User: uuid.NewString()}
 	admin := sigv4.Key{ID: "admin", Secret: strings.Repeat("y", 32), User: uuid.NewString(), Admin: true}
-	h := httpapi.NewGateway(nil, meta.NewMetadataServiceClient(u.Dial(t)), sigv4.Keys{owner.ID: owner, admin.ID: admin}, nil, nil, nil, 1)
+	h := httpapi.NewGateway(nil, meta.NewMetadataServiceClient(u.Dial(t)), sigv4.Keys{owner.ID: owner, admin.ID: admin}, nil, nil, nil, 1, time.Second)
 	request := func(method, path string, key sigv4.Key) *httptest.ResponseRecorder {
 		t.Helper()
 		r := httptest.NewRequest(method, path, nil)
@@ -107,7 +107,7 @@ func TestBucketRequestBoundaries(t *testing.T) {
 		t.Errorf("unexpected RPC %s", op)
 		return status.Error(codes.Internal, "unexpected call")
 	}
-	h := httpapi.NewGateway(nil, meta.NewMetadataServiceClient(u.Dial(t)), sigv4.Keys{owner.ID: owner, unbound.ID: unbound}, nil, nil, nil, 1)
+	h := httpapi.NewGateway(nil, meta.NewMetadataServiceClient(u.Dial(t)), sigv4.Keys{owner.ID: owner, unbound.ID: unbound}, nil, nil, nil, 1, time.Second)
 	for _, tc := range []struct {
 		name, method, path, body, header string
 		anonymous, unbound               bool

@@ -19,13 +19,15 @@ import (
 // METADATA_RPC_TIMEOUT must bound every Metadata call made for an ordinary request that has no deadline.
 func TestMetadataTimeoutThroughHTTP(t *testing.T) {
 	tests := []struct{ name, operation, method string }{
-		{name: "HeadBucket", operation: testkit.OpHeadBucket, method: http.MethodPut},
+		{name: "ResolveObjectAccess", operation: "ResolveObjectAccess", method: http.MethodPut},
 		{name: "CreateObjectVersion", operation: testkit.OpCreateObjectVersion, method: http.MethodPut},
 		{name: "GetObjectMeta", operation: testkit.OpGetObjectMeta, method: http.MethodGet},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			upstream := testkit.New()
+			upstream.OwnerID = "88fee56a-11de-4e31-b528-2ac5d13c8603"
+			upstream.Seed("key", []byte("existing"))
 			released := make(chan struct{})
 			upstream.OnMetadata = func(ctx context.Context, operation string) error {
 				if operation != tt.operation {

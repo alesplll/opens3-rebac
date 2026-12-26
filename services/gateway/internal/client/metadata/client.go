@@ -39,7 +39,9 @@ func (c *client) HeadBucket(ctx context.Context, bucket string) (string, error) 
 func (c *client) CreateVersion(ctx context.Context, bucket, bucketID, key, blobID string, size int64, etag, contentType string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
-	response, err := c.grpc.CreateObjectVersion(ctx, &metadatav1.CreateObjectVersionRequest{
+	scope := model.Scope(ctx)
+	response, err := c.grpc.CreateOwnedObjectVersion(ctx, &metadatav1.CreateObjectVersionRequest{
+		OwnerId: scope.OwnerID, ExpectedObjectId: scope.ObjectID,
 		BucketId:    bucketID,
 		BucketName:  bucket,
 		Key:         key,
@@ -74,7 +76,8 @@ func (c *client) GetObject(ctx context.Context, bucket, key, version string) (mo
 func (c *client) DeleteObject(ctx context.Context, bucket, key, version string) (model.DeleteResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
-	response, err := c.grpc.DeleteObjectMeta(ctx, &metadatav1.DeleteObjectMetaRequest{BucketName: bucket, Key: key, VersionId: version})
+	scope := model.Scope(ctx)
+	response, err := c.grpc.DeleteOwnedObject(ctx, &metadatav1.DeleteObjectMetaRequest{BucketId: scope.BucketID, OwnerId: scope.OwnerID, ExpectedObjectId: scope.ObjectID, BucketName: bucket, Key: key, VersionId: version})
 	if err != nil {
 		return model.DeleteResult{}, mapError(err)
 	}

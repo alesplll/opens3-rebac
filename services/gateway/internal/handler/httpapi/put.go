@@ -3,11 +3,14 @@ package httpapi
 import (
 	"net/http"
 	"strconv"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 // PutObject godoc
 // @Summary Store an object in an existing bucket
-// @Description Requires administrator SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.
+// @Description Requires bucket owner SigV4 credentials. A failed response after Storage may have an unknown Metadata outcome; do not retry blindly.
 // @Tags objects
 // @Accept octet-stream
 // @Param bucket path string true "Bucket name"
@@ -22,6 +25,7 @@ import (
 // @Failure 504 {string} string
 // @Failure 507 {string} string
 // @Failure 403
+// @Failure 409
 // @Router /{bucket}/{key} [put]
 // @Router /objects/{bucket}/{key} [put]
 func (h *Handler) PutObject(w http.ResponseWriter, r *http.Request) {
@@ -41,6 +45,10 @@ func (h *Handler) PutObject(w http.ResponseWriter, r *http.Request) {
 	}
 	result, err := h.objects.Put(r.Context(), bucket, key, r.Body, size, contentType)
 	if err != nil {
+		if status.Code(err) == codes.FailedPrecondition {
+			fail(w, r, 409, "OperationAborted")
+			return
+		}
 		writeServiceError(w, r, err)
 		return
 	}

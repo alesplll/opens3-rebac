@@ -11,14 +11,17 @@ import (
 )
 
 func (s *objectService) Put(ctx context.Context, bucket, key string, body io.Reader, size *int64, contentType string) (model.PutResult, error) {
-	bucketID, err := s.metadata.HeadBucket(ctx, bucket)
-	if err != nil {
-		return model.PutResult{}, err
-	}
+	bucketID := model.Scope(ctx).BucketID
 	if bucketID == "" {
-		return model.PutResult{}, domainerrors.ErrBucketNotFound
+		var err error
+		bucketID, err = s.metadata.HeadBucket(ctx, bucket)
+		if err != nil {
+			return model.PutResult{}, err
+		}
+		if bucketID == "" {
+			return model.PutResult{}, domainerrors.ErrBucketNotFound
+		}
 	}
-
 	stored, err := s.storage.Store(ctx, body, size, contentType)
 	if err != nil {
 		return model.PutResult{}, err
