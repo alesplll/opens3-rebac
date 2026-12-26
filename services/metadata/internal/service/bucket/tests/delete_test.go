@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	domainerrors "github.com/alesplll/grask/services/metadata/internal/errors/domain_errors"
-	"github.com/alesplll/grask/services/metadata/internal/model"
 	bucketService "github.com/alesplll/grask/services/metadata/internal/service/bucket"
 	"github.com/alesplll/grask/services/metadata/pkg/mocks"
 	"github.com/alesplll/grask/shared/pkg/go-kit/client/db"
@@ -15,152 +14,40 @@ import (
 )
 
 func TestDeleteBucket(t *testing.T) {
-	type args struct {
-		ctx  context.Context
-		name string
-	}
-
-	type repoMockBuilder func(mc *minimock.Controller) *mocks.BucketRepositoryMock
-	type txMockBuilder func(mc *minimock.Controller) *mocks.TxManagerMock
-	type producerMockBuilder func(mc *minimock.Controller) *mocks.ProducerMock
-
-	ctx := context.Background()
-
-	existingBucket := &model.Bucket{
-		ID:      "bucket-uuid-1",
-		Name:    "my-bucket",
-		OwnerID: "owner-uuid-1",
-	}
-
-	// txMock that actually executes the handler
-	executingTx := func(mc *minimock.Controller) *mocks.TxManagerMock {
-		m := mocks.NewTxManagerMock(mc)
-		m.ReadCommittedMock.Set(func(ctx context.Context, f db.Handler) error {
-			return f(ctx)
-		})
-		return m
-	}
-
-	tests := []struct {
-		name              string
-		args              args
-		wantErr           error
-		buildRepoMock     repoMockBuilder
-		buildTxMock       txMockBuilder
-		buildProducerMock producerMockBuilder
+	for _, tt := range []struct {
+		name     string
+		ownerID  string
+		bucketID string
+		repoErr  error
+		invalid  bool
 	}{
-		{
-			name: "success: empty bucket deleted and event sent",
-			args: args{ctx: ctx, name: "my-bucket"},
-			buildRepoMock: func(mc *minimock.Controller) *mocks.BucketRepositoryMock {
-				m := mocks.NewBucketRepositoryMock(mc)
-				m.GetMock.Return(existingBucket, nil)
-				m.CountObjectsMock.Return(0, nil)
-				m.DeleteMock.Inspect(func(ctx context.Context, bucketID string) {
-					require.Equal(t, existingBucket.ID, bucketID)
-				}).Return(nil)
-				return m
-			},
-			buildTxMock: executingTx,
-			buildProducerMock: func(mc *minimock.Controller) *mocks.ProducerMock {
-				m := mocks.NewProducerMock(mc)
-				m.SendMock.Return(nil)
-				return m
-			},
-		},
-		{
-			name:    "error: bucket not found",
-			args:    args{ctx: ctx, name: "missing-bucket"},
-			wantErr: domainerrors.ErrBucketNotFound,
-			buildRepoMock: func(mc *minimock.Controller) *mocks.BucketRepositoryMock {
-				m := mocks.NewBucketRepositoryMock(mc)
-				m.GetMock.Return(nil, domainerrors.ErrBucketNotFound)
-				return m
-			},
-			buildTxMock: executingTx,
-			buildProducerMock: func(mc *minimock.Controller) *mocks.ProducerMock {
-				return mocks.NewProducerMock(mc)
-			},
-		},
-		{
-			name:    "error: bucket not empty",
-			args:    args{ctx: ctx, name: "my-bucket"},
-			wantErr: domainerrors.ErrBucketNotEmpty,
-			buildRepoMock: func(mc *minimock.Controller) *mocks.BucketRepositoryMock {
-				m := mocks.NewBucketRepositoryMock(mc)
-				m.GetMock.Return(existingBucket, nil)
-				m.CountObjectsMock.Return(3, nil)
-				return m
-			},
-			buildTxMock: executingTx,
-			buildProducerMock: func(mc *minimock.Controller) *mocks.ProducerMock {
-				return mocks.NewProducerMock(mc)
-			},
-		},
-		{
-			name:    "error: CountObjects fails",
-			args:    args{ctx: ctx, name: "my-bucket"},
-			wantErr: errors.New("db error"),
-			buildRepoMock: func(mc *minimock.Controller) *mocks.BucketRepositoryMock {
-				m := mocks.NewBucketRepositoryMock(mc)
-				m.GetMock.Return(existingBucket, nil)
-				m.CountObjectsMock.Return(0, errors.New("db error"))
-				return m
-			},
-			buildTxMock: executingTx,
-			buildProducerMock: func(mc *minimock.Controller) *mocks.ProducerMock {
-				return mocks.NewProducerMock(mc)
-			},
-		},
-		{
-			name:    "error: Delete fails",
-			args:    args{ctx: ctx, name: "my-bucket"},
-			wantErr: errors.New("delete error"),
-			buildRepoMock: func(mc *minimock.Controller) *mocks.BucketRepositoryMock {
-				m := mocks.NewBucketRepositoryMock(mc)
-				m.GetMock.Return(existingBucket, nil)
-				m.CountObjectsMock.Return(0, nil)
-				m.DeleteMock.Return(errors.New("delete error"))
-				return m
-			},
-			buildTxMock: executingTx,
-			buildProducerMock: func(mc *minimock.Controller) *mocks.ProducerMock {
-				return mocks.NewProducerMock(mc)
-			},
-		},
-		{
-			name:    "error: producer failure",
-			args:    args{ctx: ctx, name: "my-bucket"},
-			wantErr: domainerrors.ErrInternal,
-			buildRepoMock: func(mc *minimock.Controller) *mocks.BucketRepositoryMock {
-				m := mocks.NewBucketRepositoryMock(mc)
-				m.GetMock.Return(existingBucket, nil)
-				m.CountObjectsMock.Return(0, nil)
-				m.DeleteMock.Return(nil)
-				return m
-			},
-			buildTxMock: executingTx,
-			buildProducerMock: func(mc *minimock.Controller) *mocks.ProducerMock {
-				m := mocks.NewProducerMock(mc)
-				m.SendMock.Return(errors.New("kafka send failed"))
-				return m
-			},
-		},
-	}
-
-	for _, tt := range tests {
+		{name: "owned bucket", ownerID: "owner-id", bucketID: "bucket-id"},
+		{name: "trusted legacy call"},
+		{name: "owner only", ownerID: "owner-id", invalid: true},
+		{name: "generation only", bucketID: "bucket-id", invalid: true},
+		{name: "stale generation", ownerID: "owner-id", bucketID: "stale-id", repoErr: domainerrors.ErrBucketNotFound},
+		{name: "wrong owner", ownerID: "other-owner", bucketID: "bucket-id", repoErr: domainerrors.ErrBucketPermissionDenied},
+		{name: "nonempty bucket", ownerID: "owner-id", bucketID: "bucket-id", repoErr: domainerrors.ErrBucketNotEmpty},
+		{name: "outbox insert error", ownerID: "owner-id", bucketID: "bucket-id", repoErr: errors.New("db error")},
+	} {
 		t.Run(tt.name, func(t *testing.T) {
+			ctx := context.Background()
 			mc := minimock.NewController(t)
+			repo := mocks.NewBucketRepositoryMock(mc)
+			tx := mocks.NewTxManagerMock(mc)
+			svc := bucketService.NewService(repo, tx)
 
-			repoMock := tt.buildRepoMock(mc)
-			txMock := tt.buildTxMock(mc)
-			producerMock := tt.buildProducerMock(mc)
+			if tt.invalid {
+				requireValidationError(t, svc.DeleteBucket(ctx, "photos", tt.ownerID, tt.bucketID))
+				return
+			}
 
-			svc := bucketService.NewService(repoMock, txMock, producerMock)
+			tx.ReadCommittedMock.Set(func(ctx context.Context, f db.Handler) error {
+				return f(ctx)
+			})
+			repo.DeleteMock.Expect(ctx, "photos", tt.ownerID, tt.bucketID).Return(tt.repoErr)
 
-			err := svc.DeleteBucket(tt.args.ctx, tt.args.name)
-
-			require.Equal(t, tt.wantErr, err)
+			require.ErrorIs(t, svc.DeleteBucket(ctx, "photos", tt.ownerID, tt.bucketID), tt.repoErr)
 		})
 	}
 }

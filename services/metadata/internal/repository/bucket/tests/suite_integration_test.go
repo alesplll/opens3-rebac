@@ -34,7 +34,7 @@ func TestBucketRepositorySuite(t *testing.T) {
 func (s *BucketRepositorySuite) SetupSuite() {
 	s.SetupPostgresSuite(e2esuite.PostgresSuiteOptions{
 		MigrationDir:  s.MustServiceMigrationDir("metadata"),
-		CleanupTables: []string{"versions", "objects", "buckets"},
+		CleanupTables: []string{"bucket_delete_outbox", "versions", "objects", "buckets"},
 		ResolvePGConfig: func(cfg *e2econfig.Config) e2econfig.PGConfig {
 			return cfg.MetadataPG
 		},

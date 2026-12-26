@@ -17,9 +17,9 @@ type MetadataClientMock struct {
 	t          minimock.Tester
 	finishOnce sync.Once
 
-	funcCreateVersion          func(ctx context.Context, bucket string, key string, blobID string, size int64, etag string, contentType string) (s1 string, err error)
+	funcCreateVersion          func(ctx context.Context, bucket string, bucketID string, key string, blobID string, size int64, etag string, contentType string) (s1 string, err error)
 	funcCreateVersionOrigin    string
-	inspectFuncCreateVersion   func(ctx context.Context, bucket string, key string, blobID string, size int64, etag string, contentType string)
+	inspectFuncCreateVersion   func(ctx context.Context, bucket string, bucketID string, key string, blobID string, size int64, etag string, contentType string)
 	afterCreateVersionCounter  uint64
 	beforeCreateVersionCounter uint64
 	CreateVersionMock          mMetadataClientMockCreateVersion
@@ -38,7 +38,7 @@ type MetadataClientMock struct {
 	beforeGetObjectCounter uint64
 	GetObjectMock          mMetadataClientMockGetObject
 
-	funcHeadBucket          func(ctx context.Context, bucket string) (b1 bool, err error)
+	funcHeadBucket          func(ctx context.Context, bucket string) (s1 string, err error)
 	funcHeadBucketOrigin    string
 	inspectFuncHeadBucket   func(ctx context.Context, bucket string)
 	afterHeadBucketCounter  uint64
@@ -99,6 +99,7 @@ type MetadataClientMockCreateVersionExpectation struct {
 type MetadataClientMockCreateVersionParams struct {
 	ctx         context.Context
 	bucket      string
+	bucketID    string
 	key         string
 	blobID      string
 	size        int64
@@ -110,6 +111,7 @@ type MetadataClientMockCreateVersionParams struct {
 type MetadataClientMockCreateVersionParamPtrs struct {
 	ctx         *context.Context
 	bucket      *string
+	bucketID    *string
 	key         *string
 	blobID      *string
 	size        *int64
@@ -128,6 +130,7 @@ type MetadataClientMockCreateVersionExpectationOrigins struct {
 	origin            string
 	originCtx         string
 	originBucket      string
+	originBucketID    string
 	originKey         string
 	originBlobID      string
 	originSize        string
@@ -146,7 +149,7 @@ func (mmCreateVersion *mMetadataClientMockCreateVersion) Optional() *mMetadataCl
 }
 
 // Expect sets up expected params for MetadataClient.CreateVersion
-func (mmCreateVersion *mMetadataClientMockCreateVersion) Expect(ctx context.Context, bucket string, key string, blobID string, size int64, etag string, contentType string) *mMetadataClientMockCreateVersion {
+func (mmCreateVersion *mMetadataClientMockCreateVersion) Expect(ctx context.Context, bucket string, bucketID string, key string, blobID string, size int64, etag string, contentType string) *mMetadataClientMockCreateVersion {
 	if mmCreateVersion.mock.funcCreateVersion != nil {
 		mmCreateVersion.mock.t.Fatalf("MetadataClientMock.CreateVersion mock is already set by Set")
 	}
@@ -159,7 +162,7 @@ func (mmCreateVersion *mMetadataClientMockCreateVersion) Expect(ctx context.Cont
 		mmCreateVersion.mock.t.Fatalf("MetadataClientMock.CreateVersion mock is already set by ExpectParams functions")
 	}
 
-	mmCreateVersion.defaultExpectation.params = &MetadataClientMockCreateVersionParams{ctx, bucket, key, blobID, size, etag, contentType}
+	mmCreateVersion.defaultExpectation.params = &MetadataClientMockCreateVersionParams{ctx, bucket, bucketID, key, blobID, size, etag, contentType}
 	mmCreateVersion.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmCreateVersion.expectations {
 		if minimock.Equal(e.params, mmCreateVersion.defaultExpectation.params) {
@@ -216,8 +219,31 @@ func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectBucketParam2(buck
 	return mmCreateVersion
 }
 
-// ExpectKeyParam3 sets up expected param key for MetadataClient.CreateVersion
-func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectKeyParam3(key string) *mMetadataClientMockCreateVersion {
+// ExpectBucketIDParam3 sets up expected param bucketID for MetadataClient.CreateVersion
+func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectBucketIDParam3(bucketID string) *mMetadataClientMockCreateVersion {
+	if mmCreateVersion.mock.funcCreateVersion != nil {
+		mmCreateVersion.mock.t.Fatalf("MetadataClientMock.CreateVersion mock is already set by Set")
+	}
+
+	if mmCreateVersion.defaultExpectation == nil {
+		mmCreateVersion.defaultExpectation = &MetadataClientMockCreateVersionExpectation{}
+	}
+
+	if mmCreateVersion.defaultExpectation.params != nil {
+		mmCreateVersion.mock.t.Fatalf("MetadataClientMock.CreateVersion mock is already set by Expect")
+	}
+
+	if mmCreateVersion.defaultExpectation.paramPtrs == nil {
+		mmCreateVersion.defaultExpectation.paramPtrs = &MetadataClientMockCreateVersionParamPtrs{}
+	}
+	mmCreateVersion.defaultExpectation.paramPtrs.bucketID = &bucketID
+	mmCreateVersion.defaultExpectation.expectationOrigins.originBucketID = minimock.CallerInfo(1)
+
+	return mmCreateVersion
+}
+
+// ExpectKeyParam4 sets up expected param key for MetadataClient.CreateVersion
+func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectKeyParam4(key string) *mMetadataClientMockCreateVersion {
 	if mmCreateVersion.mock.funcCreateVersion != nil {
 		mmCreateVersion.mock.t.Fatalf("MetadataClientMock.CreateVersion mock is already set by Set")
 	}
@@ -239,8 +265,8 @@ func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectKeyParam3(key str
 	return mmCreateVersion
 }
 
-// ExpectBlobIDParam4 sets up expected param blobID for MetadataClient.CreateVersion
-func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectBlobIDParam4(blobID string) *mMetadataClientMockCreateVersion {
+// ExpectBlobIDParam5 sets up expected param blobID for MetadataClient.CreateVersion
+func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectBlobIDParam5(blobID string) *mMetadataClientMockCreateVersion {
 	if mmCreateVersion.mock.funcCreateVersion != nil {
 		mmCreateVersion.mock.t.Fatalf("MetadataClientMock.CreateVersion mock is already set by Set")
 	}
@@ -262,8 +288,8 @@ func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectBlobIDParam4(blob
 	return mmCreateVersion
 }
 
-// ExpectSizeParam5 sets up expected param size for MetadataClient.CreateVersion
-func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectSizeParam5(size int64) *mMetadataClientMockCreateVersion {
+// ExpectSizeParam6 sets up expected param size for MetadataClient.CreateVersion
+func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectSizeParam6(size int64) *mMetadataClientMockCreateVersion {
 	if mmCreateVersion.mock.funcCreateVersion != nil {
 		mmCreateVersion.mock.t.Fatalf("MetadataClientMock.CreateVersion mock is already set by Set")
 	}
@@ -285,8 +311,8 @@ func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectSizeParam5(size i
 	return mmCreateVersion
 }
 
-// ExpectEtagParam6 sets up expected param etag for MetadataClient.CreateVersion
-func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectEtagParam6(etag string) *mMetadataClientMockCreateVersion {
+// ExpectEtagParam7 sets up expected param etag for MetadataClient.CreateVersion
+func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectEtagParam7(etag string) *mMetadataClientMockCreateVersion {
 	if mmCreateVersion.mock.funcCreateVersion != nil {
 		mmCreateVersion.mock.t.Fatalf("MetadataClientMock.CreateVersion mock is already set by Set")
 	}
@@ -308,8 +334,8 @@ func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectEtagParam6(etag s
 	return mmCreateVersion
 }
 
-// ExpectContentTypeParam7 sets up expected param contentType for MetadataClient.CreateVersion
-func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectContentTypeParam7(contentType string) *mMetadataClientMockCreateVersion {
+// ExpectContentTypeParam8 sets up expected param contentType for MetadataClient.CreateVersion
+func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectContentTypeParam8(contentType string) *mMetadataClientMockCreateVersion {
 	if mmCreateVersion.mock.funcCreateVersion != nil {
 		mmCreateVersion.mock.t.Fatalf("MetadataClientMock.CreateVersion mock is already set by Set")
 	}
@@ -332,7 +358,7 @@ func (mmCreateVersion *mMetadataClientMockCreateVersion) ExpectContentTypeParam7
 }
 
 // Inspect accepts an inspector function that has same arguments as the MetadataClient.CreateVersion
-func (mmCreateVersion *mMetadataClientMockCreateVersion) Inspect(f func(ctx context.Context, bucket string, key string, blobID string, size int64, etag string, contentType string)) *mMetadataClientMockCreateVersion {
+func (mmCreateVersion *mMetadataClientMockCreateVersion) Inspect(f func(ctx context.Context, bucket string, bucketID string, key string, blobID string, size int64, etag string, contentType string)) *mMetadataClientMockCreateVersion {
 	if mmCreateVersion.mock.inspectFuncCreateVersion != nil {
 		mmCreateVersion.mock.t.Fatalf("Inspect function is already set for MetadataClientMock.CreateVersion")
 	}
@@ -357,7 +383,7 @@ func (mmCreateVersion *mMetadataClientMockCreateVersion) Return(s1 string, err e
 }
 
 // Set uses given function f to mock the MetadataClient.CreateVersion method
-func (mmCreateVersion *mMetadataClientMockCreateVersion) Set(f func(ctx context.Context, bucket string, key string, blobID string, size int64, etag string, contentType string) (s1 string, err error)) *MetadataClientMock {
+func (mmCreateVersion *mMetadataClientMockCreateVersion) Set(f func(ctx context.Context, bucket string, bucketID string, key string, blobID string, size int64, etag string, contentType string) (s1 string, err error)) *MetadataClientMock {
 	if mmCreateVersion.defaultExpectation != nil {
 		mmCreateVersion.mock.t.Fatalf("Default expectation is already set for the MetadataClient.CreateVersion method")
 	}
@@ -373,14 +399,14 @@ func (mmCreateVersion *mMetadataClientMockCreateVersion) Set(f func(ctx context.
 
 // When sets expectation for the MetadataClient.CreateVersion which will trigger the result defined by the following
 // Then helper
-func (mmCreateVersion *mMetadataClientMockCreateVersion) When(ctx context.Context, bucket string, key string, blobID string, size int64, etag string, contentType string) *MetadataClientMockCreateVersionExpectation {
+func (mmCreateVersion *mMetadataClientMockCreateVersion) When(ctx context.Context, bucket string, bucketID string, key string, blobID string, size int64, etag string, contentType string) *MetadataClientMockCreateVersionExpectation {
 	if mmCreateVersion.mock.funcCreateVersion != nil {
 		mmCreateVersion.mock.t.Fatalf("MetadataClientMock.CreateVersion mock is already set by Set")
 	}
 
 	expectation := &MetadataClientMockCreateVersionExpectation{
 		mock:               mmCreateVersion.mock,
-		params:             &MetadataClientMockCreateVersionParams{ctx, bucket, key, blobID, size, etag, contentType},
+		params:             &MetadataClientMockCreateVersionParams{ctx, bucket, bucketID, key, blobID, size, etag, contentType},
 		expectationOrigins: MetadataClientMockCreateVersionExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmCreateVersion.expectations = append(mmCreateVersion.expectations, expectation)
@@ -415,17 +441,17 @@ func (mmCreateVersion *mMetadataClientMockCreateVersion) invocationsDone() bool 
 }
 
 // CreateVersion implements mm_client.MetadataClient
-func (mmCreateVersion *MetadataClientMock) CreateVersion(ctx context.Context, bucket string, key string, blobID string, size int64, etag string, contentType string) (s1 string, err error) {
+func (mmCreateVersion *MetadataClientMock) CreateVersion(ctx context.Context, bucket string, bucketID string, key string, blobID string, size int64, etag string, contentType string) (s1 string, err error) {
 	mm_atomic.AddUint64(&mmCreateVersion.beforeCreateVersionCounter, 1)
 	defer mm_atomic.AddUint64(&mmCreateVersion.afterCreateVersionCounter, 1)
 
 	mmCreateVersion.t.Helper()
 
 	if mmCreateVersion.inspectFuncCreateVersion != nil {
-		mmCreateVersion.inspectFuncCreateVersion(ctx, bucket, key, blobID, size, etag, contentType)
+		mmCreateVersion.inspectFuncCreateVersion(ctx, bucket, bucketID, key, blobID, size, etag, contentType)
 	}
 
-	mm_params := MetadataClientMockCreateVersionParams{ctx, bucket, key, blobID, size, etag, contentType}
+	mm_params := MetadataClientMockCreateVersionParams{ctx, bucket, bucketID, key, blobID, size, etag, contentType}
 
 	// Record call args
 	mmCreateVersion.CreateVersionMock.mutex.Lock()
@@ -444,7 +470,7 @@ func (mmCreateVersion *MetadataClientMock) CreateVersion(ctx context.Context, bu
 		mm_want := mmCreateVersion.CreateVersionMock.defaultExpectation.params
 		mm_want_ptrs := mmCreateVersion.CreateVersionMock.defaultExpectation.paramPtrs
 
-		mm_got := MetadataClientMockCreateVersionParams{ctx, bucket, key, blobID, size, etag, contentType}
+		mm_got := MetadataClientMockCreateVersionParams{ctx, bucket, bucketID, key, blobID, size, etag, contentType}
 
 		if mm_want_ptrs != nil {
 
@@ -456,6 +482,11 @@ func (mmCreateVersion *MetadataClientMock) CreateVersion(ctx context.Context, bu
 			if mm_want_ptrs.bucket != nil && !minimock.Equal(*mm_want_ptrs.bucket, mm_got.bucket) {
 				mmCreateVersion.t.Errorf("MetadataClientMock.CreateVersion got unexpected parameter bucket, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmCreateVersion.CreateVersionMock.defaultExpectation.expectationOrigins.originBucket, *mm_want_ptrs.bucket, mm_got.bucket, minimock.Diff(*mm_want_ptrs.bucket, mm_got.bucket))
+			}
+
+			if mm_want_ptrs.bucketID != nil && !minimock.Equal(*mm_want_ptrs.bucketID, mm_got.bucketID) {
+				mmCreateVersion.t.Errorf("MetadataClientMock.CreateVersion got unexpected parameter bucketID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmCreateVersion.CreateVersionMock.defaultExpectation.expectationOrigins.originBucketID, *mm_want_ptrs.bucketID, mm_got.bucketID, minimock.Diff(*mm_want_ptrs.bucketID, mm_got.bucketID))
 			}
 
 			if mm_want_ptrs.key != nil && !minimock.Equal(*mm_want_ptrs.key, mm_got.key) {
@@ -495,9 +526,9 @@ func (mmCreateVersion *MetadataClientMock) CreateVersion(ctx context.Context, bu
 		return (*mm_results).s1, (*mm_results).err
 	}
 	if mmCreateVersion.funcCreateVersion != nil {
-		return mmCreateVersion.funcCreateVersion(ctx, bucket, key, blobID, size, etag, contentType)
+		return mmCreateVersion.funcCreateVersion(ctx, bucket, bucketID, key, blobID, size, etag, contentType)
 	}
-	mmCreateVersion.t.Fatalf("Unexpected call to MetadataClientMock.CreateVersion. %v %v %v %v %v %v %v", ctx, bucket, key, blobID, size, etag, contentType)
+	mmCreateVersion.t.Fatalf("Unexpected call to MetadataClientMock.CreateVersion. %v %v %v %v %v %v %v %v", ctx, bucket, bucketID, key, blobID, size, etag, contentType)
 	return
 }
 
@@ -1417,7 +1448,7 @@ type MetadataClientMockHeadBucketParamPtrs struct {
 
 // MetadataClientMockHeadBucketResults contains results of the MetadataClient.HeadBucket
 type MetadataClientMockHeadBucketResults struct {
-	b1  bool
+	s1  string
 	err error
 }
 
@@ -1521,7 +1552,7 @@ func (mmHeadBucket *mMetadataClientMockHeadBucket) Inspect(f func(ctx context.Co
 }
 
 // Return sets up results that will be returned by MetadataClient.HeadBucket
-func (mmHeadBucket *mMetadataClientMockHeadBucket) Return(b1 bool, err error) *MetadataClientMock {
+func (mmHeadBucket *mMetadataClientMockHeadBucket) Return(s1 string, err error) *MetadataClientMock {
 	if mmHeadBucket.mock.funcHeadBucket != nil {
 		mmHeadBucket.mock.t.Fatalf("MetadataClientMock.HeadBucket mock is already set by Set")
 	}
@@ -1529,13 +1560,13 @@ func (mmHeadBucket *mMetadataClientMockHeadBucket) Return(b1 bool, err error) *M
 	if mmHeadBucket.defaultExpectation == nil {
 		mmHeadBucket.defaultExpectation = &MetadataClientMockHeadBucketExpectation{mock: mmHeadBucket.mock}
 	}
-	mmHeadBucket.defaultExpectation.results = &MetadataClientMockHeadBucketResults{b1, err}
+	mmHeadBucket.defaultExpectation.results = &MetadataClientMockHeadBucketResults{s1, err}
 	mmHeadBucket.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
 	return mmHeadBucket.mock
 }
 
 // Set uses given function f to mock the MetadataClient.HeadBucket method
-func (mmHeadBucket *mMetadataClientMockHeadBucket) Set(f func(ctx context.Context, bucket string) (b1 bool, err error)) *MetadataClientMock {
+func (mmHeadBucket *mMetadataClientMockHeadBucket) Set(f func(ctx context.Context, bucket string) (s1 string, err error)) *MetadataClientMock {
 	if mmHeadBucket.defaultExpectation != nil {
 		mmHeadBucket.mock.t.Fatalf("Default expectation is already set for the MetadataClient.HeadBucket method")
 	}
@@ -1566,8 +1597,8 @@ func (mmHeadBucket *mMetadataClientMockHeadBucket) When(ctx context.Context, buc
 }
 
 // Then sets up MetadataClient.HeadBucket return parameters for the expectation previously defined by the When method
-func (e *MetadataClientMockHeadBucketExpectation) Then(b1 bool, err error) *MetadataClientMock {
-	e.results = &MetadataClientMockHeadBucketResults{b1, err}
+func (e *MetadataClientMockHeadBucketExpectation) Then(s1 string, err error) *MetadataClientMock {
+	e.results = &MetadataClientMockHeadBucketResults{s1, err}
 	return e.mock
 }
 
@@ -1593,7 +1624,7 @@ func (mmHeadBucket *mMetadataClientMockHeadBucket) invocationsDone() bool {
 }
 
 // HeadBucket implements mm_client.MetadataClient
-func (mmHeadBucket *MetadataClientMock) HeadBucket(ctx context.Context, bucket string) (b1 bool, err error) {
+func (mmHeadBucket *MetadataClientMock) HeadBucket(ctx context.Context, bucket string) (s1 string, err error) {
 	mm_atomic.AddUint64(&mmHeadBucket.beforeHeadBucketCounter, 1)
 	defer mm_atomic.AddUint64(&mmHeadBucket.afterHeadBucketCounter, 1)
 
@@ -1613,7 +1644,7 @@ func (mmHeadBucket *MetadataClientMock) HeadBucket(ctx context.Context, bucket s
 	for _, e := range mmHeadBucket.HeadBucketMock.expectations {
 		if minimock.Equal(*e.params, mm_params) {
 			mm_atomic.AddUint64(&e.Counter, 1)
-			return e.results.b1, e.results.err
+			return e.results.s1, e.results.err
 		}
 	}
 
@@ -1645,7 +1676,7 @@ func (mmHeadBucket *MetadataClientMock) HeadBucket(ctx context.Context, bucket s
 		if mm_results == nil {
 			mmHeadBucket.t.Fatal("No results are set for the MetadataClientMock.HeadBucket")
 		}
-		return (*mm_results).b1, (*mm_results).err
+		return (*mm_results).s1, (*mm_results).err
 	}
 	if mmHeadBucket.funcHeadBucket != nil {
 		return mmHeadBucket.funcHeadBucket(ctx, bucket)

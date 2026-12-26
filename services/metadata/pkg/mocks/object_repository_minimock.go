@@ -2,8 +2,6 @@
 
 package mocks
 
-//go:generate minimock -i github.com/alesplll/grask/services/metadata/internal/repository.ObjectRepository -o object_repository_minimock.go -n ObjectRepositoryMock -p mocks
-
 import (
 	"context"
 	"sync"
@@ -26,6 +24,13 @@ type ObjectRepositoryMock struct {
 	afterDeleteCounter  uint64
 	beforeDeleteCounter uint64
 	DeleteMock          mObjectRepositoryMockDelete
+
+	funcDiscardUnpublishedBlob          func(ctx context.Context, blobID string) (err error)
+	funcDiscardUnpublishedBlobOrigin    string
+	inspectFuncDiscardUnpublishedBlob   func(ctx context.Context, blobID string)
+	afterDiscardUnpublishedBlobCounter  uint64
+	beforeDiscardUnpublishedBlobCounter uint64
+	DiscardUnpublishedBlobMock          mObjectRepositoryMockDiscardUnpublishedBlob
 
 	funcGetMeta          func(ctx context.Context, bucketName string, key string, versionID string) (op1 *model.ObjectMeta, err error)
 	funcGetMetaOrigin    string
@@ -55,9 +60,9 @@ type ObjectRepositoryMock struct {
 	beforeSetCurrentVersionCounter uint64
 	SetCurrentVersionMock          mObjectRepositoryMockSetCurrentVersion
 
-	funcUpsertObject          func(ctx context.Context, bucketName string, key string) (s1 string, err error)
+	funcUpsertObject          func(ctx context.Context, bucketName string, bucketID string, key string) (s1 string, err error)
 	funcUpsertObjectOrigin    string
-	inspectFuncUpsertObject   func(ctx context.Context, bucketName string, key string)
+	inspectFuncUpsertObject   func(ctx context.Context, bucketName string, bucketID string, key string)
 	afterUpsertObjectCounter  uint64
 	beforeUpsertObjectCounter uint64
 	UpsertObjectMock          mObjectRepositoryMockUpsertObject
@@ -73,6 +78,9 @@ func NewObjectRepositoryMock(t minimock.Tester) *ObjectRepositoryMock {
 
 	m.DeleteMock = mObjectRepositoryMockDelete{mock: m}
 	m.DeleteMock.callArgs = []*ObjectRepositoryMockDeleteParams{}
+
+	m.DiscardUnpublishedBlobMock = mObjectRepositoryMockDiscardUnpublishedBlob{mock: m}
+	m.DiscardUnpublishedBlobMock.callArgs = []*ObjectRepositoryMockDiscardUnpublishedBlobParams{}
 
 	m.GetMetaMock = mObjectRepositoryMockGetMeta{mock: m}
 	m.GetMetaMock.callArgs = []*ObjectRepositoryMockGetMetaParams{}
@@ -496,6 +504,348 @@ func (m *ObjectRepositoryMock) MinimockDeleteInspect() {
 	if !m.DeleteMock.invocationsDone() && afterDeleteCounter > 0 {
 		m.t.Errorf("Expected %d calls to ObjectRepositoryMock.Delete at\n%s but found %d calls",
 			mm_atomic.LoadUint64(&m.DeleteMock.expectedInvocations), m.DeleteMock.expectedInvocationsOrigin, afterDeleteCounter)
+	}
+}
+
+type mObjectRepositoryMockDiscardUnpublishedBlob struct {
+	optional           bool
+	mock               *ObjectRepositoryMock
+	defaultExpectation *ObjectRepositoryMockDiscardUnpublishedBlobExpectation
+	expectations       []*ObjectRepositoryMockDiscardUnpublishedBlobExpectation
+
+	callArgs []*ObjectRepositoryMockDiscardUnpublishedBlobParams
+	mutex    sync.RWMutex
+
+	expectedInvocations       uint64
+	expectedInvocationsOrigin string
+}
+
+// ObjectRepositoryMockDiscardUnpublishedBlobExpectation specifies expectation struct of the ObjectRepository.DiscardUnpublishedBlob
+type ObjectRepositoryMockDiscardUnpublishedBlobExpectation struct {
+	mock               *ObjectRepositoryMock
+	params             *ObjectRepositoryMockDiscardUnpublishedBlobParams
+	paramPtrs          *ObjectRepositoryMockDiscardUnpublishedBlobParamPtrs
+	expectationOrigins ObjectRepositoryMockDiscardUnpublishedBlobExpectationOrigins
+	results            *ObjectRepositoryMockDiscardUnpublishedBlobResults
+	returnOrigin       string
+	Counter            uint64
+}
+
+// ObjectRepositoryMockDiscardUnpublishedBlobParams contains parameters of the ObjectRepository.DiscardUnpublishedBlob
+type ObjectRepositoryMockDiscardUnpublishedBlobParams struct {
+	ctx    context.Context
+	blobID string
+}
+
+// ObjectRepositoryMockDiscardUnpublishedBlobParamPtrs contains pointers to parameters of the ObjectRepository.DiscardUnpublishedBlob
+type ObjectRepositoryMockDiscardUnpublishedBlobParamPtrs struct {
+	ctx    *context.Context
+	blobID *string
+}
+
+// ObjectRepositoryMockDiscardUnpublishedBlobResults contains results of the ObjectRepository.DiscardUnpublishedBlob
+type ObjectRepositoryMockDiscardUnpublishedBlobResults struct {
+	err error
+}
+
+// ObjectRepositoryMockDiscardUnpublishedBlobOrigins contains origins of expectations of the ObjectRepository.DiscardUnpublishedBlob
+type ObjectRepositoryMockDiscardUnpublishedBlobExpectationOrigins struct {
+	origin       string
+	originCtx    string
+	originBlobID string
+}
+
+// Marks this method to be optional. The default behavior of any method with Return() is '1 or more', meaning
+// the test will fail minimock's automatic final call check if the mocked method was not called at least once.
+// Optional() makes method check to work in '0 or more' mode.
+// It is NOT RECOMMENDED to use this option unless you really need it, as default behaviour helps to
+// catch the problems when the expected method call is totally skipped during test run.
+func (mmDiscardUnpublishedBlob *mObjectRepositoryMockDiscardUnpublishedBlob) Optional() *mObjectRepositoryMockDiscardUnpublishedBlob {
+	mmDiscardUnpublishedBlob.optional = true
+	return mmDiscardUnpublishedBlob
+}
+
+// Expect sets up expected params for ObjectRepository.DiscardUnpublishedBlob
+func (mmDiscardUnpublishedBlob *mObjectRepositoryMockDiscardUnpublishedBlob) Expect(ctx context.Context, blobID string) *mObjectRepositoryMockDiscardUnpublishedBlob {
+	if mmDiscardUnpublishedBlob.mock.funcDiscardUnpublishedBlob != nil {
+		mmDiscardUnpublishedBlob.mock.t.Fatalf("ObjectRepositoryMock.DiscardUnpublishedBlob mock is already set by Set")
+	}
+
+	if mmDiscardUnpublishedBlob.defaultExpectation == nil {
+		mmDiscardUnpublishedBlob.defaultExpectation = &ObjectRepositoryMockDiscardUnpublishedBlobExpectation{}
+	}
+
+	if mmDiscardUnpublishedBlob.defaultExpectation.paramPtrs != nil {
+		mmDiscardUnpublishedBlob.mock.t.Fatalf("ObjectRepositoryMock.DiscardUnpublishedBlob mock is already set by ExpectParams functions")
+	}
+
+	mmDiscardUnpublishedBlob.defaultExpectation.params = &ObjectRepositoryMockDiscardUnpublishedBlobParams{ctx, blobID}
+	mmDiscardUnpublishedBlob.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
+	for _, e := range mmDiscardUnpublishedBlob.expectations {
+		if minimock.Equal(e.params, mmDiscardUnpublishedBlob.defaultExpectation.params) {
+			mmDiscardUnpublishedBlob.mock.t.Fatalf("Expectation set by When has same params: %#v", *mmDiscardUnpublishedBlob.defaultExpectation.params)
+		}
+	}
+
+	return mmDiscardUnpublishedBlob
+}
+
+// ExpectCtxParam1 sets up expected param ctx for ObjectRepository.DiscardUnpublishedBlob
+func (mmDiscardUnpublishedBlob *mObjectRepositoryMockDiscardUnpublishedBlob) ExpectCtxParam1(ctx context.Context) *mObjectRepositoryMockDiscardUnpublishedBlob {
+	if mmDiscardUnpublishedBlob.mock.funcDiscardUnpublishedBlob != nil {
+		mmDiscardUnpublishedBlob.mock.t.Fatalf("ObjectRepositoryMock.DiscardUnpublishedBlob mock is already set by Set")
+	}
+
+	if mmDiscardUnpublishedBlob.defaultExpectation == nil {
+		mmDiscardUnpublishedBlob.defaultExpectation = &ObjectRepositoryMockDiscardUnpublishedBlobExpectation{}
+	}
+
+	if mmDiscardUnpublishedBlob.defaultExpectation.params != nil {
+		mmDiscardUnpublishedBlob.mock.t.Fatalf("ObjectRepositoryMock.DiscardUnpublishedBlob mock is already set by Expect")
+	}
+
+	if mmDiscardUnpublishedBlob.defaultExpectation.paramPtrs == nil {
+		mmDiscardUnpublishedBlob.defaultExpectation.paramPtrs = &ObjectRepositoryMockDiscardUnpublishedBlobParamPtrs{}
+	}
+	mmDiscardUnpublishedBlob.defaultExpectation.paramPtrs.ctx = &ctx
+	mmDiscardUnpublishedBlob.defaultExpectation.expectationOrigins.originCtx = minimock.CallerInfo(1)
+
+	return mmDiscardUnpublishedBlob
+}
+
+// ExpectBlobIDParam2 sets up expected param blobID for ObjectRepository.DiscardUnpublishedBlob
+func (mmDiscardUnpublishedBlob *mObjectRepositoryMockDiscardUnpublishedBlob) ExpectBlobIDParam2(blobID string) *mObjectRepositoryMockDiscardUnpublishedBlob {
+	if mmDiscardUnpublishedBlob.mock.funcDiscardUnpublishedBlob != nil {
+		mmDiscardUnpublishedBlob.mock.t.Fatalf("ObjectRepositoryMock.DiscardUnpublishedBlob mock is already set by Set")
+	}
+
+	if mmDiscardUnpublishedBlob.defaultExpectation == nil {
+		mmDiscardUnpublishedBlob.defaultExpectation = &ObjectRepositoryMockDiscardUnpublishedBlobExpectation{}
+	}
+
+	if mmDiscardUnpublishedBlob.defaultExpectation.params != nil {
+		mmDiscardUnpublishedBlob.mock.t.Fatalf("ObjectRepositoryMock.DiscardUnpublishedBlob mock is already set by Expect")
+	}
+
+	if mmDiscardUnpublishedBlob.defaultExpectation.paramPtrs == nil {
+		mmDiscardUnpublishedBlob.defaultExpectation.paramPtrs = &ObjectRepositoryMockDiscardUnpublishedBlobParamPtrs{}
+	}
+	mmDiscardUnpublishedBlob.defaultExpectation.paramPtrs.blobID = &blobID
+	mmDiscardUnpublishedBlob.defaultExpectation.expectationOrigins.originBlobID = minimock.CallerInfo(1)
+
+	return mmDiscardUnpublishedBlob
+}
+
+// Inspect accepts an inspector function that has same arguments as the ObjectRepository.DiscardUnpublishedBlob
+func (mmDiscardUnpublishedBlob *mObjectRepositoryMockDiscardUnpublishedBlob) Inspect(f func(ctx context.Context, blobID string)) *mObjectRepositoryMockDiscardUnpublishedBlob {
+	if mmDiscardUnpublishedBlob.mock.inspectFuncDiscardUnpublishedBlob != nil {
+		mmDiscardUnpublishedBlob.mock.t.Fatalf("Inspect function is already set for ObjectRepositoryMock.DiscardUnpublishedBlob")
+	}
+
+	mmDiscardUnpublishedBlob.mock.inspectFuncDiscardUnpublishedBlob = f
+
+	return mmDiscardUnpublishedBlob
+}
+
+// Return sets up results that will be returned by ObjectRepository.DiscardUnpublishedBlob
+func (mmDiscardUnpublishedBlob *mObjectRepositoryMockDiscardUnpublishedBlob) Return(err error) *ObjectRepositoryMock {
+	if mmDiscardUnpublishedBlob.mock.funcDiscardUnpublishedBlob != nil {
+		mmDiscardUnpublishedBlob.mock.t.Fatalf("ObjectRepositoryMock.DiscardUnpublishedBlob mock is already set by Set")
+	}
+
+	if mmDiscardUnpublishedBlob.defaultExpectation == nil {
+		mmDiscardUnpublishedBlob.defaultExpectation = &ObjectRepositoryMockDiscardUnpublishedBlobExpectation{mock: mmDiscardUnpublishedBlob.mock}
+	}
+	mmDiscardUnpublishedBlob.defaultExpectation.results = &ObjectRepositoryMockDiscardUnpublishedBlobResults{err}
+	mmDiscardUnpublishedBlob.defaultExpectation.returnOrigin = minimock.CallerInfo(1)
+	return mmDiscardUnpublishedBlob.mock
+}
+
+// Set uses given function f to mock the ObjectRepository.DiscardUnpublishedBlob method
+func (mmDiscardUnpublishedBlob *mObjectRepositoryMockDiscardUnpublishedBlob) Set(f func(ctx context.Context, blobID string) (err error)) *ObjectRepositoryMock {
+	if mmDiscardUnpublishedBlob.defaultExpectation != nil {
+		mmDiscardUnpublishedBlob.mock.t.Fatalf("Default expectation is already set for the ObjectRepository.DiscardUnpublishedBlob method")
+	}
+
+	if len(mmDiscardUnpublishedBlob.expectations) > 0 {
+		mmDiscardUnpublishedBlob.mock.t.Fatalf("Some expectations are already set for the ObjectRepository.DiscardUnpublishedBlob method")
+	}
+
+	mmDiscardUnpublishedBlob.mock.funcDiscardUnpublishedBlob = f
+	mmDiscardUnpublishedBlob.mock.funcDiscardUnpublishedBlobOrigin = minimock.CallerInfo(1)
+	return mmDiscardUnpublishedBlob.mock
+}
+
+// When sets expectation for the ObjectRepository.DiscardUnpublishedBlob which will trigger the result defined by the following
+// Then helper
+func (mmDiscardUnpublishedBlob *mObjectRepositoryMockDiscardUnpublishedBlob) When(ctx context.Context, blobID string) *ObjectRepositoryMockDiscardUnpublishedBlobExpectation {
+	if mmDiscardUnpublishedBlob.mock.funcDiscardUnpublishedBlob != nil {
+		mmDiscardUnpublishedBlob.mock.t.Fatalf("ObjectRepositoryMock.DiscardUnpublishedBlob mock is already set by Set")
+	}
+
+	expectation := &ObjectRepositoryMockDiscardUnpublishedBlobExpectation{
+		mock:               mmDiscardUnpublishedBlob.mock,
+		params:             &ObjectRepositoryMockDiscardUnpublishedBlobParams{ctx, blobID},
+		expectationOrigins: ObjectRepositoryMockDiscardUnpublishedBlobExpectationOrigins{origin: minimock.CallerInfo(1)},
+	}
+	mmDiscardUnpublishedBlob.expectations = append(mmDiscardUnpublishedBlob.expectations, expectation)
+	return expectation
+}
+
+// Then sets up ObjectRepository.DiscardUnpublishedBlob return parameters for the expectation previously defined by the When method
+func (e *ObjectRepositoryMockDiscardUnpublishedBlobExpectation) Then(err error) *ObjectRepositoryMock {
+	e.results = &ObjectRepositoryMockDiscardUnpublishedBlobResults{err}
+	return e.mock
+}
+
+// Times sets number of times ObjectRepository.DiscardUnpublishedBlob should be invoked
+func (mmDiscardUnpublishedBlob *mObjectRepositoryMockDiscardUnpublishedBlob) Times(n uint64) *mObjectRepositoryMockDiscardUnpublishedBlob {
+	if n == 0 {
+		mmDiscardUnpublishedBlob.mock.t.Fatalf("Times of ObjectRepositoryMock.DiscardUnpublishedBlob mock can not be zero")
+	}
+	mm_atomic.StoreUint64(&mmDiscardUnpublishedBlob.expectedInvocations, n)
+	mmDiscardUnpublishedBlob.expectedInvocationsOrigin = minimock.CallerInfo(1)
+	return mmDiscardUnpublishedBlob
+}
+
+func (mmDiscardUnpublishedBlob *mObjectRepositoryMockDiscardUnpublishedBlob) invocationsDone() bool {
+	if len(mmDiscardUnpublishedBlob.expectations) == 0 && mmDiscardUnpublishedBlob.defaultExpectation == nil && mmDiscardUnpublishedBlob.mock.funcDiscardUnpublishedBlob == nil {
+		return true
+	}
+
+	totalInvocations := mm_atomic.LoadUint64(&mmDiscardUnpublishedBlob.mock.afterDiscardUnpublishedBlobCounter)
+	expectedInvocations := mm_atomic.LoadUint64(&mmDiscardUnpublishedBlob.expectedInvocations)
+
+	return totalInvocations > 0 && (expectedInvocations == 0 || expectedInvocations == totalInvocations)
+}
+
+// DiscardUnpublishedBlob implements mm_repository.ObjectRepository
+func (mmDiscardUnpublishedBlob *ObjectRepositoryMock) DiscardUnpublishedBlob(ctx context.Context, blobID string) (err error) {
+	mm_atomic.AddUint64(&mmDiscardUnpublishedBlob.beforeDiscardUnpublishedBlobCounter, 1)
+	defer mm_atomic.AddUint64(&mmDiscardUnpublishedBlob.afterDiscardUnpublishedBlobCounter, 1)
+
+	mmDiscardUnpublishedBlob.t.Helper()
+
+	if mmDiscardUnpublishedBlob.inspectFuncDiscardUnpublishedBlob != nil {
+		mmDiscardUnpublishedBlob.inspectFuncDiscardUnpublishedBlob(ctx, blobID)
+	}
+
+	mm_params := ObjectRepositoryMockDiscardUnpublishedBlobParams{ctx, blobID}
+
+	// Record call args
+	mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.mutex.Lock()
+	mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.callArgs = append(mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.callArgs, &mm_params)
+	mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.mutex.Unlock()
+
+	for _, e := range mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.expectations {
+		if minimock.Equal(*e.params, mm_params) {
+			mm_atomic.AddUint64(&e.Counter, 1)
+			return e.results.err
+		}
+	}
+
+	if mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.defaultExpectation != nil {
+		mm_atomic.AddUint64(&mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.defaultExpectation.Counter, 1)
+		mm_want := mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.defaultExpectation.params
+		mm_want_ptrs := mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.defaultExpectation.paramPtrs
+
+		mm_got := ObjectRepositoryMockDiscardUnpublishedBlobParams{ctx, blobID}
+
+		if mm_want_ptrs != nil {
+
+			if mm_want_ptrs.ctx != nil && !minimock.Equal(*mm_want_ptrs.ctx, mm_got.ctx) {
+				mmDiscardUnpublishedBlob.t.Errorf("ObjectRepositoryMock.DiscardUnpublishedBlob got unexpected parameter ctx, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.defaultExpectation.expectationOrigins.originCtx, *mm_want_ptrs.ctx, mm_got.ctx, minimock.Diff(*mm_want_ptrs.ctx, mm_got.ctx))
+			}
+
+			if mm_want_ptrs.blobID != nil && !minimock.Equal(*mm_want_ptrs.blobID, mm_got.blobID) {
+				mmDiscardUnpublishedBlob.t.Errorf("ObjectRepositoryMock.DiscardUnpublishedBlob got unexpected parameter blobID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.defaultExpectation.expectationOrigins.originBlobID, *mm_want_ptrs.blobID, mm_got.blobID, minimock.Diff(*mm_want_ptrs.blobID, mm_got.blobID))
+			}
+
+		} else if mm_want != nil && !minimock.Equal(*mm_want, mm_got) {
+			mmDiscardUnpublishedBlob.t.Errorf("ObjectRepositoryMock.DiscardUnpublishedBlob got unexpected parameters, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+				mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.defaultExpectation.expectationOrigins.origin, *mm_want, mm_got, minimock.Diff(*mm_want, mm_got))
+		}
+
+		mm_results := mmDiscardUnpublishedBlob.DiscardUnpublishedBlobMock.defaultExpectation.results
+		if mm_results == nil {
+			mmDiscardUnpublishedBlob.t.Fatal("No results are set for the ObjectRepositoryMock.DiscardUnpublishedBlob")
+		}
+		return (*mm_results).err
+	}
+	if mmDiscardUnpublishedBlob.funcDiscardUnpublishedBlob != nil {
+		return mmDiscardUnpublishedBlob.funcDiscardUnpublishedBlob(ctx, blobID)
+	}
+	mmDiscardUnpublishedBlob.t.Fatalf("Unexpected call to ObjectRepositoryMock.DiscardUnpublishedBlob. %v %v", ctx, blobID)
+	return
+}
+
+// DiscardUnpublishedBlobAfterCounter returns a count of finished ObjectRepositoryMock.DiscardUnpublishedBlob invocations
+func (mmDiscardUnpublishedBlob *ObjectRepositoryMock) DiscardUnpublishedBlobAfterCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDiscardUnpublishedBlob.afterDiscardUnpublishedBlobCounter)
+}
+
+// DiscardUnpublishedBlobBeforeCounter returns a count of ObjectRepositoryMock.DiscardUnpublishedBlob invocations
+func (mmDiscardUnpublishedBlob *ObjectRepositoryMock) DiscardUnpublishedBlobBeforeCounter() uint64 {
+	return mm_atomic.LoadUint64(&mmDiscardUnpublishedBlob.beforeDiscardUnpublishedBlobCounter)
+}
+
+// Calls returns a list of arguments used in each call to ObjectRepositoryMock.DiscardUnpublishedBlob.
+// The list is in the same order as the calls were made (i.e. recent calls have a higher index)
+func (mmDiscardUnpublishedBlob *mObjectRepositoryMockDiscardUnpublishedBlob) Calls() []*ObjectRepositoryMockDiscardUnpublishedBlobParams {
+	mmDiscardUnpublishedBlob.mutex.RLock()
+
+	argCopy := make([]*ObjectRepositoryMockDiscardUnpublishedBlobParams, len(mmDiscardUnpublishedBlob.callArgs))
+	copy(argCopy, mmDiscardUnpublishedBlob.callArgs)
+
+	mmDiscardUnpublishedBlob.mutex.RUnlock()
+
+	return argCopy
+}
+
+// MinimockDiscardUnpublishedBlobDone returns true if the count of the DiscardUnpublishedBlob invocations corresponds
+// the number of defined expectations
+func (m *ObjectRepositoryMock) MinimockDiscardUnpublishedBlobDone() bool {
+	if m.DiscardUnpublishedBlobMock.optional {
+		// Optional methods provide '0 or more' call count restriction.
+		return true
+	}
+
+	for _, e := range m.DiscardUnpublishedBlobMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			return false
+		}
+	}
+
+	return m.DiscardUnpublishedBlobMock.invocationsDone()
+}
+
+// MinimockDiscardUnpublishedBlobInspect logs each unmet expectation
+func (m *ObjectRepositoryMock) MinimockDiscardUnpublishedBlobInspect() {
+	for _, e := range m.DiscardUnpublishedBlobMock.expectations {
+		if mm_atomic.LoadUint64(&e.Counter) < 1 {
+			m.t.Errorf("Expected call to ObjectRepositoryMock.DiscardUnpublishedBlob at\n%s with params: %#v", e.expectationOrigins.origin, *e.params)
+		}
+	}
+
+	afterDiscardUnpublishedBlobCounter := mm_atomic.LoadUint64(&m.afterDiscardUnpublishedBlobCounter)
+	// if default expectation was set then invocations count should be greater than zero
+	if m.DiscardUnpublishedBlobMock.defaultExpectation != nil && afterDiscardUnpublishedBlobCounter < 1 {
+		if m.DiscardUnpublishedBlobMock.defaultExpectation.params == nil {
+			m.t.Errorf("Expected call to ObjectRepositoryMock.DiscardUnpublishedBlob at\n%s", m.DiscardUnpublishedBlobMock.defaultExpectation.returnOrigin)
+		} else {
+			m.t.Errorf("Expected call to ObjectRepositoryMock.DiscardUnpublishedBlob at\n%s with params: %#v", m.DiscardUnpublishedBlobMock.defaultExpectation.expectationOrigins.origin, *m.DiscardUnpublishedBlobMock.defaultExpectation.params)
+		}
+	}
+	// if func was set then invocations count should be greater than zero
+	if m.funcDiscardUnpublishedBlob != nil && afterDiscardUnpublishedBlobCounter < 1 {
+		m.t.Errorf("Expected call to ObjectRepositoryMock.DiscardUnpublishedBlob at\n%s", m.funcDiscardUnpublishedBlobOrigin)
+	}
+
+	if !m.DiscardUnpublishedBlobMock.invocationsDone() && afterDiscardUnpublishedBlobCounter > 0 {
+		m.t.Errorf("Expected %d calls to ObjectRepositoryMock.DiscardUnpublishedBlob at\n%s but found %d calls",
+			mm_atomic.LoadUint64(&m.DiscardUnpublishedBlobMock.expectedInvocations), m.DiscardUnpublishedBlobMock.expectedInvocationsOrigin, afterDiscardUnpublishedBlobCounter)
 	}
 }
 
@@ -2211,6 +2561,7 @@ type ObjectRepositoryMockUpsertObjectExpectation struct {
 type ObjectRepositoryMockUpsertObjectParams struct {
 	ctx        context.Context
 	bucketName string
+	bucketID   string
 	key        string
 }
 
@@ -2218,6 +2569,7 @@ type ObjectRepositoryMockUpsertObjectParams struct {
 type ObjectRepositoryMockUpsertObjectParamPtrs struct {
 	ctx        *context.Context
 	bucketName *string
+	bucketID   *string
 	key        *string
 }
 
@@ -2232,6 +2584,7 @@ type ObjectRepositoryMockUpsertObjectExpectationOrigins struct {
 	origin           string
 	originCtx        string
 	originBucketName string
+	originBucketID   string
 	originKey        string
 }
 
@@ -2246,7 +2599,7 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Optional() *mObjectRepo
 }
 
 // Expect sets up expected params for ObjectRepository.UpsertObject
-func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Expect(ctx context.Context, bucketName string, key string) *mObjectRepositoryMockUpsertObject {
+func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Expect(ctx context.Context, bucketName string, bucketID string, key string) *mObjectRepositoryMockUpsertObject {
 	if mmUpsertObject.mock.funcUpsertObject != nil {
 		mmUpsertObject.mock.t.Fatalf("ObjectRepositoryMock.UpsertObject mock is already set by Set")
 	}
@@ -2259,7 +2612,7 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Expect(ctx context.Cont
 		mmUpsertObject.mock.t.Fatalf("ObjectRepositoryMock.UpsertObject mock is already set by ExpectParams functions")
 	}
 
-	mmUpsertObject.defaultExpectation.params = &ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, key}
+	mmUpsertObject.defaultExpectation.params = &ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, bucketID, key}
 	mmUpsertObject.defaultExpectation.expectationOrigins.origin = minimock.CallerInfo(1)
 	for _, e := range mmUpsertObject.expectations {
 		if minimock.Equal(e.params, mmUpsertObject.defaultExpectation.params) {
@@ -2316,8 +2669,31 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) ExpectBucketNameParam2(
 	return mmUpsertObject
 }
 
-// ExpectKeyParam3 sets up expected param key for ObjectRepository.UpsertObject
-func (mmUpsertObject *mObjectRepositoryMockUpsertObject) ExpectKeyParam3(key string) *mObjectRepositoryMockUpsertObject {
+// ExpectBucketIDParam3 sets up expected param bucketID for ObjectRepository.UpsertObject
+func (mmUpsertObject *mObjectRepositoryMockUpsertObject) ExpectBucketIDParam3(bucketID string) *mObjectRepositoryMockUpsertObject {
+	if mmUpsertObject.mock.funcUpsertObject != nil {
+		mmUpsertObject.mock.t.Fatalf("ObjectRepositoryMock.UpsertObject mock is already set by Set")
+	}
+
+	if mmUpsertObject.defaultExpectation == nil {
+		mmUpsertObject.defaultExpectation = &ObjectRepositoryMockUpsertObjectExpectation{}
+	}
+
+	if mmUpsertObject.defaultExpectation.params != nil {
+		mmUpsertObject.mock.t.Fatalf("ObjectRepositoryMock.UpsertObject mock is already set by Expect")
+	}
+
+	if mmUpsertObject.defaultExpectation.paramPtrs == nil {
+		mmUpsertObject.defaultExpectation.paramPtrs = &ObjectRepositoryMockUpsertObjectParamPtrs{}
+	}
+	mmUpsertObject.defaultExpectation.paramPtrs.bucketID = &bucketID
+	mmUpsertObject.defaultExpectation.expectationOrigins.originBucketID = minimock.CallerInfo(1)
+
+	return mmUpsertObject
+}
+
+// ExpectKeyParam4 sets up expected param key for ObjectRepository.UpsertObject
+func (mmUpsertObject *mObjectRepositoryMockUpsertObject) ExpectKeyParam4(key string) *mObjectRepositoryMockUpsertObject {
 	if mmUpsertObject.mock.funcUpsertObject != nil {
 		mmUpsertObject.mock.t.Fatalf("ObjectRepositoryMock.UpsertObject mock is already set by Set")
 	}
@@ -2340,7 +2716,7 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) ExpectKeyParam3(key str
 }
 
 // Inspect accepts an inspector function that has same arguments as the ObjectRepository.UpsertObject
-func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Inspect(f func(ctx context.Context, bucketName string, key string)) *mObjectRepositoryMockUpsertObject {
+func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Inspect(f func(ctx context.Context, bucketName string, bucketID string, key string)) *mObjectRepositoryMockUpsertObject {
 	if mmUpsertObject.mock.inspectFuncUpsertObject != nil {
 		mmUpsertObject.mock.t.Fatalf("Inspect function is already set for ObjectRepositoryMock.UpsertObject")
 	}
@@ -2365,7 +2741,7 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Return(s1 string, err e
 }
 
 // Set uses given function f to mock the ObjectRepository.UpsertObject method
-func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Set(f func(ctx context.Context, bucketName string, key string) (s1 string, err error)) *ObjectRepositoryMock {
+func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Set(f func(ctx context.Context, bucketName string, bucketID string, key string) (s1 string, err error)) *ObjectRepositoryMock {
 	if mmUpsertObject.defaultExpectation != nil {
 		mmUpsertObject.mock.t.Fatalf("Default expectation is already set for the ObjectRepository.UpsertObject method")
 	}
@@ -2381,14 +2757,14 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) Set(f func(ctx context.
 
 // When sets expectation for the ObjectRepository.UpsertObject which will trigger the result defined by the following
 // Then helper
-func (mmUpsertObject *mObjectRepositoryMockUpsertObject) When(ctx context.Context, bucketName string, key string) *ObjectRepositoryMockUpsertObjectExpectation {
+func (mmUpsertObject *mObjectRepositoryMockUpsertObject) When(ctx context.Context, bucketName string, bucketID string, key string) *ObjectRepositoryMockUpsertObjectExpectation {
 	if mmUpsertObject.mock.funcUpsertObject != nil {
 		mmUpsertObject.mock.t.Fatalf("ObjectRepositoryMock.UpsertObject mock is already set by Set")
 	}
 
 	expectation := &ObjectRepositoryMockUpsertObjectExpectation{
 		mock:               mmUpsertObject.mock,
-		params:             &ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, key},
+		params:             &ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, bucketID, key},
 		expectationOrigins: ObjectRepositoryMockUpsertObjectExpectationOrigins{origin: minimock.CallerInfo(1)},
 	}
 	mmUpsertObject.expectations = append(mmUpsertObject.expectations, expectation)
@@ -2423,17 +2799,17 @@ func (mmUpsertObject *mObjectRepositoryMockUpsertObject) invocationsDone() bool 
 }
 
 // UpsertObject implements mm_repository.ObjectRepository
-func (mmUpsertObject *ObjectRepositoryMock) UpsertObject(ctx context.Context, bucketName string, key string) (s1 string, err error) {
+func (mmUpsertObject *ObjectRepositoryMock) UpsertObject(ctx context.Context, bucketName string, bucketID string, key string) (s1 string, err error) {
 	mm_atomic.AddUint64(&mmUpsertObject.beforeUpsertObjectCounter, 1)
 	defer mm_atomic.AddUint64(&mmUpsertObject.afterUpsertObjectCounter, 1)
 
 	mmUpsertObject.t.Helper()
 
 	if mmUpsertObject.inspectFuncUpsertObject != nil {
-		mmUpsertObject.inspectFuncUpsertObject(ctx, bucketName, key)
+		mmUpsertObject.inspectFuncUpsertObject(ctx, bucketName, bucketID, key)
 	}
 
-	mm_params := ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, key}
+	mm_params := ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, bucketID, key}
 
 	// Record call args
 	mmUpsertObject.UpsertObjectMock.mutex.Lock()
@@ -2452,7 +2828,7 @@ func (mmUpsertObject *ObjectRepositoryMock) UpsertObject(ctx context.Context, bu
 		mm_want := mmUpsertObject.UpsertObjectMock.defaultExpectation.params
 		mm_want_ptrs := mmUpsertObject.UpsertObjectMock.defaultExpectation.paramPtrs
 
-		mm_got := ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, key}
+		mm_got := ObjectRepositoryMockUpsertObjectParams{ctx, bucketName, bucketID, key}
 
 		if mm_want_ptrs != nil {
 
@@ -2464,6 +2840,11 @@ func (mmUpsertObject *ObjectRepositoryMock) UpsertObject(ctx context.Context, bu
 			if mm_want_ptrs.bucketName != nil && !minimock.Equal(*mm_want_ptrs.bucketName, mm_got.bucketName) {
 				mmUpsertObject.t.Errorf("ObjectRepositoryMock.UpsertObject got unexpected parameter bucketName, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
 					mmUpsertObject.UpsertObjectMock.defaultExpectation.expectationOrigins.originBucketName, *mm_want_ptrs.bucketName, mm_got.bucketName, minimock.Diff(*mm_want_ptrs.bucketName, mm_got.bucketName))
+			}
+
+			if mm_want_ptrs.bucketID != nil && !minimock.Equal(*mm_want_ptrs.bucketID, mm_got.bucketID) {
+				mmUpsertObject.t.Errorf("ObjectRepositoryMock.UpsertObject got unexpected parameter bucketID, expected at\n%s:\nwant: %#v\n got: %#v%s\n",
+					mmUpsertObject.UpsertObjectMock.defaultExpectation.expectationOrigins.originBucketID, *mm_want_ptrs.bucketID, mm_got.bucketID, minimock.Diff(*mm_want_ptrs.bucketID, mm_got.bucketID))
 			}
 
 			if mm_want_ptrs.key != nil && !minimock.Equal(*mm_want_ptrs.key, mm_got.key) {
@@ -2483,9 +2864,9 @@ func (mmUpsertObject *ObjectRepositoryMock) UpsertObject(ctx context.Context, bu
 		return (*mm_results).s1, (*mm_results).err
 	}
 	if mmUpsertObject.funcUpsertObject != nil {
-		return mmUpsertObject.funcUpsertObject(ctx, bucketName, key)
+		return mmUpsertObject.funcUpsertObject(ctx, bucketName, bucketID, key)
 	}
-	mmUpsertObject.t.Fatalf("Unexpected call to ObjectRepositoryMock.UpsertObject. %v %v %v", ctx, bucketName, key)
+	mmUpsertObject.t.Fatalf("Unexpected call to ObjectRepositoryMock.UpsertObject. %v %v %v %v", ctx, bucketName, bucketID, key)
 	return
 }
 
@@ -2563,6 +2944,8 @@ func (m *ObjectRepositoryMock) MinimockFinish() {
 		if !m.minimockDone() {
 			m.MinimockDeleteInspect()
 
+			m.MinimockDiscardUnpublishedBlobInspect()
+
 			m.MinimockGetMetaInspect()
 
 			m.MinimockInsertVersionInspect()
@@ -2596,6 +2979,7 @@ func (m *ObjectRepositoryMock) minimockDone() bool {
 	done := true
 	return done &&
 		m.MinimockDeleteDone() &&
+		m.MinimockDiscardUnpublishedBlobDone() &&
 		m.MinimockGetMetaDone() &&
 		m.MinimockInsertVersionDone() &&
 		m.MinimockListDone() &&

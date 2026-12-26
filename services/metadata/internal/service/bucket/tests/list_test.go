@@ -75,9 +75,8 @@ func TestListBuckets(t *testing.T) {
 
 			repoMock := tt.buildRepoMock(mc)
 			txMock := mocks.NewTxManagerMock(mc)
-			producerMock := mocks.NewProducerMock(mc)
 
-			svc := bucketService.NewService(repoMock, txMock, producerMock)
+			svc := bucketService.NewService(repoMock, txMock)
 
 			got, err := svc.ListBuckets(tt.args.ctx, tt.args.ownerID)
 

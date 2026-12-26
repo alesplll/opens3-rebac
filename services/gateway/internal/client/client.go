@@ -8,8 +8,8 @@ import (
 )
 
 type MetadataClient interface {
-	HeadBucket(ctx context.Context, bucket string) (bool, error)
-	CreateVersion(ctx context.Context, bucket, key, blobID string, size int64, etag, contentType string) (string, error)
+	HeadBucket(ctx context.Context, bucket string) (string, error)
+	CreateVersion(ctx context.Context, bucket, bucketID, key, blobID string, size int64, etag, contentType string) (string, error)
 	DeleteObject(ctx context.Context, bucket, key, version string) (model.DeleteResult, error)
 	GetObject(ctx context.Context, bucket, key, version string) (model.ObjectMeta, error)
 }

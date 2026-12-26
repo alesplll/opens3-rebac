@@ -117,6 +117,10 @@ func (g *Gateway) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		g.listObjects(w, r, key.User)
 		return
 	}
+	if bucket, ok := bucketPath(r.URL.Path); ok {
+		g.bucketRequest(w, r, key.User, bucket)
+		return
+	}
 	// Verify the exact incoming path before translating to the internal route.
 	// Neither dot segments nor repeated slashes in S3 keys may be cleaned.
 	if !strings.HasPrefix(r.URL.Path, "/objects/") {

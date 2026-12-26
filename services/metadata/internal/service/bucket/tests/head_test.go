@@ -73,9 +73,8 @@ func TestHeadBucket(t *testing.T) {
 
 			repoMock := tt.buildRepoMock(mc)
 			txMock := mocks.NewTxManagerMock(mc)
-			producerMock := mocks.NewProducerMock(mc)
 
-			svc := bucketService.NewService(repoMock, txMock, producerMock)
+			svc := bucketService.NewService(repoMock, txMock)
 
 			exists, bucketID, ownerID, err := svc.HeadBucket(tt.args.ctx, tt.args.name)
 

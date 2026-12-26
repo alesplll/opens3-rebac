@@ -22,7 +22,6 @@ func TestCreateBucket(t *testing.T) {
 
 	type repoMockBuilder func(mc *minimock.Controller) *mocks.BucketRepositoryMock
 	type txMockBuilder func(mc *minimock.Controller) *mocks.TxManagerMock
-	type producerMockBuilder func(mc *minimock.Controller) *mocks.ProducerMock
 
 	ctx := context.Background()
 
@@ -42,7 +41,6 @@ func TestCreateBucket(t *testing.T) {
 		wantValidationError bool
 		buildRepoMock       repoMockBuilder
 		buildTxMock         txMockBuilder
-		buildProducerMock   producerMockBuilder
 	}{
 		{
 			name:       "success",
@@ -56,8 +54,7 @@ func TestCreateBucket(t *testing.T) {
 				}).Return(wantBucket, nil)
 				return m
 			},
-			buildTxMock:       func(mc *minimock.Controller) *mocks.TxManagerMock { return mocks.NewTxManagerMock(mc) },
-			buildProducerMock: func(mc *minimock.Controller) *mocks.ProducerMock { return mocks.NewProducerMock(mc) },
+			buildTxMock: func(mc *minimock.Controller) *mocks.TxManagerMock { return mocks.NewTxManagerMock(mc) },
 		},
 		{
 			name:                "validation error: empty name",
@@ -66,8 +63,7 @@ func TestCreateBucket(t *testing.T) {
 			buildRepoMock: func(mc *minimock.Controller) *mocks.BucketRepositoryMock {
 				return mocks.NewBucketRepositoryMock(mc)
 			},
-			buildTxMock:       func(mc *minimock.Controller) *mocks.TxManagerMock { return mocks.NewTxManagerMock(mc) },
-			buildProducerMock: func(mc *minimock.Controller) *mocks.ProducerMock { return mocks.NewProducerMock(mc) },
+			buildTxMock: func(mc *minimock.Controller) *mocks.TxManagerMock { return mocks.NewTxManagerMock(mc) },
 		},
 		{
 			name:                "validation error: empty ownerID",
@@ -76,8 +72,7 @@ func TestCreateBucket(t *testing.T) {
 			buildRepoMock: func(mc *minimock.Controller) *mocks.BucketRepositoryMock {
 				return mocks.NewBucketRepositoryMock(mc)
 			},
-			buildTxMock:       func(mc *minimock.Controller) *mocks.TxManagerMock { return mocks.NewTxManagerMock(mc) },
-			buildProducerMock: func(mc *minimock.Controller) *mocks.ProducerMock { return mocks.NewProducerMock(mc) },
+			buildTxMock: func(mc *minimock.Controller) *mocks.TxManagerMock { return mocks.NewTxManagerMock(mc) },
 		},
 		{
 			name:    "repository error",
@@ -88,8 +83,7 @@ func TestCreateBucket(t *testing.T) {
 				m.CreateMock.Return(nil, repoErr)
 				return m
 			},
-			buildTxMock:       func(mc *minimock.Controller) *mocks.TxManagerMock { return mocks.NewTxManagerMock(mc) },
-			buildProducerMock: func(mc *minimock.Controller) *mocks.ProducerMock { return mocks.NewProducerMock(mc) },
+			buildTxMock: func(mc *minimock.Controller) *mocks.TxManagerMock { return mocks.NewTxManagerMock(mc) },
 		},
 	}
 
@@ -99,9 +93,8 @@ func TestCreateBucket(t *testing.T) {
 
 			repoMock := tt.buildRepoMock(mc)
 			txMock := tt.buildTxMock(mc)
-			producerMock := tt.buildProducerMock(mc)
 
-			svc := bucketService.NewService(repoMock, txMock, producerMock)
+			svc := bucketService.NewService(repoMock, txMock)
 
 			got, err := svc.CreateBucket(tt.args.ctx, tt.args.name, tt.args.ownerID, false)
 

@@ -10,6 +10,7 @@ func (h *handler) CreateObjectVersion(ctx context.Context, req *metadatav1.Creat
 	objectID, versionID, createdAt, err := h.objectService.CreateObjectVersion(
 		ctx,
 		req.GetBucketName(),
+		req.GetBucketId(),
 		req.GetKey(),
 		req.GetBlobId(),
 		req.GetSizeBytes(),

@@ -16,7 +16,7 @@ import (
 
 // @title Grask Gateway
 // @version 0.1.0
-// @description Object PUT/GET/HEAD/DELETE and ListObjectsV2 with S3 SigV4 headers (us-east-1). Swagger UI does not sign requests.
+// @description Bucket lifecycle, object PUT/GET/HEAD/DELETE and ListObjectsV2 with S3 SigV4 headers (us-east-1). Swagger UI does not sign requests.
 // @BasePath /
 // @schemes http
 

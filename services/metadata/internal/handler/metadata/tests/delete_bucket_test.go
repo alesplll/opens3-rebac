@@ -17,7 +17,7 @@ func TestDeleteBucket(t *testing.T) {
 		mc := minimock.NewController(t)
 
 		bucketServiceMock := mocks.NewBucketServiceMock(mc)
-		bucketServiceMock.DeleteBucketMock.Expect(ctx, "photos").Return(nil)
+		bucketServiceMock.DeleteBucketMock.Expect(ctx, "photos", "", "").Return(nil)
 
 		handler := newHandler(bucketServiceMock, nil)
 
@@ -35,7 +35,7 @@ func TestDeleteBucket(t *testing.T) {
 		mc := minimock.NewController(t)
 
 		bucketServiceMock := mocks.NewBucketServiceMock(mc)
-		bucketServiceMock.DeleteBucketMock.Expect(ctx, "photos").Return(serviceErr)
+		bucketServiceMock.DeleteBucketMock.Expect(ctx, "photos", "", "").Return(serviceErr)
 
 		handler := newHandler(bucketServiceMock, nil)
 
@@ -45,5 +45,33 @@ func TestDeleteBucket(t *testing.T) {
 
 		require.Nil(t, res)
 		require.ErrorIs(t, err, serviceErr)
+	})
+}
+
+func TestDeleteOwnedBucket(t *testing.T) {
+	t.Run("requires ownership and generation", func(t *testing.T) {
+		handler := newHandler(nil, nil)
+		for _, req := range []*metadatav1.DeleteBucketRequest{
+			{BucketName: "photos"},
+			{BucketName: "photos", OwnerId: "owner-1"},
+			{BucketName: "photos", BucketId: "bucket-1"},
+		} {
+			res, err := handler.DeleteOwnedBucket(context.Background(), req)
+			require.Nil(t, res)
+			require.Error(t, err)
+		}
+	})
+
+	t.Run("forwards guards", func(t *testing.T) {
+		ctx := context.Background()
+		mock := mocks.NewBucketServiceMock(minimock.NewController(t))
+		mock.DeleteBucketMock.Expect(ctx, "photos", "owner-1", "bucket-1").Return(nil)
+
+		handler := newHandler(mock, nil)
+		res, err := handler.DeleteOwnedBucket(ctx, &metadatav1.DeleteBucketRequest{
+			BucketName: "photos", OwnerId: "owner-1", BucketId: "bucket-1",
+		})
+		require.NoError(t, err)
+		require.True(t, res.GetSuccess())
 	})
 }

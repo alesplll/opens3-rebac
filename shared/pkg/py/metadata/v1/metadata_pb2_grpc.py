@@ -64,6 +64,11 @@ class MetadataServiceStub(object):
                 request_serializer=metadata__pb2.DeleteBucketRequest.SerializeToString,
                 response_deserializer=metadata__pb2.DeleteBucketResponse.FromString,
                 _registered_method=True)
+        self.DeleteOwnedBucket = channel.unary_unary(
+                '/opens3.metadata.v1.MetadataService/DeleteOwnedBucket',
+                request_serializer=metadata__pb2.DeleteBucketRequest.SerializeToString,
+                response_deserializer=metadata__pb2.DeleteBucketResponse.FromString,
+                _registered_method=True)
         self.GetBucket = channel.unary_unary(
                 '/opens3.metadata.v1.MetadataService/GetBucket',
                 request_serializer=metadata__pb2.GetBucketRequest.SerializeToString,
@@ -141,6 +146,13 @@ class MetadataServiceServicer(object):
         """DeleteBucket удаляет метаданные бакета.
         Ошибки: NOT_FOUND, FAILED_PRECONDITION (бакет не пуст).
         После успешного удаления публикует событие bucket-deleted в Kafka.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def DeleteOwnedBucket(self, request, context):
+        """Gateway requires both UUIDs. An old server must reject, not ignore, the guard.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -226,6 +238,11 @@ def add_MetadataServiceServicer_to_server(servicer, server):
             ),
             'DeleteBucket': grpc.unary_unary_rpc_method_handler(
                     servicer.DeleteBucket,
+                    request_deserializer=metadata__pb2.DeleteBucketRequest.FromString,
+                    response_serializer=metadata__pb2.DeleteBucketResponse.SerializeToString,
+            ),
+            'DeleteOwnedBucket': grpc.unary_unary_rpc_method_handler(
+                    servicer.DeleteOwnedBucket,
                     request_deserializer=metadata__pb2.DeleteBucketRequest.FromString,
                     response_serializer=metadata__pb2.DeleteBucketResponse.SerializeToString,
             ),
@@ -342,6 +359,33 @@ class MetadataService(object):
             request,
             target,
             '/opens3.metadata.v1.MetadataService/DeleteBucket',
+            metadata__pb2.DeleteBucketRequest.SerializeToString,
+            metadata__pb2.DeleteBucketResponse.FromString,
+            options,
+            channel_credentials,
+            insecure,
+            call_credentials,
+            compression,
+            wait_for_ready,
+            timeout,
+            metadata,
+            _registered_method=True)
+
+    @staticmethod
+    def DeleteOwnedBucket(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(
+            request,
+            target,
+            '/opens3.metadata.v1.MetadataService/DeleteOwnedBucket',
             metadata__pb2.DeleteBucketRequest.SerializeToString,
             metadata__pb2.DeleteBucketResponse.FromString,
             options,

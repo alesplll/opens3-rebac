@@ -1,7 +1,6 @@
 # Последовательности операций Grask
 
-Здесь собраны проектные и реализованные сценарии. SD-06 показывает текущий
-ListObjectsV2. Для остальных схем сверяйте доступные операции с
+Здесь собраны проектные и реализованные сценарии. SD-04, SD-05 и SD-06 показывают создание и удаление бакета и просмотр объектов. Для остальных схем сверяйте доступные операции с
 [контрактом Gateway](../services/gateway/README.md#api).
 Схемы описывают успешный путь, если обработка отказов не показана отдельно.
 
@@ -151,82 +150,54 @@ deactivate KF
 
 ---
 
-## SD-04: Создание бакета (CreateBucket)
+## SD-04. Создание бакета (CreateBucket)
 
 ```plantuml
 @startuml SD-04-CreateBucket
-title SD-04: Создание бакета
-
-actor       "Клиент"   as Client
-participant "Шлюз"     as GW
-participant "Метаданные" as MD
-participant "Авторизация" as AZ
-
-note over GW : Проект: аутентифицировать пользователя,\nпроверить account policy и зарезервировать quota.\nAuthZ Check на ещё не существующий bucket не выполняется.
-
-Client -> GW : Создать бакет
-activate GW
-
-GW -> MD : Создать запись бакета
-activate MD
-MD --> GW : Бакет создан (bucket_id)
-deactivate MD
-
-GW -> AZ : WriteTuple(user, HAS_PERMISSION, bucket, ADMIN)
-activate AZ
-AZ --> GW : Связь создана в графе
-deactivate AZ
-
-GW --> Client : Успех
-deactivate GW
-
+actor "Клиент" as C
+participant "Gateway" as G
+participant "Metadata" as M
+C -> G : PUT /{bucket}
+G -> G : Проверить SigV4, имя и пустое тело
+G -> M : CreateBucket(name, owner_id из ключа)
+alt Имя свободно
+  M --> G : UUID бакета и время создания
+  G --> C : 200 и Location
+else Имя занято
+  G -> M : HeadBucket
+  G --> C : 409 BucketAlreadyOwnedByYou или BucketAlreadyExists
+end
 @enduml
 ```
 
 ---
 
-## SD-05: Удаление бакета (DeleteBucket)
+## SD-05. Удаление бакета (DeleteBucket)
 
 ```plantuml
 @startuml SD-05-DeleteBucket
-title SD-05: Удаление бакета
-
-actor       "Клиент"   as Client
-participant "Шлюз"     as GW
-participant "Авторизация" as AZ
-participant "Метаданные" as MD
-participant "Kafka"    as KF
-
-Client -> GW : Удалить бакет
-activate GW
-
-GW -> AZ : Проверить права на удаление
-activate AZ
-AZ --> GW : Разрешено
-deactivate AZ
-
-GW -> MD : Удалить бакет
-activate MD
-
-alt Бакет не пустой
-  MD --> GW : Ошибка — бакет не пуст
-  GW --> Client : 409 Конфликт
-else Бакет пустой
-  MD -> KF : Проект: bucket delete через outbox relay
-  activate KF
-  MD --> GW : Успех
-  deactivate MD
-  GW --> Client : Успех (204)
-  deactivate GW
-
-  note over KF : Асинхронно
-  KF -> AZ : Очистить граф прав бакета
-  activate AZ
-  AZ --> AZ : Узел бакета и все рёбра удалены
-  deactivate AZ
-  deactivate KF
+actor "Клиент" as C
+participant "Gateway" as G
+participant "Metadata" as M
+database PostgreSQL as DB
+C -> G : DELETE /{bucket}
+G -> M : HeadBucket
+M --> G : UUID владельца и бакета
+alt Чужой бакет
+  G --> C : 403 AccessDenied
+else Владелец
+  G -> M : DeleteOwnedBucket(name, owner_id, bucket_id)
+  M -> DB : FOR UPDATE, сверка UUID, проверка объектов
+  alt Остались объекты, версии или маркеры
+    M --> G : FailedPrecondition
+    G --> C : 409 BucketNotEmpty
+  else Бакет пуст
+    M -> DB : Удаление и вставка в bucket_delete_outbox
+    DB --> M : COMMIT
+    M --> G : success
+    G --> C : 204
+  end
 end
-
 @enduml
 ```
 
@@ -631,32 +602,26 @@ deactivate KF
 
 ---
 
-## SD-15: Kafka — удаление бакета из графа (bucket-deleted)
+## SD-15. Доставка события bucket-deleted
 
 ```plantuml
 @startuml SD-15-KafkaBucketDeleted
-title SD-15: Kafka — очистка графа прав после удаления бакета
-
-participant "Метаданные" as MD
-participant "Kafka\nbucket-deleted" as KF
-participant "Авторизация" as AZ
-
-note over MD : Бакет удалён из БД\n(был пустым)
-
-MD -> KF : bucket-deleted (bucket_id, bucket_name)\nТекущая доставка best-effort, outbox планируется
-activate KF
-
-note over KF : Логическая пустота не доказывает отсутствие blobs.\nVersion-aware physical GC — отдельный flow;\nStorage не раскладывает файлы по bucket name.
-
-KF -> AZ : Очистить граф прав бакета
-activate AZ
-AZ --> AZ : Узел бакета и все его рёбра\nудалены из Neo4j\n(повторное удаление — не ошибка)
-deactivate AZ
-
-deactivate KF
-
+database PostgreSQL as DB
+participant "Обработчик Metadata" as R
+participant Kafka as K
+R -> DB : Выбрать команду FOR UPDATE SKIP LOCKED
+DB --> R : event_id, bucket_id, bucket_name
+R -> K : bucket-deleted с ключом bucket_id
+alt Получено подтверждение
+  R -> DB : Удалить событие и зафиксировать транзакцию
+else Сбой
+  R -> DB : Откат и повтор с тем же event_id
+end
 @enduml
 ```
+
+Очистка файлов идёт отдельно по идентификаторам blob. Обработчик прав
+бакета в AuthZ пока не подключён. Для него потребуется UUID поколения.
 
 ---
 

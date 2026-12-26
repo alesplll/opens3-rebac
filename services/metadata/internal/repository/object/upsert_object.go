@@ -11,10 +11,15 @@ import (
 
 // UpsertObject creates an object record if it does not exist yet (same bucket+key),
 // or returns the existing object ID. Used inside CreateObjectVersion transaction.
-func (r *repo) UpsertObject(ctx context.Context, bucketName, key string) (string, error) {
+func (r *repo) UpsertObject(ctx context.Context, bucketName, bucketID, key string) (string, error) {
 	rawSQL := `
+WITH locked_bucket AS (
+    SELECT id FROM buckets
+    WHERE name = $1 AND ($2 = '' OR id::text = $2)
+    FOR KEY SHARE
+)
 INSERT INTO objects (bucket_id, key)
-SELECT id, $2 FROM buckets WHERE name = $1
+SELECT id, $3 FROM locked_bucket
 ON CONFLICT (bucket_id, key) DO UPDATE SET bucket_id = EXCLUDED.bucket_id
 RETURNING id`
 
@@ -24,7 +29,7 @@ RETURNING id`
 	}
 
 	var objectID string
-	err := r.db.DB().QueryRowContext(ctx, q, bucketName, key).Scan(&objectID)
+	err := r.db.DB().QueryRowContext(ctx, q, bucketName, bucketID, key).Scan(&objectID)
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return "", domainerrors.ErrBucketNotFound
